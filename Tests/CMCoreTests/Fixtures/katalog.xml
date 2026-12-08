@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<katalog><buch id="1"><titel>Faust</titel><autor>Goethe</autor><preis>9.90</preis></buch>
+<buch id="2"><titel>Die Räuber</titel><autor>Schiller</autor></buch>
+<buch id="3"><titel>Woyzeck</titel><autor>Büchner</autor><preis>4.50</preis></buch></katalog>

@@ -1,0 +1,4 @@
+Name      Ort       Zahl
+Anna      Berlin    12
+Bert      Hamburg   345
+Carla     Köln      6

@@ -1,0 +1,27 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+    name: "CSVandMe",
+    platforms: [.macOS(.v26)],
+    targets: [
+        .target(
+            name: "CMCore",
+            path: "Sources/CMCore"
+        ),
+        .executableTarget(
+            name: "CSVandMe",
+            dependencies: ["CMCore"],
+            path: "Sources/CSVandMe"
+        ),
+        .testTarget(
+            name: "CMCoreTests",
+            dependencies: ["CMCore"],
+            path: "Tests/CMCoreTests",
+            resources: [.copy("Fixtures")]
+        ),
+    ],
+    // AppKit/NSDocument und GCD-Hintergrundarbeit — Swift-5-Modus erspart
+    // Sendable-Zeremonie an jeder AppKit-Grenze.
+    swiftLanguageModes: [.v5]
+)
