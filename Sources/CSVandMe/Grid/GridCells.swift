@@ -1,4 +1,5 @@
 import AppKit
+import CMCore
 
 /// Schlanke Zellansicht: zeichnet nur Text + Auswahl, keine Subviews.
 final class GridCellView: NSView {
@@ -11,6 +12,14 @@ final class GridCellView: NSView {
     var isDiff = false { didSet { if isDiff != oldValue { needsDisplay = true } } }
     var alignRight = false { didSet { if alignRight != oldValue { needsDisplay = true } } }
     var isMatch = false { didSet { if isMatch != oldValue { needsDisplay = true } } }
+    /// Wikidata-Zelle: eigene Darstellung mit Statuspunkt und QID-Links.
+    var wd: WDCell? { didSet { if wd != oldValue { needsDisplay = true } } }
+    /// Klickbare Stellen (QID-Links, ✓/✓✓, Suchen) aus dem letzten Zeichnen.
+    private(set) var hotRects: [(rect: NSRect, action: WDCellAction)] = [] {
+        didSet { if hotRects.map(\.rect) != oldValue.map(\.rect) { window?.invalidateCursorRects(for: self) } }
+    }
+    /// Kandidaten untereinander zeigen (Zeile ist dafür höher).
+    var showsInlineCandidates = false { didSet { if showsInlineCandidates != oldValue { needsDisplay = true } } }
 
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
@@ -53,14 +62,20 @@ final class GridCellView: NSView {
             Theme.editedMarker.setFill()
             p.fill()
         }
-        if !text.isEmpty {
+        if let wd {
+            drawWikidata(wd)
+        } else if !hotRects.isEmpty {
+            hotRects = []
+        }
+        if !text.isEmpty && wd == nil {
             // Mehrzeilige Werte einzeilig darstellen
             let display = text.contains(where: \.isNewline)
                 ? text.replacingOccurrences(of: "\r\n", with: " ⏎ ").replacingOccurrences(of: "\n", with: " ⏎ ")
                 : text
             let font = Theme.gridFont
             let h = ceil(font.ascender - font.descender)
-            let r = NSRect(x: 5, y: (bounds.height - h) / 2, width: bounds.width - 10, height: h)
+            // In hohen Zeilen (Kandidaten untereinander) oben ausrichten
+            let r = NSRect(x: 5, y: (min(bounds.height, Theme.rowHeight) - h) / 2, width: bounds.width - 10, height: h)
             (display as NSString).draw(with: r, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
                                        attributes: alignRight ? Self.attributesRight : Self.attributes)
         }
@@ -71,6 +86,167 @@ final class GridCellView: NSView {
             path.stroke()
         }
     }
+
+    // MARK: Wikidata
+
+    /// Höhe einer Zusatzzeile (Kandidaten untereinander).
+    static var inlineLineHeight: CGFloat { ceil(Theme.gridFontSize * 1.5) }
+
+    /// Erste Zeile: ● Label Q64 · Label Q1055 · +2 — Punkt in Statusfarbe, QIDs als Links.
+    /// Bei offenen Kandidaten (und hoher Zeile) darunter je Kandidat ✓ ✓✓ Label (Score),
+    /// zuletzt „Neues Item“ und „Suchen …“ — wie in OpenRefine.
+    private func drawWikidata(_ c: WDCell) {
+        let font = Theme.gridFont
+        let small = NSFont.systemFont(ofSize: max(9, Theme.gridFontSize - 1.5))
+        let idFont = NSFont.monospacedDigitSystemFont(ofSize: max(9, Theme.gridFontSize - 2), weight: .regular)
+        let h = ceil(font.ascender - font.descender)
+        let firstLine = min(bounds.height, Theme.rowHeight)
+        let y = (firstLine - h) / 2
+        var x: CGFloat = 5
+        var hot: [(NSRect, WDCellAction)] = []
+
+        // Statuspunkt
+        let d: CGFloat = 7
+        WDColors.color(c.status).setFill()
+        let dot = NSRect(x: x, y: firstLine / 2 - d / 2, width: d, height: d)
+        if c.status == .new {
+            NSBezierPath(roundedRect: dot, xRadius: 1.5, yRadius: 1.5).fill()
+        } else {
+            NSBezierPath(ovalIn: dot).fill()
+        }
+        x += d + 5
+
+        let normal: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.labelColor]
+        let weak: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.secondaryLabelColor]
+        let italic: [NSAttributedString.Key: Any] = [
+            .font: NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask),
+            .foregroundColor: NSColor.secondaryLabelColor,
+        ]
+        let link: [NSAttributedString.Key: Any] = [.font: idFont, .foregroundColor: NSColor.linkColor]
+        let maxX = bounds.width - 4
+
+        func draw(_ s: String, _ a: [NSAttributedString.Key: Any], lineHeight: CGFloat? = nil) -> NSRect {
+            let size = (s as NSString).size(withAttributes: a)
+            let f = a[.font] as? NSFont ?? font
+            let fh = ceil(f.ascender - f.descender)
+            let r = NSRect(x: x, y: y + (h - fh) / 2 + (f === idFont ? 1 : 0), width: size.width, height: fh)
+            (s as NSString).draw(at: r.origin, withAttributes: a)
+            x += size.width
+            return r
+        }
+
+        // Kandidaten untereinander; ohne Treffer nur die Zeile „Neues Item · Suchen …“
+        let inline = showsInlineCandidates && ((c.status == .candidates && !c.candidates.isEmpty) || c.status == .none)
+        var items: [(WDValue, Bool)] = c.values.map { ($0, false) }
+        if c.status == .candidates, let best = c.candidates.first, items.isEmpty, !inline { items = [(best, true)] }
+
+        if items.isEmpty {
+            let t = c.query ?? ""
+            _ = draw(t.isEmpty ? c.status.title : t, italic)
+            if c.status == .pending { _ = draw("  nicht abgefragt", [.font: idFont, .foregroundColor: NSColor.systemOrange]) }
+            if c.status == .new { _ = draw("  neu", [.font: idFont, .foregroundColor: NSColor.systemBlue]) }
+        } else {
+            for (i, (v, tentative)) in items.enumerated() {
+                if x > maxX - 20 {
+                    _ = draw(" · +\(items.count - i)", weak)
+                    break
+                }
+                if i > 0 { _ = draw(" · ", weak) }
+                let label = v.id != nil ? (v.label ?? "") : v.displayText
+                if !label.isEmpty { _ = draw(label, tentative ? weak : normal) }
+                if let id = v.id {
+                    x += label.isEmpty ? 0 : 4
+                    let r = draw(id, link)
+                    if r.minX < maxX { hot.append((r.insetBy(dx: -2, dy: -2), .open(id))) }
+                }
+                if tentative {
+                    _ = draw(" ?", weak)
+                    if c.candidates.count > 1 { _ = draw("  +\(c.candidates.count - 1)", [.font: idFont, .foregroundColor: NSColor.tertiaryLabelColor]) }
+                }
+            }
+            if c.more { _ = draw(" …", weak) }
+            if c.status == .candidates && !c.values.isEmpty { _ = draw(" ?", weak) }
+        }
+
+        if inline {
+            let lh = Self.inlineLineHeight
+            let sh = ceil(small.ascender - small.descender)
+            let smallWeak: [NSAttributedString.Key: Any] = [.font: small, .foregroundColor: NSColor.secondaryLabelColor]
+            let smallLink: [NSAttributedString.Key: Any] = [.font: small, .foregroundColor: NSColor.linkColor]
+            var lineTop = firstLine
+            func button(_ title: String, _ action: WDCellAction, tip: Bool = false) {
+                let a: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: max(8, Theme.gridFontSize - 2.5), weight: .bold),
+                                                        .foregroundColor: Theme.accent]
+                let size = (title as NSString).size(withAttributes: a)
+                let r = NSRect(x: x, y: lineTop + (lh - 14) / 2, width: max(16, size.width + 6), height: 14)
+                Theme.accent.withAlphaComponent(0.12).setFill()
+                NSBezierPath(roundedRect: r, xRadius: 3, yRadius: 3).fill()
+                (title as NSString).draw(at: NSPoint(x: r.midX - size.width / 2, y: r.midY - size.height / 2), withAttributes: a)
+                hot.append((r.insetBy(dx: -1, dy: -1), action))
+                x = r.maxX + 3
+            }
+            func text(_ s: String, _ a: [NSAttributedString.Key: Any]) -> NSRect {
+                let size = (s as NSString).size(withAttributes: a)
+                let r = NSRect(x: x, y: lineTop + (lh - sh) / 2, width: size.width, height: sh)
+                (s as NSString).draw(at: r.origin, withAttributes: a)
+                x += size.width
+                return r
+            }
+            for (i, cand) in c.candidates.prefix(Self.maxInlineCandidates).enumerated() {
+                if lineTop + lh > bounds.height + 0.5 { break }
+                x = 17
+                button("✓", .match(i, all: false))
+                button("✓✓", .match(i, all: true))
+                x += 2
+                let r = text(cand.label ?? cand.id ?? "", smallLink)
+                if let id = cand.id { hot.append((r.insetBy(dx: -1, dy: -1), .open(id))) }
+                if let s = cand.score { _ = text("  (\(Int(s)))", smallWeak) }
+                if let d = cand.desc, x < maxX - 30 { _ = text("  " + d, [.font: small, .foregroundColor: NSColor.tertiaryLabelColor]) }
+                lineTop += lh
+            }
+            if lineTop + lh <= bounds.height + 0.5 {
+                x = 17
+                button("✓", .newItem(all: false))
+                button("✓✓", .newItem(all: true))
+                x += 2
+                _ = text("Neues Item", smallWeak)
+                if c.candidates.count > Self.maxInlineCandidates {
+                    _ = text("   ", smallWeak)
+                    let r = text("Alle \(c.candidates.count) …", smallLink)
+                    hot.append((r, .search))
+                }
+                _ = text("   ", smallWeak)
+                let r = text("Suchen …", smallLink)
+                hot.append((r, .search))
+            }
+        }
+        hotRects = hot
+    }
+
+    static let maxInlineCandidates = 5
+
+    /// Zusätzliche Zeilen, die eine Zelle mit Kandidaten untereinander braucht.
+    static func inlineExtraLines(_ c: WDCell) -> Int {
+        guard c.status == .candidates, !c.candidates.isEmpty else { return 0 }
+        return min(c.candidates.count, maxInlineCandidates) + 1
+    }
+
+    /// Klickbare Stelle unter dem Punkt (Ansichtskoordinaten).
+    func action(at p: NSPoint) -> WDCellAction? {
+        hotRects.first { $0.rect.contains(p) }?.action
+    }
+
+    override func resetCursorRects() {
+        for l in hotRects { addCursorRect(l.rect, cursor: .pointingHand) }
+    }
+}
+
+/// Klick in einer Wikidata-Zelle.
+enum WDCellAction: Equatable {
+    case open(String)
+    case match(Int, all: Bool)
+    case newItem(all: Bool)
+    case search
 }
 
 /// Spaltenkopf mit Sortierpfeil und Filter-Knopf (wie LibreOffice-AutoFilter).
@@ -79,6 +255,8 @@ final class GridHeaderCell: NSTableHeaderCell {
     var sortRank = 0
     var isFiltered = false
     var isColumnSelected = false
+    /// Wikidata-Spalte: Anteile je Status als Balken am unteren Rand.
+    var wdStats: WDColumnStats?
 
     static let buttonWidth: CGFloat = 18
 
@@ -92,6 +270,19 @@ final class GridHeaderCell: NSTableHeaderCell {
         if isColumnSelected {
             Theme.selectionFill.setFill()
             cellFrame.fill()
+        }
+        if let s = wdStats, s.total > 0 {
+            let bar = NSRect(x: cellFrame.minX + 4, y: cellFrame.maxY - 4, width: cellFrame.width - 8, height: 3)
+            NSColor.quaternaryLabelColor.setFill()
+            NSBezierPath(roundedRect: bar, xRadius: 1.5, yRadius: 1.5).fill()
+            var x = bar.minX
+            for (n, st) in [(s.matched, WDCell.Status.matched), (s.new, .new), (s.candidates, .candidates),
+                            (s.pending, .pending), (s.none, .none)] where n > 0 {
+                let w = bar.width * CGFloat(n) / CGFloat(s.total)
+                WDColors.color(st).setFill()
+                NSRect(x: x, y: bar.minY, width: w, height: bar.height).fill()
+                x += w
+            }
         }
         var titleFrame = cellFrame.insetBy(dx: 5, dy: 0)
         titleFrame.size.width -= Self.buttonWidth + 4

@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showAbout(_ sender: Any?) {
         let credits = NSAttributedString(
-            string: "Schneller CSV-Viewer und -Editor.\nCSV, TSV, XLSX, ODS und XML.",
+            string: "Schneller CSV-Viewer und -Editor.\nCSV, TSV, XLSX, ODS, XML und JSON.",
             attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "csv|and|me",

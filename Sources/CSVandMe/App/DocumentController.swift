@@ -1,6 +1,6 @@
 import AppKit
 
-/// Markiert XLSX/ODS/XML nach dem Öffnen als importiert (siehe CSVDocument).
+/// Markiert XLSX/ODS/XML/JSON nach dem Öffnen als importiert (siehe CSVDocument).
 /// Muss vor `NSApplication.shared` erzeugt werden, damit es der geteilte
 /// Controller wird.
 final class DocumentController: NSDocumentController {

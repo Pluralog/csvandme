@@ -24,6 +24,8 @@ final class CSVDocument: NSDocument {
     /// Bei importierten Dateien: Name/Ort des Originals.
     private(set) var importedName: String?
     private(set) var originalURL: URL?
+    /// QuickStatements-Schema — liegt als `‹Datei›.wikidata.json` neben der Tabelle.
+    private(set) var qsSchema: QSSchema?
 
     var state: DocumentState!
     weak var grid: GridViewController?
@@ -65,6 +67,7 @@ final class CSVDocument: NSDocument {
     override func read(from url: URL, ofType typeName: String) throws {
         let kind = InputKind.detect(url)
         inputKind = kind
+        qsSchema = (try? Data(contentsOf: QSSchema.sidecarURL(for: url))).flatMap { try? QSSchema.decode($0) }
         if kind == .text {
             let ts = try TextSource(url: url, fallback: Self.fallbackEncoding)
             source = .text(ts)
@@ -343,6 +346,25 @@ final class CSVDocument: NSDocument {
         setColumns(cols, actionName: viewCols.count == 1 ? "Spalte löschen" : "Spalten löschen")
     }
 
+    /// Schema ändern (widerrufbar, macht das Dokument „geändert“).
+    func setQSSchema(_ s: QSSchema?) {
+        guard s != qsSchema else { return }
+        let old = qsSchema
+        qsSchema = s
+        undoManager?.registerUndo(withTarget: self) { $0.setQSSchema(old) }
+        undoManager?.setActionName("QuickStatements-Schema ändern")
+    }
+
+    /// Schema neben die gesicherte Datei schreiben (auch bei „Sichern unter“ in ein anderes Format).
+    private func writeSidecar(next url: URL) {
+        guard let s = qsSchema, let data = try? s.encoded() else { return }
+        do {
+            try data.write(to: QSSchema.sidecarURL(for: url), options: .atomic)
+        } catch {
+            NSLog("QuickStatements-Schema nicht gesichert: \(error.localizedDescription)")
+        }
+    }
+
     // MARK: Sortieren & Filtern (Hintergrund)
 
     private var pipelineToken: CancelToken?
@@ -474,6 +496,9 @@ final class CSVDocument: NSDocument {
         super.save(to: url, ofType: typeName, for: saveOperation) { [weak self] error in
             defer { completionHandler(error) }
             guard let self, error == nil else { return }
+            if saveOperation != .autosaveElsewhereOperation && saveOperation != .autosaveAsOperation {
+                self.writeSidecar(next: url)
+            }
             if saveOperation == .saveAsOperation, let acc {
                 // Nach „Sichern unter“ ist die neue Datei die Quelle für ⌘S.
                 self.saveFormat = acc.format

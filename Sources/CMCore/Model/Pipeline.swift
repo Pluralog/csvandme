@@ -17,6 +17,8 @@ public struct PipelineInput: @unchecked Sendable {
     public var rowSubset: Set<Int32>? = nil
     /// Grundreihenfolge nach eingefügten Zeilen (`RowState.manual`), ohne Gelöschte.
     public var manualOrder: [Int32]? = nil
+    /// Wikidata-Facetten (Quellspalte → Facette), UND-verknüpft.
+    public var wdFacets: [Int: WDFacet] = [:]
 }
 
 /// Sortieren und Filtern im Hintergrund — parallel über Zeilenblöcke.
@@ -43,7 +45,8 @@ public enum Pipeline {
         let spec = input.search.flatMap { $0.text.isEmpty ? nil : $0 }
         let matcher = spec.flatMap { try? TextMatcher($0) }
         let subset = input.rowSubset
-        guard !activeFilters.isEmpty || matcher != nil || subset != nil else { return (order, nil) }
+        let facets = input.wdFacets.filter { $0.value.isActive }
+        guard !activeFilters.isEmpty || matcher != nil || subset != nil || !facets.isEmpty else { return (order, nil) }
         let searchColumns = spec?.columns.map { cols in input.columns.filter { cols.contains($0) } } ?? input.columns
 
         let rows = order ?? TableModel.identity(n, minus: input.deleted)
@@ -55,7 +58,8 @@ public enum Pipeline {
         let editedRows = Set(input.edits.keys.map { Int($0.row) })
         let visible = parallelFilter(rows, cancel: cancel) { r in
             if let subset, !subset.contains(Int32(r)) { return false }
-            for (c, m) in matchers where !m.matches(reader.value(r, c)) { return false }
+            for (c, m) in matchers where !m.matches(reader.display(r, c)) { return false }
+            for (c, f) in facets where !f.matches(reader.value(r, c)) { return false }
             if let matcher {
                 // Schnell: ASCII-Suche in den Rohbytes; nur bei Umlauten o. ä.
                 // im Datensatz oder bearbeiteten Zeilen genau prüfen.
@@ -86,7 +90,7 @@ public enum Pipeline {
             if kind == .text {
                 let locale = reader.locale
                 guard let t = extract(n, cancel: cancel, empty: "", { r in
-                    foldKey(reader.value(r, k.column), locale: locale)
+                    foldKey(reader.display(r, k.column), locale: locale)
                 }) else { return nil }
                 textKeys.append(t)
                 numKeys.append(nil)
@@ -94,7 +98,7 @@ public enum Pipeline {
                 let np = NumberParser(dialect: reader.dialect)
                 let dp = DateParser(localeIdentifier: reader.dialect.localeIdentifier)
                 guard let d = extract(n, cancel: cancel, empty: Double.nan, { r in
-                    let v = reader.value(r, k.column)
+                    let v = reader.display(r, k.column)
                     return (kind == .number ? np.parse(v) : dp.parse(v) ?? np.parse(v)) ?? .nan
                 }) else { return nil }
                 numKeys.append(d)
@@ -248,7 +252,7 @@ public enum Pipeline {
                 let lo = ci * chunk, hi = min(n, lo + chunk)
                 var d: [String: Int] = [:]
                 for r in lo..<hi where !input.deleted.contains(r) {
-                    d[reader.value(r, column), default: 0] += 1
+                    d[reader.display(r, column), default: 0] += 1
                 }
                 (pbase + ci).pointee = d
             }
@@ -295,6 +299,10 @@ struct ValueReader: @unchecked Sendable {
         }
         return source.field(r, c)
     }
+
+    /// Wert für Sortierung/Filter/Werteliste: Wikidata-Zellen als Labels.
+    @inline(__always)
+    func display(_ r: Int, _ c: Int) -> String { CellDisplay.text(value(r, c)) }
 }
 
 public enum ColumnTyper {
@@ -311,7 +319,7 @@ public enum ColumnTyper {
         var samples: [String] = []
         var r = 0
         while r < n && samples.count < 2000 {
-            let v = reader.value(r, column).trimmingCharacters(in: .whitespaces)
+            let v = reader.display(r, column).trimmingCharacters(in: .whitespaces)
             if !v.isEmpty { samples.append(v) }
             r += step
         }
@@ -421,5 +429,49 @@ struct RawSearch: @unchecked Sendable {
             for j in s..<e where p[j] >= 0x80 { nonASCII = true; break }
         }
         return nonASCII ? .unsure : .no
+    }
+}
+
+extension Pipeline {
+    /// Status-Zählung einer Wikidata-Spalte über alle nicht gelöschten Zeilen;
+    /// nil = keine Wikidata-Spalte (erste nicht leere Zellen sind keine) oder abgebrochen.
+    public static func wikidataStats(_ input: PipelineInput, column: Int, cancel: CancelToken? = nil) -> WDColumnStats? {
+        let reader = ValueReader(input)
+        let n = input.rowCount
+        guard isWikidataColumn(reader: reader, column: column, rows: n) else { return nil }
+        let chunks = (n + chunk - 1) / chunk
+        var parts = [WDColumnStats](repeating: WDColumnStats(), count: chunks)
+        parts.withUnsafeMutableBufferPointer { pbuf in
+            let pbase = pbuf.baseAddress!
+            DispatchQueue.concurrentPerform(iterations: chunks) { ci in
+                if cancel?.isCancelled == true { return }
+                let lo = ci * chunk, hi = min(n, lo + chunk)
+                var st = WDColumnStats()
+                for r in lo..<hi where !input.deleted.contains(r) {
+                    if let s = WDCell.quickStatus(reader.value(r, column)) { st.add(s) }
+                }
+                (pbase + ci).pointee = st
+            }
+        }
+        if cancel?.isCancelled == true { return nil }
+        return parts.reduce(WDColumnStats(), +)
+    }
+
+    /// Sind die ersten nicht leeren Zellen (bis 20) überwiegend Wikidata-Zellen?
+    public static func isWikidataColumn(_ input: PipelineInput, column: Int) -> Bool {
+        isWikidataColumn(reader: ValueReader(input), column: column, rows: input.rowCount)
+    }
+
+    static func isWikidataColumn(reader: ValueReader, column: Int, rows n: Int) -> Bool {
+        var seen = 0, wd = 0, r = 0
+        while r < n && seen < 20 && r < 200_000 {
+            let v = reader.value(r, column)
+            if !v.isEmpty {
+                seen += 1
+                if WDCell.isCell(v) { wd += 1 }
+            }
+            r += 1
+        }
+        return wd > 0 && wd * 2 >= seen
     }
 }

@@ -1,0 +1,10 @@
+{"source":"Lobbyregister (Auszug)","resultCount":3,
+ "searchParameters":{"queryString":"","facets":[{"attribute":"activelobbyist","value":"true"},{"attribute":"legalform","value":"LF_RSBR"}],"numberRanges":[]},
+ "results":[
+  {"registerNumber":"R008313","lobbyistIdentity":{"name":"Stiftung für Christliche Wertebildung","membersCount":0},
+   "fieldsOfInterest":[{"code":"FOI_SP_RELIGION","de":"Religion/Weltanschauung"},{"code":"FOI_SP_FAMILY","de":"Familienpolitik"}],
+   "employeeFTE":0.25,"active":true,"donations":{"from":1320001,"to":1330000}},
+  {"registerNumber":"R008228","lobbyistIdentity":{"name":"Stiftung \"Krebshilfe\" ä😀","membersCount":0},
+   "fieldsOfInterest":[],"employeeFTE":1.0,"active":false,"donations":{"from":0,"to":0},"note":null},
+  {"registerNumber":"R008176","lobbyistIdentity":{"name":"Stiftung ZURÜCKGEBEN"},"employeeFTE":0,"active":true,"bigId":12345678901234567890}
+ ]}

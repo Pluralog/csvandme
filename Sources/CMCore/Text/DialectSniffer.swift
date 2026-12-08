@@ -149,9 +149,19 @@ public enum DialectSniffer {
         var n = 1
         var inQ = false
         var atStart = true
-        for b in line.utf8 {
+        let u = Array(line.utf8)
+        var i = 0
+        while i < u.count {
+            let b = u[i]
+            i += 1
             if let q = quote, b == q {
-                if inQ { inQ = false } else if atStart { inQ = true }
+                if inQ {
+                    // „""“ im Feld ist ein maskiertes Anführungszeichen, kein Feldende
+                    if i < u.count && u[i] == q { i += 1; continue }
+                    inQ = false
+                } else if atStart {
+                    inQ = true
+                }
                 atStart = false
                 continue
             }

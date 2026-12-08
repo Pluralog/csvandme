@@ -1,0 +1,27 @@
+{
+  "head" : {
+    "vars" : [ "value", "item", "itemLabel", "itemDescription" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "value" : {
+        "type" : "uri",
+        "value" : "https://www.cartercenter.org/"
+      },
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q118483"
+      },
+      "itemLabel" : {
+        "xml:lang" : "de",
+        "type" : "literal",
+        "value" : "Carter Center"
+      },
+      "itemDescription" : {
+        "xml:lang" : "de",
+        "type" : "literal",
+        "value" : "US-amerikanische Non-Profit-Organisation, u.a. für internationale Wahlbeobachtung, Prävention von Krankheiten und Förderung von Menschenrechten"
+      }
+    } ]
+  }
+}

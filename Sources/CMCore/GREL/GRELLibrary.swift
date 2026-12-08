@@ -10,6 +10,7 @@ public enum GRELCategory: String, CaseIterable, Sendable {
     case array = "Listen"
     case logic = "Prüfen & Steuern"
     case convert = "Umwandeln & Kodieren"
+    case wikidata = "Wikidata"
 }
 
 /// Beschreibung einer Funktion für die Hilfe. `example` wird in den Tests
@@ -639,6 +640,44 @@ public enum GRELLibrary {
         f("unicode", .convert, "unicode(s)", "Liste der Unicode-Nummern der Zeichen.", "unicode(\"Ä\").join(\",\")", "196",
           args: 1...1) { ev, a in
             .array(str(ev, a[0]).unicodeScalars.map { .number(Double($0.value)) })
+        },
+
+        // MARK: Wikidata (Erweiterungen)
+
+        f("wdIds", .wikidata, "wdIds(s)", "QIDs einer Wikidata-Zelle als Liste (bestätigte Werte); bei normalem Text die enthaltenen QIDs.",
+          "wdIds('{\"wd\":1,\"s\":\"m\",\"m\":[{\"id\":\"Q64\",\"l\":\"Berlin\"},{\"id\":\"Q1055\",\"l\":\"Hamburg\"}]}').join(\", \")",
+          "Q64, Q1055", ext: true, args: 1...1) { ev, a in
+            let s = str(ev, a[0])
+            let ids = WDCell.parse(s)?.ids ?? WDIDs.items(in: s)
+            return .array(ids.map { .string($0) })
+        },
+        f("wdLabels", .wikidata, "wdLabels(s)", "Labels bzw. Werte einer Wikidata-Zelle als Liste.",
+          "wdLabels('{\"wd\":1,\"s\":\"m\",\"m\":[{\"id\":\"Q64\",\"l\":\"Berlin\"},{\"id\":\"Q1055\",\"l\":\"Hamburg\"}]}').join(\"; \")",
+          "Berlin; Hamburg", ext: true, args: 1...1) { ev, a in
+            guard let c = WDCell.parse(str(ev, a[0])) else { return .array([]) }
+            return .array(c.values.map { .string($0.displayText) })
+        },
+        f("wdStatus", .wikidata, "wdStatus(s)",
+          "Status einer Wikidata-Zelle: `m` bestätigt, `c` Kandidaten, `n` kein Treffer, `new` neues Item, `e` nicht abgefragt; leer bei normalem Text.",
+          "wdStatus('{\"wd\":1,\"q\":\"Frankfurt\",\"s\":\"c\"}')", "c", ext: true, args: 1...1) { ev, a in
+            .string(WDCell.parse(str(ev, a[0]))?.status.rawValue ?? "")
+        },
+        f("wdQualifier", .wikidata, "wdQualifier(s, property)", "Werte eines Qualifikators (z. B. P580 Startzeitpunkt) über alle Werte der Zelle als Liste.",
+          "wdQualifier('{\"wd\":1,\"p\":\"P31\",\"s\":\"m\",\"m\":[{\"id\":\"Q133442\",\"l\":\"Stadtstaat\",\"q\":{\"P580\":[{\"t\":\"+1990-10-03T00:00:00Z/11\"}]}}]}', \"P580\").join(\", \")",
+          "03.10.1990", ext: true, args: 2...2) { ev, a in
+            guard let c = WDCell.parse(str(ev, a[0])) else { return .array([]) }
+            let p = str(ev, a[1]).uppercased()
+            return .array(c.values.flatMap { v in
+                v.qualifiers.filter { $0.property == p }.flatMap { $0.values.map { GValue.string($0.displayText) } }
+            })
+        },
+        f("wdValue", .wikidata, "wdValue(qid, label?)", "Erzeugt eine bestätigte Wikidata-Zelle aus einer QID (z. B. aus einer ID-Spalte).",
+          "wdValue(\"Q64\", \"Berlin\")", "{\"wd\":1,\"s\":\"m\",\"m\":[{\"id\":\"Q64\",\"l\":\"Berlin\"}]}",
+          ext: true, args: 1...2) { ev, a in
+            let id = str(ev, a[0]).trimmingCharacters(in: .whitespaces).uppercased()
+            guard WDIDs.isItemID(id) || WDIDs.isPropertyID(id) else { return err("„\(id)“ ist keine QID") }
+            let label = a.count > 1 ? str(ev, a[1]) : nil
+            return .string(WDCell(status: .matched, values: [.item(id, label?.isEmpty == true ? nil : label)]).encoded())
         },
     ]
 

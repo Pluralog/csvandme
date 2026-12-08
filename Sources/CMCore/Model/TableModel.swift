@@ -94,6 +94,8 @@ public final class TableModel {
     public var sortKeys: [SortKey] = []
     public var filters: [Int: ColumnFilter] = [:]
     public var search: SearchSpec?
+    /// Wikidata-Facetten der Seitenleiste (nur Ansicht).
+    public var wdFacets: [Int: WDFacet] = [:]
 
     public init(source: SourceTable, dialect: Dialect) {
         self.source = source
@@ -342,7 +344,7 @@ public final class TableModel {
         PipelineInput(
             source: source, rowCount: dataRowCount, dialect: dialect, columns: columns, edits: edits,
             deleted: rows.deleted, sortKeys: sortKeys, filters: filters, search: search, rowSubset: rowSubset,
-            manualOrder: rows.manual)
+            manualOrder: rows.manual, wdFacets: wdFacets)
     }
 
     /// Stand zum Schreiben: alle nicht gelöschten Zeilen in Sortierreihenfolge
@@ -434,9 +436,13 @@ public struct CellReader: @unchecked Sendable {
     /// (Text, Zahl) einer Zelle; beachtet „Felder in Anführung als Text“.
     public func cell(_ viewRow: Int, _ viewCol: Int, parser: NumberParser) -> (String, Double?) {
         let r = sourceRow(viewRow), c = columns[viewCol]
-        if !edits.isEmpty, let e = edits[CellKey(r, c)] { return (e, parser.parse(e)) }
-        let v = source.field(r, c)
-        if dialect.quotedAsText && !v.isEmpty && source.isQuoted(r, c) { return (v, nil) }
+        if !edits.isEmpty, let e = edits[CellKey(r, c)] {
+            let d = CellDisplay.text(e)
+            return (d, parser.parse(d))
+        }
+        let raw = source.field(r, c)
+        if dialect.quotedAsText && !raw.isEmpty && source.isQuoted(r, c) && !WDCell.isCell(raw) { return (raw, nil) }
+        let v = CellDisplay.text(raw)
         return (v, parser.parse(v))
     }
 }

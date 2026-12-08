@@ -32,11 +32,11 @@ final class HelpNavigation: ObservableObject {
 }
 
 enum HelpSection: Hashable {
-    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, pseudonyms, ai, save, shortcuts
+    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, pseudonyms, wikidata, ai, save, shortcuts
     case grelBasics, grel(GRELCategory), grelTemplates
 
     static let app: [HelpSection] = [.overview, .open, .view, .filter, .find, .edit, .columns, .profile,
-                                     .duplicates, .compare, .pseudonyms, .ai, .save, .shortcuts]
+                                     .duplicates, .compare, .pseudonyms, .wikidata, .ai, .save, .shortcuts]
     static let grelSections: [HelpSection] = [.grelBasics] + GRELCategory.allCases.map { .grel($0) } + [.grelTemplates]
 
     var title: String {
@@ -52,6 +52,7 @@ enum HelpSection: Hashable {
         case .duplicates: "Duplikate"
         case .compare: "Dateien vergleichen"
         case .pseudonyms: "IDs statt Personendaten"
+        case .wikidata: "Wikidata & QuickStatements"
         case .ai: "KI-Anweisung"
         case .save: "Sichern & Exportieren"
         case .shortcuts: "Tastenkürzel"
@@ -74,6 +75,7 @@ enum HelpSection: Hashable {
         case .duplicates: "square.on.square"
         case .compare: "arrow.left.arrow.right.square"
         case .pseudonyms: "person.badge.key"
+        case .wikidata: "globe"
         case .ai: "apple.intelligence"
         case .save: "square.and.arrow.down"
         case .shortcuts: "keyboard"
@@ -89,6 +91,7 @@ enum HelpSection: Hashable {
             case .array: "list.bullet"
             case .logic: "arrow.triangle.branch"
             case .convert: "arrow.left.arrow.right"
+            case .wikidata: "globe"
             }
         }
     }
@@ -275,14 +278,15 @@ struct AppHelpView: View {
 enum HelpContent {
     static let pages: [HelpSection: [HelpBlock]] = [
         .overview: [
-            .p("csv|and|me ist ein schneller Betrachter und Editor für Tabellen — auch für sehr große CSV-Dateien (10 Mio. Zeilen öffnen in wenigen Sekunden). Alles bleibt auf dem Mac."),
+            .p("csv|and|me ist ein schneller Betrachter und Editor für Tabellen — auch für sehr große CSV-Dateien (10 Mio. Zeilen öffnen in wenigen Sekunden). Alles bleibt auf dem Mac — nur wenn du einen Wikidata-Abgleich startest, gehen die Werte dieser Spalte an den Abgleichsdienst."),
             .h("Was die App kann"),
             .bullets([
-                "**Öffnen:** CSV, TSV, TXT (beliebige Trenner, feste Breite), XLSX, ODS, XML — Zeichensatz, Trenner und Kopfzeile werden erkannt.",
+                "**Öffnen:** CSV, TSV, TXT (beliebige Trenner, feste Breite), XLSX, ODS, XML, JSON — Zeichensatz, Trenner und Kopfzeile werden erkannt.",
                 "**Ansehen:** sortieren, filtern wie in Excel (AutoFilter), suchen und ersetzen mit regulären Ausdrücken.",
                 "**Bearbeiten:** Zellen, Zeilen und Spalten; Spalten teilen, zusammenführen, ausblenden.",
                 "**Prüfen:** Spaltenprofil mit Auffälligkeiten, Duplikate (auch unscharf), Vergleich mit einer zweiten Datei.",
                 "**Umwandeln:** GREL-Ausdrücke wie in OpenRefine, oder eine KI-Anweisung in eigenen Worten (Apple Intelligence, lokal).",
+                "**Wikidata:** Spalten mit Wikidata abgleichen (wie in OpenRefine), Werte wie „ist ein(e)“ oder Einwohnerzahl holen und Aussagen für QuickStatements exportieren.",
                 "**Sichern:** CSV, „CSV (Excel, deutsch)“, TSV, XLSX, ODS.",
             ]),
             .h("Grundprinzip"),
@@ -304,11 +308,26 @@ enum HelpContent {
                 "**Erste Zeile ist Kopfzeile.**",
                 "**Getrennt** (Tabulator, Komma, Semikolon, Leerzeichen, eigenes Zeichen) oder **feste Breite**.",
                 "**Felder in Anführung als Text** — „00123“ bleibt Text statt Zahl.",
-                "Bei XLSX/ODS mit mehreren Blättern wird hier das **Blatt** gewählt.",
+                "Bei XLSX/ODS/JSON mit mehreren Blättern wird hier das **Blatt** gewählt.",
             ]),
             .example("Matomo-Export mit Umlautsalat", [
                 "Datei öffnen — UTF-16 wird automatisch erkannt.",
                 "Sieht es trotzdem falsch aus: ⌥⌘I → Zeichensatz auf „UTF-16“ bzw. „Windows-1252“ stellen.",
+            ]),
+            .h("XML und JSON"),
+            .p("Beide werden vereinfacht als Tabelle gezeigt. Bei **XML** wird das häufigste wiederholte Element zur Zeile, Unterelemente und Attribute (`@name`) werden Spalten; Excel-2003-XML wird blattweise gelesen."),
+            .p("Bei **JSON** wird jede Liste von Objekten ein eigenes **Blatt** — die größte zuerst, Auswahl unter ⌥⌘I. Übrige Felder der obersten Ebene (z. B. Quelle, Datum, Anzahl) stehen im Blatt „Übrige Felder“."),
+            .bullets([
+                "Verschachtelte Felder werden Spalten mit Punkt: `lobbyistIdentity.name`, `donators.totalDonationsEuro.from`.",
+                "Listen innerhalb eines Datensatzes werden in einer Zelle mit „; “ zusammengefasst, z. B. „Kultur; Digitalisierung; Urheberrecht“.",
+                "Spalten erscheinen in der Reihenfolge der Datei. Ganzzahlen bleiben exakt (auch sehr lange IDs), Dezimalzahlen bekommen das Dezimalzeichen der Sprache, Wahrheitswerte stehen als `true`/`false`.",
+                "Auch **JSON Lines** (.jsonl/.ndjson, ein Datensatz pro Zeile) und Listen von Listen (Zeilen direkt) werden gelesen.",
+                "XML und JSON werden nie überschrieben — ⌘S fragt nach einem neuen Namen, z. B. als CSV oder XLSX.",
+            ]),
+            .example("Export aus dem Lobbyregister", [
+                "Die .json-Datei öffnen — das Blatt „results“ zeigt eine Zeile pro Eintrag.",
+                "Spalte `activitiesAndInterests.fieldsOfInterest.de` enthält alle Interessenbereiche; mit dem Filter „enthält“ z. B. nach „Klimaschutz“ suchen.",
+                "Mit **⇧⌘E** als „CSV (Excel, deutsch)“ oder XLSX exportieren.",
             ]),
         ],
         .view: [
@@ -432,8 +451,59 @@ enum HelpContent {
             .p("Kommt die Datei zurück: Daten → **„IDs auflösen …“** und die Schlüsseldatei wählen. Die ID-Spalte wird über ihren Titel gefunden (oder über ihren Inhalt, falls umbenannt) und wieder durch die Originalspalten ersetzt. Sortierung, neue Spalten und Änderungen der Empfängerseite bleiben erhalten."),
             .p("Zeilen mit einer ID, die nicht in der Schlüsseldatei steht (z. B. neu hinzugefügte), bleiben leer; die ID-Spalte bleibt dann stehen und die Zeilen lassen sich anzeigen."),
         ],
+        .wikidata: [
+            .p("Das Menü **Wikidata** gleicht eine Spalte mit Wikidata ab (wie „Reconcile“ in OpenRefine), holt Werte aus Wikidata und exportiert Aussagen für **QuickStatements**. Der Abgleich landet immer in einer **neuen Spalte** — die Ausgangsspalte bleibt unverändert."),
+            .h("Spalte abgleichen (⌥⌘W)"),
+            .bullets([
+                "**Typ** (optional) schränkt die Suche ein, z. B. Stadt (Q515) oder Mensch (Q5). „Vorschau laden“ fragt 8 Werte ab und schlägt die häufigsten Typen vor.",
+                "**Bedingungen:** Property = Wert aus einer Spalte (z. B. Staat P17 = Spalte „Land“, Geburtsdatum P569 = Spalte „Geboren“) oder als **fester Wert** für alle Zeilen (z. B. P17 = Q183) — das trennt gleichnamige Orte und Personen.",
+                "**Mehrere Werte je Zelle** („Berlin; Hamburg“): jeder Teil wird einzeln abgeglichen und in derselben Zelle gesammelt.",
+                "**Automatisch bestätigen:** nur wenn der Dienst eindeutig ist (Standard), zusätzlich bei Score ≥ 90 mit Abstand ≥ 10, oder nie.",
+                "Jeder verschiedene Wert wird nur einmal abgefragt. Abbrechen fragt, ob das Bisherige übernommen werden soll; nicht abgefragte Zellen (orange) holt **„Abgleich fortsetzen“** auf der Wikidata-Spalte nach.",
+            ]),
+            .h("Über Identifier abgleichen"),
+            .p("Für eindeutige Kennungen wie **Website (Domain)**, EU-Transparenzregister, LEI, GND, Lobbyregister- oder Steuernummer: Wikidata → **„Über Identifier abgleichen …“**, Property wählen (Vorschläge oder Suche). Es gibt nur Treffer oder keinen: **genau ein** Item mit diesem Wert wird bestätigt, keins ergibt „kein Treffer“. Haben **mehrere** Items denselben Wert, stehen sie als Kandidaten zur Auswahl und werden nicht zugeordnet. Die **Namensspalte** (wird erraten) steht als Name in der Zelle und dient für „Neues Item“ und die Suche; ohne Identifier-Treffer wird auf Wunsch über den Namen gesucht — das ergibt nur Kandidaten, nie eine Zuordnung. Websites werden über die Domain verglichen (ohne http(s), www. und Pfad) — Einträge auf Wikidata, die auf eine Unterseite zeigen, findet das nicht. Abgefragt wird per SPARQL bei query.wikidata.org."),
+            .h("Seitenleiste und Facetten"),
+            .bullets([
+                "**⌃⌘S** oder das Seitenleisten-Symbol links in der Symbolleiste blendet die Wikidata-Seitenleiste ein (beim ersten Abgleich automatisch): die wichtigsten Funktionen für die Spalte mit dem Cursor und die markierten Zellen.",
+                "**Facetten** wie in OpenRefine, je Wikidata-Spalte eine Karte: **Urteil** (bestätigt, Kandidaten, kein Treffer, neu, nicht abgefragt, leer) zum Anhaken und **Score des besten Kandidaten** als Histogramm mit Bereich (zwei Regler) und „ohne Score“.",
+                "Mehrere Facetten — auch verschiedener Spalten — gelten gleichzeitig (UND). Jede Karte zählt über die Zeilen, die alle *anderen* Facetten erfüllen. „Alle Filter entfernen“ (⇧⌥⌘L) setzt auch die Facetten zurück.",
+            ]),
+            .h("Die Wikidata-Spalte"),
+            .bullets([
+                "Punkt am Zellenanfang: **grün** bestätigt, **gelb** Kandidaten, **grau** kein Treffer, **blau** neues Item, **orange** nicht abgefragt. Der Balken im Spaltenkopf zeigt die Anteile.",
+                "**Klick auf die QID** öffnet das Item auf wikidata.org. Der Tooltip zeigt Beschreibung und Qualifikatoren.",
+                "**Kandidaten direkt in der Zelle** (wie OpenRefine): Zeilen mit offenen Kandidaten werden höher; je Kandidat **✓** bestätigt diese Zelle, **✓✓** alle gleichen Zellen der Spalte. Darunter „Neues Item“ (✓/✓✓) und „Suchen …“ — auch bei Zellen **ohne Treffer**. Der Name öffnet das Item. Abschaltbar in der Seitenleiste; bei mehr als 200.000 Zeilen nur per Doppelklick.",
+                "**„Alle unbestätigten als neues Item“** (Menü Wikidata, Seitenleiste, Spaltenkopf) markiert alle Zellen der Spalte mit Kandidaten oder ohne Treffer auf einmal — ein ⌘Z.",
+                "**Doppelklick oder ↩** öffnet die Kandidaten als Fenster (die Suche ist mit dem Zellwert vorausgefüllt): übernehmen, als weiteren Wert hinzufügen (+), anderes Item suchen, „Neues Item“, „Kein Treffer“ — standardmäßig für alle gleichen Zellen der Spalte.",
+                "Für die Auswahl im Menü: besten Kandidaten bestätigen, als neues Item markieren, zurücksetzen, Kandidaten entfernen (macht die Datei kleiner). **„Unbestätigte zeigen“** blendet alles andere aus.",
+                "Sortieren, Filtern, Statistik und Duplikate arbeiten mit den **Labels**; der Dateivergleich vergleicht die **QIDs**.",
+                "**„Spalte mit QIDs übernehmen“** macht aus einer Spalte mit `Q64` oder `https://www.wikidata.org/wiki/Q64` eine Wikidata-Spalte (ohne Suche).",
+            ]),
+            .h("Werte hinzufügen"),
+            .p("Auf einer Wikidata-Spalte: eine oder mehrere Properties wählen (z. B. ist ein(e) P31, Einwohnerzahl P1082). Je Property entsteht eine neue Spalte; ein Feld kann **mehrere Werte** enthalten, jeweils mit Qualifikatoren (keine, alle oder ausgewählte wie P580 Startzeitpunkt). Rang „Beste“ nimmt bevorzugte Aussagen, sonst normale; höchstens 50 Werte je Zelle."),
+            .h("Speicherformat"),
+            .p("Eine Wikidata-Zelle ist ein kleines JSON, das mit `{\"wd\":1` beginnt, z. B. `{\"wd\":1,\"q\":\"Berlin\",\"s\":\"m\",\"m\":[{\"id\":\"Q64\",\"l\":\"Berlin\"}]}` — `q` Anfrage, `s` Status, `m` Werte, `c` bis zu drei Kandidaten, `p` Property. So übersteht der Abgleich Sichern als CSV, XLSX oder ODS. ⌘C kopiert das JSON, „Als Text kopieren“ die Labels; **„Als Text (QID, Label)“** legt zwei einfache Spalten für Empfänger ohne csv|and|me an. In GREL: `wdIds(value)`, `wdLabels(value)`, `wdStatus(value)`, `wdQualifier(value, \"P580\")`, `wdValue(\"Q64\")`."),
+            .h("QuickStatements"),
+            .bullets([
+                "**„QuickStatements-Schema …“**: Item-Spalte (eine Wikidata-Spalte), Bezeichnungen (Label, Beschreibung, Alias je Sprache) und Aussagen: Property = **fester Wert**, **feste Q-ID** (mit Wikidata-Suche), **heute** oder Wert aus einer Spalte — jeweils mit Qualifikatoren und Referenzen (z. B. P854 Referenz-URL, P813 abgerufen am).",
+                "**Referenzen** einer Aussage lassen sich über ⋯ kopieren, bei anderen Aussagen (auch in anderen Dokumenten) einfügen oder auf alle Aussagen übertragen.",
+                "**„Nur einfügen, wenn das Item für diese Property noch keinen Wert hat“** je Aussage: vor dem Export wird per SPARQL geprüft, welche Items die Property schon haben (nur QIDs werden abgefragt); dafür entsteht keine Zeile. Bei mehreren Zeilen desselben Items gilt nur die erste. Klappt die Prüfung nicht, fehlen diese Aussagen (lieber weglassen als doppelt eintragen).",
+                "Das Schema wird als `‹Datei›.wikidata.json` **neben der Tabelle** gesichert und beim Öffnen wieder geladen; Spalten werden über ihren Titel gefunden.",
+                "**„QuickStatements exportieren …“** zeigt Vorschau, Zähler und übersprungene Zeilen (unbestätigt, ungültige Werte — „Zeilen zeigen“) als Tabelle, kopiert in die Zwischenablage oder sichert eine `.qs.txt`-Datei (Format v1) zum Einfügen bei quickstatements.toolforge.org.",
+                "Mehrere Werte in einem Feld ergeben je eine Aussage. Zeilen mit „Neues Item“ ergeben `CREATE` und `LAST`-Zeilen; gleiche Neu-Zellen werden **ein** Item. Texte mit Anführungszeichen, Tabulator oder Zeilenumbruch werden ausgelassen und gemeldet.",
+            ]),
+            .h("Datenschutz"),
+            .p("Beim Abgleich (und in der Vorschau) gehen die **Werte der Spalte** und der Hinweisspalten an den Abgleichsdienst (Standard: wikidata-reconciliation.wmcloud.org, einstellbar unter Einstellungen → Wikidata). Der Dialog nennt vorher die Anzahl. Antworten mit Zellwerten werden nicht auf dem Mac zwischengespeichert. „Werte hinzufügen“, „QIDs übernehmen“ und der Export fragen nur QIDs und Property-Nummern bei www.wikidata.org ab. Personendaten nur abgleichen, wenn das erlaubt ist."),
+            .example("Orte mit Wikidata verknüpfen und das Land eintragen", [
+                "Spalte „Ort“ markieren, **⌥⌘W**, „Vorschau laden“, Typ „Gemeinde in Deutschland“ wählen, Spalte „Land“ → Staat (P17) als Hinweis, „Abgleichen“.",
+                "Wikidata → „Unbestätigte zeigen“ und die gelben Zellen per Doppelklick prüfen.",
+                "Wikidata → „QuickStatements-Schema …“: Item-Spalte „Ort (Wikidata)“, Aussage P17 → fester Wert Q183, Referenz P813 → heute.",
+                "„Sichern und exportieren …“ → `.qs.txt` bei QuickStatements einfügen.",
+            ]),
+        ],
         .compare: [
-            .p("Daten → **„Mit Datei vergleichen …“** vergleicht die offene Tabelle mit einer zweiten Datei (CSV, XLSX, ODS, XML) — z. B. zwei Exporte desselben Systems."),
+            .p("Daten → **„Mit Datei vergleichen …“** vergleicht die offene Tabelle mit einer zweiten Datei (CSV, XLSX, ODS, XML, JSON) — z. B. zwei Exporte desselben Systems."),
             .bullets([
                 "Verglichen werden **gleich benannte Spalten**; Spalten, die es nur auf einer Seite gibt, werden angezeigt.",
                 "**Schlüssel:** Spalte(n), über die Zeilen einander zugeordnet werden (z. B. „ID“, wird oft erraten). Ohne Schlüssel wird nach Zeilenposition verglichen.",
@@ -465,7 +535,7 @@ enum HelpContent {
         .save: [
             .bullets([
                 "**CSV/TSV/TXT:** ⌘S überschreibt im erkannten Format (gleicher Zeichensatz, Trenner, Zeilenenden). Unveränderte Zeilen werden byte-genau übernommen.",
-                "**XLSX/ODS/XML** werden nie überschrieben: ⌘S fragt nach einem neuen Namen.",
+                "**XLSX/ODS/XML/JSON** werden nie überschrieben: ⌘S fragt nach einem neuen Namen.",
                 "**Exportieren (⇧⌘E):** Format wählbar, bei CSV auch Trenner, Zeichensatz, Zeilenende, BOM. „CSV (Excel, deutsch)“ öffnet sich per Doppelklick sauber in deutschem Excel. Optional „Nur gefilterte Zeilen“.",
                 "**In LibreOffice öffnen (⌥⌘L) / In Excel öffnen (⌥⌘X).** Bei geänderten Tabellen wird dafür eine Kopie (XLSX/ODS) im Cache-Ordner der App abgelegt; Kopien, die älter als eine Stunde sind, löscht die App beim Start und Beenden.",
             ]),
@@ -484,7 +554,7 @@ enum HelpContent {
                 ("⌫", "Zellen leeren"), ("⌘⌫ / ⌥⌘⌫", "Zeilen / Spalten löschen"), ("⌘Z / ⇧⌘Z", "Widerrufen / Wiederholen"),
                 ("⌥⌘< / ⌥⌘>", "Aufsteigend / absteigend sortieren"), ("⇧⌘L", "Filter der Spalte"), ("⇧⌥⌘L", "Alle Filter entfernen"),
                 ("⌥⌘P", "Spaltenprofil"), ("⇧⌘D", "Duplikate suchen"), ("⌥⌘U", "Spalte umwandeln (GREL)"),
-                ("⌥⌘K", "KI-Anweisung"), ("⌘+ ⌘− ⌘0", "Schriftgröße"), ("⌥⌘T", "Symbolleiste ein/aus"),
+                ("⌥⌘K", "KI-Anweisung"), ("⌥⌘W", "Wikidata: Spalte abgleichen"), ("⌃⌘S", "Wikidata-Seitenleiste"), ("⌘+ ⌘− ⌘0", "Schriftgröße"), ("⌥⌘T", "Symbolleiste ein/aus"),
                 ("⌃⌘F", "Vollbild"), ("⌘,", "Einstellungen"), ("⌘?", "Diese Hilfe"),
             ]),
         ],

@@ -27,6 +27,8 @@ final class DocumentState: ObservableObject {
     /// Wird vom Dokument gesetzt: übernimmt einen neuen Dialekt/ein Blatt.
     var apply: ((Dialect, Int) -> Void)?
     var toggleInspector: (() -> Void)?
+    /// Blendet die Wikidata-Seitenleiste ein (erste Wikidata-Spalte).
+    var revealWikidataSidebar: (() -> Void)?
 
     private var applied: (Dialect, Int) = (Dialect(), 0)
     private var cancellables: Set<AnyCancellable> = []

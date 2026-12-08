@@ -6,8 +6,9 @@ auch sehr großer CSV-Dateien (getestet: 10 Mio. Zeilen / 830 MB,
 vollständig indiziert in rund 1–2 Sekunden).
 
 Öffnen:    CSV, TSV, TXT (beliebig getrennt oder feste Breite),
-           XLSX, ODS, XML (generisch und Excel-2003-XML)
+           XLSX, ODS, XML (generisch und Excel-2003-XML), JSON
 Sichern:   CSV, CSV (Excel, deutsch), TSV, XLSX, ODS
+Wikidata:  Spalten abgleichen, Werte holen, QuickStatements exportieren
 
 
 Bauen und starten
@@ -16,6 +17,7 @@ Bauen und starten
     make run        # baut build/CSVandMe.app und öffnet sie
     make install    # ersetzt /Applications/CSVandMe.app
     make test       # Tests (braucht das volle Xcode)
+    CSVANDME_LIVE=1 make test   # zusätzlich gegen die echten Wikidata-Dienste
 
 
 Öffnen
@@ -29,6 +31,16 @@ Stimmt etwas nicht: Importoptionen mit ⌥⌘I (oder Klick auf „UTF-8 ·
 Komma · Kopfzeile“ unten rechts). Das Panel entspricht dem Import-
 Dialog von LibreOffice; jede Änderung wirkt sofort. Bei Tabellen mit
 mehreren Blättern wird dort das Blatt gewählt.
+
+XML und JSON werden vereinfacht als Tabelle gezeigt:
+- XML: das häufigste wiederholte Element wird die Zeile, Unterelemente
+  und Attribute (@name) werden Spalten.
+- JSON: jede Liste von Objekten wird ein Blatt (die größte zuerst),
+  verschachtelte Felder werden Spalten mit Punkt („lobbyistIdentity.name“),
+  Listen in einem Datensatz werden mit „; “ in einer Zelle
+  zusammengefasst. Übrige Felder der obersten Ebene stehen im Blatt
+  „Übrige Felder“. Spalten in Dateireihenfolge, Ganzzahlen exakt.
+  Auch JSON Lines (.jsonl/.ndjson).
 
 
 Betrachten
@@ -154,6 +166,52 @@ auch mehrere Bereiche mit ⌘. Auch im Rechtsklick-Menü der Zellen. Erst kommt 
   12 Werte; die Restzeit wird angezeigt). Das lokale Modell ist klein — Vorschau prüfen, besonders bei
   Datumsangaben und Zahlen.
 
+Wikidata (Menü Wikidata, ⌥⌘W; Konzept: docs/Konzept-Wikidata.md):
+- Spalte abgleichen: wie „Reconcile“ in OpenRefine über den Dienst
+  wikidata-reconciliation.wmcloud.org. Typ (z. B. Stadt Q515) und
+  weitere Spalten als Hinweis (z. B. „Land“ → P17) verbessern die
+  Treffer — als Bedingung auch ein fester Wert für alle Zeilen (P17 =
+  Q183); „Vorschau laden“ fragt 8 Werte ab und schlägt Typen vor.
+  Mehrere Werte je Zelle („Berlin; Hamburg“) gehen auch. Das Ergebnis
+  landet immer in einer NEUEN Spalte „… (Wikidata)“, ein ⌘Z.
+- Über Identifier abgleichen: Website (Domain), EU-Transparenzregister,
+  LEI, GND, Lobbyregister … per SPARQL. Genau ein Item mit dem Wert →
+  bestätigt, keins → kein Treffer, mehrere → Kandidaten zur Auswahl.
+  Eine Namensspalte liefert den Namen für die Zelle; ohne Treffer wird
+  auf Wunsch über den Namen gesucht (nur Vorschläge, nie bestätigt).
+- Seitenleiste (⌃⌘S): Funktionen und Facetten je Wikidata-Spalte wie in
+  OpenRefine — Urteil zum Anhaken, Score als Histogramm mit Bereich;
+  mehrere Facetten/Spalten gleichzeitig (UND).
+- Kandidaten stehen direkt in der Zelle (Zeile wird höher): ✓ bestätigt
+  diese Zelle, ✓✓ alle gleichen Zellen; „Neues Item“, „Suchen …“ (auch
+  bei Zellen ohne Treffer). Abschaltbar; über 200.000 Zeilen nur per
+  Doppelklick. „Alle unbestätigten als neues Item“ für eine ganze Spalte.
+- In der Wikidata-Spalte: Punkt grün = bestätigt, gelb = Kandidaten,
+  grau = kein Treffer, blau = neues Item, orange = nicht abgefragt
+  (z. B. nach Abbruch — „Abgleich fortsetzen“ holt sie nach). Der
+  Balken im Spaltenkopf zeigt die Anteile. Klick auf die QID öffnet
+  wikidata.org; Doppelklick oder ↩ zeigt die Kandidaten zum Bestätigen
+  (für alle gleichen Zellen), Suchen, „Neues Item“, „Kein Treffer“.
+  „Unbestätigte zeigen“ blendet den Rest aus.
+- Werte hinzufügen: je Property eine neue Spalte, mehrere Werte pro
+  Feld, wahlweise mit Qualifikatoren (z. B. P580 Startzeitpunkt).
+- „Spalte mit QIDs übernehmen“: Spalte mit Q64 oder Wikidata-URLs wird
+  ohne Suche zur Wikidata-Spalte.
+- Gespeichert wird jede Zelle als kleines JSON ({"wd":1,…}) — übersteht
+  CSV, XLSX und ODS. Sortieren/Filtern nutzt die Labels; „Als Text (QID,
+  Label)“ macht zwei einfache Spalten. GREL: wdIds(value), wdLabels(value)…
+- QuickStatements: im Schema Item-Spalte, Bezeichnungen und Aussagen
+  (Property = fester Wert, feste Q-ID, „heute“ oder Spalte, mit
+  Qualifikatoren und Referenzen — Referenzen kopier- und auf alle
+  Aussagen übertragbar; „nur wenn noch kein Wert vorhanden“ prüft per
+  SPARQL) festlegen; es liegt als „Datei.wikidata.json“ neben der
+  Tabelle. Der Export zeigt Vorschau und übersprungene Zeilen und sichert
+  eine .qs.txt für quickstatements.toolforge.org.
+- Datenschutz: nur beim Abgleich (und in der Vorschau) gehen Zellwerte an
+  den Abgleichsdienst; der Dialog nennt vorher die Anzahl. Sonst werden
+  nur QIDs/Property-Nummern bei www.wikidata.org abgefragt. Dienst,
+  Sprache und parallele Anfragen: Einstellungen (⌘,) → Wikidata.
+
 Markiert man mehrere Zellen, zeigt die Statusleiste Anzahl der Zellen,
 Zeichen, Wörter, Summe, Durchschnitt und Median (einstellbar unter ⌘,).
 
@@ -164,7 +222,7 @@ Sichern
 - CSV/TSV/TXT: ⌘S überschreibt die Datei im erkannten Format (gleicher
   Zeichensatz, gleiche Trennzeichen, gleiche Zeilenenden). Unveränderte
   Zeilen werden byte-genau übernommen.
-- XLSX/ODS/XML werden nie überschrieben: ⌘S fragt nach einem neuen
+- XLSX/ODS/XML/JSON werden nie überschrieben: ⌘S fragt nach einem neuen
   Namen (Vorgabe: gleicher Name als .csv im selben Ordner).
 - Exportieren (⇧⌘E): Format wählbar, bei CSV auch Trennzeichen,
   Zeichensatz, Zeilenende und BOM — „CSV (Excel, deutsch)“ öffnet sich

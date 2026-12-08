@@ -9,15 +9,27 @@ let package = Package(
             name: "CMCore",
             path: "Sources/CMCore"
         ),
+        // Netzwerkseite für Wikidata (Abgleich, Werte holen) — CMCore bleibt offline.
+        .target(
+            name: "CMWikidata",
+            dependencies: ["CMCore"],
+            path: "Sources/CMWikidata"
+        ),
         .executableTarget(
             name: "CSVandMe",
-            dependencies: ["CMCore"],
+            dependencies: ["CMCore", "CMWikidata"],
             path: "Sources/CSVandMe"
         ),
         .testTarget(
             name: "CMCoreTests",
             dependencies: ["CMCore"],
             path: "Tests/CMCoreTests",
+            resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "CMWikidataTests",
+            dependencies: ["CMWikidata", "CMCore"],
+            path: "Tests/CMWikidataTests",
             resources: [.copy("Fixtures")]
         ),
     ],

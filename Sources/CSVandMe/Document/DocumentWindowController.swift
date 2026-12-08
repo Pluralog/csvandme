@@ -7,6 +7,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
     private let split = NSSplitViewController()
     private var grid: GridViewController!
     private var inspectorItem: NSSplitViewItem!
+    private var sidebarItem: NSSplitViewItem!
 
     init(document: CSVDocument) {
         let window = NSWindow(
@@ -23,6 +24,14 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         document.grid = grid
         let main = NSSplitViewItem(viewController: grid)
         main.canCollapse = false
+        // Wikidata-Seitenleiste links (Funktionen, Facetten)
+        let sidebar = NSHostingController(rootView: WikidataSidebarView(model: grid.wikidataPanel))
+        sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
+        sidebarItem.minimumThickness = 240
+        sidebarItem.maximumThickness = 420
+        sidebarItem.isCollapsed = true
+        sidebarItem.canCollapse = true
+        split.addSplitViewItem(sidebarItem)
         let inspector = NSHostingController(rootView: InspectorView(state: document.state))
         inspectorItem = NSSplitViewItem(inspectorWithViewController: inspector)
         inspectorItem.minimumThickness = 280
@@ -35,6 +44,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         window.setContentSize(NSSize(width: 1100, height: 700))
         windowFrameAutosaveName = "csvandme.document"
 
+        document.state.revealWikidataSidebar = { [weak self] in
+            guard let self, self.sidebarItem.isCollapsed else { return }
+            self.sidebarItem.animator().isCollapsed = false
+        }
         document.state.toggleInspector = { [weak self] in
             guard let self else { return }
             self.split.toggleInspector(nil)
@@ -65,12 +78,12 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [ID.search, ID.resetFilter, .flexibleSpace, ID.libre, ID.excel, ID.export,
+        [.toggleSidebar, .sidebarTrackingSeparator, ID.search, ID.resetFilter, .flexibleSpace, ID.libre, ID.excel, ID.export,
          .inspectorTrackingSeparator, .flexibleSpace, .toggleInspector]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [ID.search, ID.resetFilter, ID.libre, ID.excel, ID.export, .toggleInspector,
+        [.toggleSidebar, .sidebarTrackingSeparator, ID.search, ID.resetFilter, ID.libre, ID.excel, ID.export, .toggleInspector,
          .inspectorTrackingSeparator, .flexibleSpace, .space]
     }
 

@@ -10,6 +10,9 @@ struct SettingsView: View {
     @AppStorage("statsSum") private var showSum = true
     @AppStorage("statsMean") private var showMean = true
     @AppStorage("statsMedian") private var showMedian = true
+    @AppStorage("wikidataLanguage") private var wdLanguage = "de"
+    @AppStorage("wikidataEndpoint") private var wdEndpoint = ""
+    @AppStorage("wikidataParallel") private var wdParallel = 4
 
     var body: some View {
         Form {
@@ -26,6 +29,13 @@ struct SettingsView: View {
                 }
                 Text("UTF-8 und UTF-16 werden immer automatisch erkannt.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Wikidata") {
+                TextField("Sprache der Labels", text: $wdLanguage)
+                Text("Danach Englisch und „mul“, wenn es kein Label in der Sprache gibt.")
+                    .font(.caption).foregroundStyle(.secondary)
+                TextField("Abgleichsdienst", text: $wdEndpoint, prompt: Text("https://wikidata-reconciliation.wmcloud.org"))
+                Stepper(value: $wdParallel, in: 1...8) { Text("Parallele Anfragen: \(wdParallel)") }
             }
             Section("Statistik in der Statusleiste") {
                 Toggle("Zeichen", isOn: $showChars)

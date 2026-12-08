@@ -65,7 +65,7 @@ public enum ColumnProfiler {
                 var p = Pass1()
                 for i in (ci * Pipeline.chunk)..<Swift.min(n, (ci + 1) * Pipeline.chunk) {
                     if i & 0xFFF == 0 && cancel?.isCancelled == true { return }
-                    let v = reader.value(Int(rows[i]), column)
+                    let v = CellDisplay.text(reader.value(Int(rows[i]), column))
                     let t = v.trimmingCharacters(in: .whitespaces)
                     if t.isEmpty { p.empty += 1; continue }
                     p.counts[v, default: 0] += 1
@@ -123,7 +123,7 @@ public enum ColumnProfiler {
                 for i in (ci * Pipeline.chunk)..<Swift.min(n, (ci + 1) * Pipeline.chunk) {
                     if i & 0xFFF == 0 && cancel?.isCancelled == true { return }
                     let r = rows[i]
-                    let v = reader.value(Int(r), column)
+                    let v = CellDisplay.text(reader.value(Int(r), column))
                     let t = v.trimmingCharacters(in: .whitespaces)
                     if t.isEmpty { continue }
                     if t.count != v.count { h[Kind.edgeSpace.rawValue].append(r) }
@@ -149,7 +149,7 @@ public enum ColumnProfiler {
             var seen = Set<String>()
             var out: [String] = []
             for r in rs {
-                let v = reader.value(Int(r), column)
+                let v = CellDisplay.text(reader.value(Int(r), column))
                 if seen.insert(v).inserted { out.append(v) }
                 if out.count == 3 { break }
             }

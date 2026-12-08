@@ -1,14 +1,15 @@
 import Foundation
 
 public enum InputKind: Sendable {
-    case text, xlsx, ods, xml
+    case text, xlsx, ods, xml, json
 
-    /// Nach Endung, bei Unklarheit nach Inhalt (ZIP-Signatur, XML-Prolog).
+    /// Nach Endung, bei Unklarheit nach Inhalt (ZIP-Signatur, XML-Prolog, JSON-Klammer).
     public static func detect(_ url: URL) -> InputKind {
         switch url.pathExtension.lowercased() {
         case "xlsx", "xlsm": return .xlsx
         case "ods": return .ods
         case "xml": return .xml
+        case "json", "jsonl", "ndjson", "geojson": return .json
         case "csv", "tsv", "tab", "txt": return .text
         default: break
         }
@@ -20,6 +21,8 @@ public enum InputKind: Sendable {
         }
         let s = String(decoding: head.prefix(200), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         if s.hasPrefix("<?xml") { return .xml }
+        if s.hasPrefix("{") { return .json }
+        if s.hasPrefix("["), s.dropFirst().drop(while: { $0.isWhitespace }).first == "{" { return .json }
         return .text
     }
 
@@ -59,7 +62,7 @@ public final class TextSource: @unchecked Sendable {
     }
 }
 
-/// Eine geöffnete Arbeitsmappe (XLSX/ODS/XML).
+/// Eine geöffnete Arbeitsmappe (XLSX/ODS/XML/JSON).
 public final class WorkbookSource {
     public let workbook: Workbook
     public let kind: InputKind
@@ -71,6 +74,7 @@ public final class WorkbookSource {
         switch kind {
         case .xlsx: workbook = try XLSXWorkbook(url: url)
         case .ods: workbook = try ODSWorkbook(url: url)
+        case .json: workbook = try JSONWorkbook(url: url)
         default: workbook = try XMLWorkbook(url: url)
         }
     }
@@ -97,9 +101,10 @@ public final class WorkbookSource {
     public func dialect(sheet: Int, base: Dialect) -> Dialect {
         var d = base
         if let rows = try? rows(sheet: sheet, numbers: NumberParser(dialect: d)) {
-            // Generisches XML liefert die Spaltennamen immer als erste Zeile.
-            let genericXML = (workbook as? XMLWorkbook)?.isGeneric ?? false
-            d.hasHeader = genericXML || DialectSniffer.detectHeader(Array(rows.prefix(50)), dialect: d)
+            // Generisches XML/JSON liefert die Spaltennamen immer als erste Zeile.
+            let fixedHeader = (workbook as? XMLWorkbook)?.isGeneric
+                ?? (workbook as? JSONWorkbook)?.hasFixedHeader(sheet: sheet) ?? false
+            d.hasHeader = fixedHeader || DialectSniffer.detectHeader(Array(rows.prefix(50)), dialect: d)
         }
         return d
     }

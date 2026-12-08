@@ -13,7 +13,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
     let scrollView = NSScrollView()
     let table = GridTableView()
     private let headerView = GridHeaderView()
-    private var ruler: RowRulerView!
+    private(set) var ruler: RowRulerView!
     private(set) var selection = GridSelection()
 
     private var editor: NSTextField?
@@ -25,13 +25,22 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
     private var viewColumnOf: [Int: Int] = [:]
     private var rightAligned: Set<Int> = []
     /// Spaltenbreiten je Quellspalte bleiben bei Neuaufbau erhalten.
-    private var widths: [Int: CGFloat] = [:]
+    var widths: [Int: CGFloat] = [:]
     private var suppressColumnMove = false
     private var statsToken: CancelToken?
     private var statsWork: DispatchWorkItem?
-    private var popover: NSPopover?
+    var popover: NSPopover?
     /// Dateivergleich: Zellen mit anderem Wert in der verglichenen Datei (Quellkoordinaten → Wert dort).
     var diffMarks: [CellKey: String] = [:]
+    /// Wikidata: Status-Zählung je Quellspalte (Balken im Kopf) und Zell-Cache fürs Zeichnen.
+    var wdStats: [Int: WDColumnStats] = [:]
+    var wdStatsToken: CancelToken?
+    var wdStatsWork: DispatchWorkItem?
+    var wdParseCache: [String: WDCell] = [:]
+    /// Seitenleiste „Wikidata“ (Facetten, Funktionen).
+    let wikidataPanel = WikidataPanelModel()
+    /// Hohe Zeilen mit Kandidaten untereinander: Quellzeile → Kandidatenzahl.
+    var inlineLines: [Int32: Int] = [:]
 
     // Suchen & Ersetzen
     let find = FindModel()
@@ -52,6 +61,13 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Variable Zeilenhöhen nur, wenn Kandidaten untereinander stehen — sonst
+    /// fragt NSTableView `heightOfRow` für jede der Millionen Zeilen ab.
+    override func responds(to aSelector: Selector!) -> Bool {
+        if aSelector == #selector(NSTableViewDelegate.tableView(_:heightOfRow:)) { return !inlineLines.isEmpty }
+        return super.responds(to: aSelector)
+    }
+
     var tableColumnCount: Int { table.tableColumns.count }
 
     var selectedRowSet: IndexSet { selection.rowSet }
@@ -62,6 +78,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         let container = NSView()
 
         table.controller = self
+        wikidataPanel.grid = self
         table.dataSource = self
         table.delegate = self
         table.headerView = headerView
@@ -171,6 +188,8 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         updateCounts()
         updateStats()
         scheduleMatchCount()
+        if resetColumns { applyWikidataHeaderStats() }
+        scheduleWikidataStats()
     }
 
     func cellsDidChange(_ cells: [(Int, Int)]) {
@@ -181,6 +200,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         }
         updateStats()
         scheduleMatchCount()
+        scheduleWikidataStats()
     }
 
     func headersDidChange() {
@@ -261,6 +281,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
                 cell.sortAscending = nil
             }
             cell.isFiltered = model.filters[sc]?.isActive == true
+            cell.wdStats = wdStats[sc]
             cell.isColumnSelected = selCols.contains(vc)
         }
         headerView.needsDisplay = true
@@ -275,7 +296,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
     func isNewRow(_ row: Int) -> Bool { row >= model.rowCount }
 
     /// Zellwert in Ansichtskoordinaten; die neue Zeile ist leer.
-    private func cellValue(_ r: Int, _ c: Int) -> String {
+    func cellValue(_ r: Int, _ c: Int) -> String {
         r < model.rowCount ? model.value(r, c) : ""
     }
 
@@ -290,6 +311,8 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         if isNewRow(row) {
             let vc = viewColumnOf[sc] ?? -1
             v.text = ""
+            v.wd = nil
+            v.showsInlineCandidates = false
             v.isEdited = false
             v.isMatch = false
             v.isDiff = false
@@ -300,14 +323,16 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         }
         let srcRow = model.sourceRow(row)
         v.text = model.sourceValue(srcRow, sc)
+        v.wd = parsedWikidataCell(v.text)
+        v.showsInlineCandidates = (v.wd?.status == .candidates || v.wd?.status == .none) && !inlineLines.isEmpty && inlineLines[Int32(srcRow)] != nil
         v.isEdited = !model.edits.isEmpty && model.edits[CellKey(srcRow, sc)] != nil
         if diffMarks.isEmpty {
             v.isDiff = false
-            v.toolTip = nil
+            v.toolTip = v.wd.map(wikidataTooltip)
         } else {
             let other = diffMarks[CellKey(srcRow, sc)]
             v.isDiff = other != nil
-            v.toolTip = other.map { "In der verglichenen Datei: " + ($0.isEmpty ? "(leer)" : $0) }
+            v.toolTip = other.map { "In der verglichenen Datei: " + ($0.isEmpty ? "(leer)" : CellDisplay.text($0)) } ?? v.wd.map(wikidataTooltip)
         }
         v.alignRight = rightAligned.contains(sc)
         let vc = viewColumnOf[sc] ?? -1
@@ -359,6 +384,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         change(&selection)
         guard selection != old else { return }
         if let c = selection.cursor, old.cursor != c { scrollToVisible(c) }
+        if selection.cursor?.col != old.cursor?.col { updateWikidataCursorColumn() }
         updateSelectionDisplay()
         updateHeaderIndicators()
         updateStats()
@@ -475,8 +501,14 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
 
     // MARK: Bearbeiten
 
-    func beginEditing(at p: CellPos, initial: String? = nil) {
+    func beginEditing(at p: CellPos, initial: String? = nil, raw: Bool = false) {
         guard p.row <= model.rowCount, p.col < model.columnCount else { return }
+        // Wikidata-Zelle: Kandidaten-Popover statt Textfeld (Lostippen überschreibt wie gewohnt)
+        if !raw, initial == nil, p.row < model.rowCount, WDCell.isCell(model.value(p.row, p.col)) {
+            endEditing(commit: true)
+            showCandidatePopover(at: p)
+            return
+        }
         if isNewRow(p.row) && document.isIndexing {
             NSSound.beep() // erst nach dem Indizieren — sonst kollidieren die Zeilennummern
             return
@@ -511,7 +543,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         if let c = selection.cursor { beginEditing(at: c) }
     }
 
-    private func endEditing(commit: Bool) {
+    func endEditing(commit: Bool) {
         guard let f = editor, let p = editing else { return }
         editor = nil
         editing = nil
@@ -565,7 +597,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
     }
 
     /// Markierte Datenzellen (ohne die leere neue Zeile).
-    private func selectedCells() -> [(Int, Int)] {
+    func selectedCells() -> [(Int, Int)] {
         var seen = Set<Int64>()
         var out: [(Int, Int)] = []
         for rr in selection.ranges {
@@ -820,7 +852,9 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
 
     @objc func clearFilters(_ sender: Any?) {
         if find.filterRows { find.filterRows = false }
-        guard !model.filters.isEmpty || model.search != nil || model.rowSubset != nil else { return }
+        guard !model.filters.isEmpty || model.search != nil || model.rowSubset != nil || !model.wdFacets.isEmpty else { return }
+        model.wdFacets = [:]
+        wikidataPanel.clearWithoutApplying()
         model.filters = [:]
         model.search = nil
         model.rowSubset = nil
@@ -907,6 +941,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         m.addItem(menuItem("Spalte teilen …", #selector(csvSplitColumn(_:)), vc))
         m.addItem(menuItem("Spalten zusammenführen …", #selector(csvMergeColumns(_:)), nil))
         m.addItem(menuItem("Durch IDs ersetzen …", #selector(csvPseudonymize(_:)), nil))
+        m.addItem(wikidataSubmenu(viewColumn: vc))
         m.addItem(menuItem("Spalte links einfügen", #selector(csvInsertColumnLeft(_:)), vc))
         m.addItem(menuItem("Spalte rechts einfügen", #selector(csvInsertColumnRight(_:)), vc))
         m.addItem(.separator())
@@ -939,6 +974,11 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         m.addItem(menuItem("Kopieren", #selector(copy(_:)), nil))
         m.addItem(menuItem("Einfügen", #selector(paste(_:)), nil))
         m.addItem(menuItem("Inhalte löschen", #selector(delete(_:)), nil))
+        let wdItems = wikidataCellMenuItems(value, at: p)
+        if !wdItems.isEmpty {
+            m.addItem(.separator())
+            wdItems.forEach(m.addItem)
+        }
         m.addItem(.separator())
         m.addItem(menuItem(selection.rowSet.count > 1 ? "Zeilen löschen" : "Zeile löschen", #selector(deleteSelectedRows(_:)), nil))
         m.addItem(menuItem(selection.columnSet.count > 1 ? "Spalten löschen" : "Spalte löschen", #selector(deleteSelectedColumns(_:)), nil))
@@ -946,13 +986,16 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         m.addItem(menuItem("Aufsteigend sortieren", #selector(sortAscending(_:)), sc))
         m.addItem(menuItem("Absteigend sortieren", #selector(sortDescending(_:)), sc))
         m.addItem(.separator())
-        let short = value.count > 30 ? String(value.prefix(30)) + "…" : value
-        m.addItem(menuItem("Nur „\(short)“ zeigen", #selector(filterEqualsValue(_:)), [sc: value] as [Int: String]))
-        m.addItem(menuItem("„\(short)“ ausblenden", #selector(filterExcludeValue(_:)), [sc: value] as [Int: String]))
+        // Filter vergleichen den angezeigten Text (Wikidata-Zellen: Labels)
+        let shown = CellDisplay.text(value)
+        let short = shown.count > 30 ? String(shown.prefix(30)) + "…" : shown
+        m.addItem(menuItem("Nur „\(short)“ zeigen", #selector(filterEqualsValue(_:)), [sc: shown] as [Int: String]))
+        m.addItem(menuItem("„\(short)“ ausblenden", #selector(filterExcludeValue(_:)), [sc: shown] as [Int: String]))
         m.addItem(menuItem("Filter entfernen", #selector(clearColumnFilter(_:)), sc))
         m.addItem(.separator())
         m.addItem(menuItem("Umwandeln (GREL) …", #selector(csvGRELTransform(_:)), nil))
         m.addItem(menuItem("KI-Anweisung …", #selector(csvAITransform(_:)), nil))
+        m.addItem(wikidataSubmenu(viewColumn: p.col))
         return m
     }
 
@@ -1065,7 +1108,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         setFilter(f, sourceColumn: sc)
     }
 
-    private func menuItem(_ title: String, _ action: Selector, _ represented: Any?) -> NSMenuItem {
+    func menuItem(_ title: String, _ action: Selector, _ represented: Any?) -> NSMenuItem {
         let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
         i.target = self
         i.representedObject = represented
@@ -1323,13 +1366,13 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         presentSheet(host)
     }
 
-    private func presentSheet<V: View>(_ host: NSHostingController<V>) {
+    func presentSheet<V: View>(_ host: NSHostingController<V>) {
         host.sizingOptions = [.preferredContentSize]
         presentAsSheet(host)
     }
 
     /// Neue Spalten anlegen, füllen und ggf. Quellspalten entfernen — ein Widerrufen-Schritt.
-    private func applyColumnBuild(_ b: ColumnBuild) {
+    func applyColumnBuild(_ b: ColumnBuild) {
         let um = document.undoManager
         um?.beginUndoGrouping()
         let newCols = document.insertColumns(at: b.afterViewCol + 1, titles: b.titles.map(uniqueColumnTitle))
@@ -1557,7 +1600,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         guard let window = view.window else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = ["public.comma-separated-values-text", "public.tab-separated-values-text", "public.plain-text",
-                                     "org.openxmlformats.spreadsheetml.sheet", "org.oasis-open.opendocument.spreadsheet", "public.xml"]
+                                     "org.openxmlformats.spreadsheetml.sheet", "org.oasis-open.opendocument.spreadsheet", "public.xml", "public.json"]
             .compactMap { UTType($0) }
         panel.message = "Datei wählen, mit der diese Tabelle verglichen wird"
         panel.prompt = "Vergleichen"
@@ -1629,6 +1672,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
     // MARK: Menüvalidierung
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if let r = validateWikidataItem(item) { return r }
         let busy = document.isIndexing
         switch item.action {
         case #selector(copy(_:)): return !selection.isEmpty
@@ -1645,7 +1689,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
             return (item.representedObject != nil || selection.cursor != nil) && !busy
         case #selector(clearSort(_:)): return !model.sortKeys.isEmpty && !busy
         case #selector(showFilter(_:)): return selection.cursor != nil && !busy
-        case #selector(clearFilters(_:)): return model.isFiltered || model.search != nil || !model.filters.isEmpty || model.rowSubset != nil
+        case #selector(clearFilters(_:)): return model.isFiltered || model.search != nil || !model.filters.isEmpty || model.rowSubset != nil || !model.wdFacets.isEmpty
         case #selector(clearColumnFilter(_:)):
             let sc = item.representedObject as? Int ?? cursorSourceColumn
             return sc.map { model.filters[$0] != nil } ?? false

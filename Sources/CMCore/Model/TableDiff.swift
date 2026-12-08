@@ -49,6 +49,8 @@ public enum TableDiff {
                                keys: [DiffColumn], columns: [DiffColumn], options: DiffOptions = DiffOptions(),
                                cancel: CancelToken? = nil) -> TableDiffResult? {
         func norm(_ s: String) -> String {
+            // Wikidata-Zellen: gleich, wenn die QIDs gleich sind
+            let s = CellDisplay.compareKey(s)
             var v = options.trim ? s.trimmingCharacters(in: .whitespacesAndNewlines) : s
             if options.ignoreCase { v = v.lowercased() }
             return v

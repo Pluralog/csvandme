@@ -10,6 +10,7 @@ enum MainMenu {
         main.addItem(submenu(fileMenu()))
         main.addItem(submenu(editMenu()))
         main.addItem(submenu(dataMenu()))
+        main.addItem(submenu(wikidataMenu()))
         main.addItem(submenu(viewMenu()))
         let window = windowMenu()
         main.addItem(submenu(window))
@@ -144,6 +145,31 @@ enum MainMenu {
         m.addItem(.separator())
         m.addItem(item("Erste Zeile ist Kopfzeile", #selector(CSVDocument.toggleHeaderRow(_:))))
         m.addItem(item("Importoptionen …", #selector(NSSplitViewController.toggleInspector(_:)), "i", [.command, .option]))
+        return m
+    }
+
+    private static func wikidataMenu() -> NSMenu {
+        let m = NSMenu(title: "Wikidata")
+        m.addItem(item("Spalte abgleichen …", #selector(GridViewController.csvWikidataReconcile(_:)), "w", [.command, .option]))
+        m.addItem(item("Über Identifier abgleichen …", #selector(GridViewController.csvWikidataQuickReconcile(_:))))
+        m.addItem(item("Spalte mit QIDs übernehmen", #selector(GridViewController.csvWikidataFromIDs(_:))))
+        m.addItem(item("Werte hinzufügen …", #selector(GridViewController.csvWikidataExtend(_:))))
+        m.addItem(.separator())
+        m.addItem(item("Kandidaten …", #selector(GridViewController.csvWikidataShowCandidates(_:))))
+        m.addItem(item("Besten Kandidaten bestätigen", #selector(GridViewController.csvWikidataConfirmBest(_:))))
+        m.addItem(item("Als neues Item markieren", #selector(GridViewController.csvWikidataMarkNew(_:))))
+        m.addItem(item("Alle unbestätigten als neues Item", #selector(GridViewController.csvWikidataMarkUnconfirmedNew(_:))))
+        m.addItem(item("Abgleich zurücksetzen", #selector(GridViewController.csvWikidataReset(_:))))
+        m.addItem(item("Kandidaten entfernen", #selector(GridViewController.csvWikidataRemoveCandidates(_:))))
+        m.addItem(.separator())
+        m.addItem(item("Unbestätigte zeigen", #selector(GridViewController.csvWikidataShowUnconfirmed(_:))))
+        m.addItem(item("Als Text (QID, Label)", #selector(GridViewController.csvWikidataAsText(_:))))
+        m.addItem(item("Als Text kopieren", #selector(GridViewController.csvCopyAsText(_:))))
+        m.addItem(.separator())
+        m.addItem(item("QuickStatements-Schema …", #selector(GridViewController.csvQuickStatementsSchema(_:))))
+        m.addItem(item("QuickStatements exportieren …", #selector(GridViewController.csvQuickStatementsExport(_:))))
+        m.addItem(.separator())
+        m.addItem(item("Seitenleiste ein/aus", #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control]))
         return m
     }
 
