@@ -475,7 +475,9 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         case #selector(csvMergeColumns(_:)): return model.columnCount > 1 && !busy
         case #selector(csvPseudonymize(_:)): return model.columnCount > 1 && model.rowCount > 0 && !busy
         case #selector(csvResolveIDs(_:)): return model.rowCount > 0 && !busy
-        case #selector(csvCompareWithFile(_:)): return !busy
+        case #selector(csvCompareWithFile(_:)), #selector(csvLookupValues(_:)): return !busy
+        case #selector(csvGroupAggregate(_:)): return model.columnCount > 0 && !busy
+        case #selector(csvSplitIntoFiles(_:)): return model.rowCount > 0 && !busy
         case #selector(csvClearDiffMarks(_:)): return !diffMarks.isEmpty
         case #selector(csvAITransform(_:)): return !selection.isEmpty && model.rowCount > 0 && !busy
         default: return true

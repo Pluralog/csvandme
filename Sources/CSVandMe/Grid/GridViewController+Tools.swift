@@ -516,42 +516,17 @@ extension GridViewController {
 
     @objc func csvCompareWithFile(_ sender: Any?) {
         endEditing(commit: true)
-        guard let window = view.window else { return }
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = ["public.comma-separated-values-text", "public.tab-separated-values-text", "public.plain-text",
-                                     "org.openxmlformats.spreadsheetml.sheet", "org.oasis-open.opendocument.spreadsheet", "public.xml", "public.json"]
-            .compactMap { UTType($0) }
-        panel.message = String(localized: "Choose the file to compare this table with")
-        panel.prompt = String(localized: "Compare")
-        panel.beginSheetModal(for: window) { [weak self] resp in
-            guard let self, resp == .OK, let url = panel.url else { return }
-            self.state.busy = String(localized: "Loading “\(url.lastPathComponent)”…")
-            DispatchQueue.global(qos: .userInitiated).async {
-                let loaded = Result { try Converter.load(url) }
-                DispatchQueue.main.async {
-                    self.state.busy = nil
-                    switch loaded {
-                    case .success(let (src, d)): self.presentCompare(other: src, dialect: d, name: url.lastPathComponent)
-                    case .failure(let e):
-                        let a = NSAlert(error: e)
-                        a.beginSheetModal(for: window)
-                    }
-                }
-            }
+        chooseOtherTable(message: String(localized: "Compare this table with:"), prompt: String(localized: "Compare")) { [weak self] other in
+            self?.presentCompare(other)
         }
     }
 
-    func presentCompare(other src: SourceTable, dialect d: Dialect, name: String) {
+    func presentCompare(_ other: OtherTable) {
         let aSnap = model.snapshot()
         let aTitles = model.columnOrder.map(model.title(forSource:))
-        let bCols = Array(0..<src.columnCount)
-        let bTitles = bCols.map { c in
-            if let h = src.headers, c < h.count, !h[c].isEmpty { return h[c] }
-            return SourceTable.columnLetter(c)
-        }
-        let bSnap = TableSnapshot(source: src, dialect: d, columns: bCols, headers: src.hasHeader ? bTitles : nil,
-                                  edits: CellEdits(), rows: nil)
-        let vm = CompareModel(otherName: name, a: aSnap, aTitles: aTitles, aRows: model.allRowsInOrder, b: bSnap, bTitles: bTitles)
+        let bSnap = other.snapshot, name = other.name
+        let vm = CompareModel(otherName: name, a: aSnap, aTitles: aTitles, aRows: model.allRowsInOrder, b: bSnap,
+                              bTitles: other.titles, bRows: other.rows)
         let host = NSHostingController(rootView: CompareView(model: vm))
         vm.onClose = { [weak self, weak host] in if let host { self?.dismiss(host) } }
         vm.onMark = { [weak self] r, cols in
@@ -573,8 +548,8 @@ extension GridViewController {
         }
         vm.onExportOther = { [weak self, weak host, weak vm] rows in
             guard let self, let window = host?.view.window else { return }
-            let snap = TableSnapshot(source: src, dialect: d, columns: bCols, headers: src.hasHeader ? bTitles : nil,
-                                     edits: CellEdits(), rows: rows)
+            let snap = TableSnapshot(source: bSnap.source, dialect: bSnap.dialect, columns: bSnap.columns, headers: bSnap.headers,
+                                     edits: bSnap.edits, rows: rows)
             self.exportSnapshot(snap, suffix: String(localized: "new in \((name as NSString).deletingPathExtension)"), window: window) { vm?.note = $0 }
         }
         presentSheet(host)

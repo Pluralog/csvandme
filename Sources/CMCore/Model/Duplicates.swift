@@ -114,24 +114,30 @@ public enum Duplicates {
         return DuplicateResult(groupCount: groups.count, repeats: repeats, members: members, largest: largest)
     }
 
+    /// Comparison form of one value (also the key normalization of lookups/joins).
+    public static func normalize(_ value: String, _ o: DuplicateOptions) -> String {
+        switch o.match {
+        case .exact:
+            var v = value
+            if o.trim { v = v.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+            if o.ignoreCase { v = v.lowercased() }
+            return v
+        case .fingerprint:
+            return TextKeys.fingerprint(value)
+        case .phonetic:
+            return TextKeys.fingerprint(value).split(separator: " ").map { TextKeys.cologne(String($0)) }.sorted().joined(separator: " ")
+        case .soundex:
+            return TextKeys.fingerprint(value).split(separator: " ").map { TextKeys.soundex(String($0)) }.sorted().joined(separator: " ")
+        }
+    }
+
     @inline(__always)
     static func key(_ reader: ValueReader, _ r: Int, _ columns: [Int], _ o: DuplicateOptions) -> String? {
         var parts: [String] = []
         parts.reserveCapacity(columns.count)
         var allEmpty = true
         for c in columns {
-            var v = reader.value(r, c)
-            switch o.match {
-            case .exact:
-                if o.trim { v = v.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
-                if o.ignoreCase { v = v.lowercased() }
-            case .fingerprint:
-                v = TextKeys.fingerprint(v)
-            case .phonetic:
-                v = TextKeys.fingerprint(v).split(separator: " ").map { TextKeys.cologne(String($0)) }.sorted().joined(separator: " ")
-            case .soundex:
-                v = TextKeys.fingerprint(v).split(separator: " ").map { TextKeys.soundex(String($0)) }.sorted().joined(separator: " ")
-            }
+            let v = normalize(reader.value(r, c), o)
             if !v.isEmpty { allEmpty = false }
             parts.append(v)
         }

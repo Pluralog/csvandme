@@ -19,6 +19,10 @@ final class CompareModel: ObservableObject {
     let bRows: [Int32]
     let onlyHere: [String]
     let onlyThere: [String]
+    private var aIndex: [String: Int] = [:]
+    private var bIndex: [String: Int] = [:]
+    /// Columns with different titles paired by the user: title here → title there.
+    @Published private(set) var mapped: [String: String] = [:]
     @Published var columns: [Column] { didSet { result = nil } }
     @Published var options = DiffOptions() { didSet { result = nil } }
     @Published private(set) var result: TableDiffResult?
@@ -31,14 +35,16 @@ final class CompareModel: ObservableObject {
     var onClose: (() -> Void)?
     private var token: CancelToken?
 
-    init(otherName: String, a: TableSnapshot, aTitles: [String], aRows: [Int32], b: TableSnapshot, bTitles: [String]) {
+    init(otherName: String, a: TableSnapshot, aTitles: [String], aRows: [Int32], b: TableSnapshot, bTitles: [String], bRows: [Int32]) {
         self.otherName = otherName
         self.a = a
         self.aRows = aRows
         self.b = b
-        bRows = (0..<Int32(b.rowCount)).map { $0 }
+        self.bRows = bRows
         var bIndex: [String: Int] = [:]
         for (i, t) in bTitles.enumerated() where bIndex[t] == nil { bIndex[t] = b.columns[i] }
+        var aIndex: [String: Int] = [:]
+        for (i, t) in aTitles.enumerated() where aIndex[t] == nil { aIndex[t] = a.columns[i] }
         var cols: [Column] = []
         for (i, t) in aTitles.enumerated() {
             if let bc = bIndex[t], !cols.contains(where: { $0.title == t }) {
@@ -54,6 +60,24 @@ final class CompareModel: ObservableObject {
         onlyHere = aTitles.filter { bIndex[$0] == nil }
         let aSet = Set(aTitles)
         onlyThere = bTitles.filter { !aSet.contains($0) }
+        self.aIndex = aIndex
+        self.bIndex = bIndex
+    }
+
+    /// Pairs a column only here with one only there (nil removes the pairing).
+    func map(_ here: String, to there: String?) {
+        if let old = mapped[here] { columns.removeAll { $0.title == Self.pairTitle(here, old) } }
+        mapped[here] = there
+        guard let there, let a = aIndex[here], let b = bIndex[there] else { return }
+        columns.append(Column(title: Self.pairTitle(here, there), a: a, b: b, isKey: false, compare: true))
+    }
+
+    static func pairTitle(_ here: String, _ there: String) -> String { "\(here) ↔ \(there)" }
+
+    /// Columns there that can still be paired with `here`.
+    func candidates(for here: String) -> [String] {
+        let used = Set(mapped.filter { $0.key != here }.values)
+        return onlyThere.filter { !used.contains($0) }
     }
 
     var keys: [DiffColumn] { columns.filter(\.isKey).map { DiffColumn(title: $0.title, a: $0.a, b: $0.b) } }
@@ -102,6 +126,11 @@ final class CompareModel: ObservableObject {
         onExport?(TableDiff.report(r, a: a, b: b, keys: keys, columns: compared), String(localized: "Comparison"))
     }
 
+    func exportSideBySide() {
+        guard let r = result else { return }
+        onExport?(TableDiff.wideReport(r, a: a, b: b, keys: keys, columns: compared), String(localized: "Comparison side by side"))
+    }
+
     func exportAdded() {
         guard let r = result, !r.added.isEmpty else { return }
         onExportOther?(r.added)
@@ -118,10 +147,10 @@ struct CompareView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            header("arrow.left.arrow.right.square", String(localized: "Compare with File"),
+            header("arrow.left.arrow.right.square", String(localized: "Compare Tables"),
                    String(localized: "This table (\(model.aRows.count.formatted()) rows) ↔ “\(model.otherName)” (\(model.bRows.count.formatted()) rows)"))
             if model.columns.isEmpty {
-                Label("No common column titles — a comparison is only possible via columns with the same name.",
+                Label("No common column titles — pair columns with different titles on the right.",
                       systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             }
             HStack(alignment: .top, spacing: 16) {
@@ -157,10 +186,28 @@ struct CompareView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle("Ignore surrounding spaces", isOn: $model.options.trim)
                     Toggle("Ignore case", isOn: $model.options.ignoreCase)
-                    if !model.onlyHere.isEmpty {
+                    if !model.onlyHere.isEmpty && !model.onlyThere.isEmpty {
+                        Text("Columns with different titles").font(.caption.bold()).padding(.top, 6)
+                        ScrollView {
+                            Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 3) {
+                                ForEach(model.onlyHere, id: \.self) { here in
+                                    GridRow {
+                                        Text(here).lineLimit(1).frame(width: 110, alignment: .leading)
+                                        Picker("", selection: Binding(get: { model.mapped[here] }, set: { model.map(here, to: $0) })) {
+                                            Text("—").tag(String?.none)
+                                            ForEach(model.candidates(for: here), id: \.self) { Text($0).tag(Optional($0)) }
+                                        }
+                                        .labelsHidden()
+                                        .frame(width: 180)
+                                    }
+                                }
+                            }
+                        }
+                        .frame(height: min(150, CGFloat(model.onlyHere.count) * 30))
+                        .controlSize(.small)
+                    } else if !model.onlyHere.isEmpty {
                         Text(String(localized: "Only here: ") + model.onlyHere.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
-                    }
-                    if !model.onlyThere.isEmpty {
+                    } else if !model.onlyThere.isEmpty {
                         Text(String(localized: "Only there: ") + model.onlyThere.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -177,6 +224,7 @@ struct CompareView: View {
             HStack {
                 if let r = model.result, !r.isEqual {
                     Button("Export Report…") { model.exportReport() }
+                    Button("Export Side by Side…") { model.exportSideBySide() }
                     if !r.added.isEmpty { Button("Export New Rows…") { model.exportAdded() } }
                 }
                 Spacer()

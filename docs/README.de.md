@@ -19,6 +19,9 @@ Prüfen:    Strukturprüfung beim Einlesen (abweichende Feldanzahl, offene
            Anführungszeichen, gemischte Zeilenenden), Spaltenprofil, Duplikate
 Navigation: Gehe zu Zeile/Spalte (⌘J), Spalten fixieren, VoiceOver
 Filtern:   AutoFilter, Suche und GREL-Ausdrücke über mehrere Spalten
+Mehrere Tabellen: Werte nachschlagen (SVERWEIS über Schlüsselspalten),
+           Dateien anhängen, Gruppieren & Zusammenfassen (auch Kreuztabelle),
+           in Dateien aufteilen, Vergleich mit Spaltenzuordnung
 Rezepte:   Verlauf aller Änderungen (⌥⌘Y); wiederholbare Schritte als
            Rezept (.cmrecipe) sichern und auf die nächste Lieferung oder
            einen ganzen Ordner anwenden; OpenRefine-Verläufe lesbar

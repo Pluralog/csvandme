@@ -21,6 +21,10 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
 - **Transform:** [GREL](https://openrefine.org/docs/manual/grelfunctions) expressions as in
   OpenRefine (75 functions, live preview), or an instruction in your own words processed
   by Apple Intelligence **on device**.
+- **Several tables:** look up values in another table (VLOOKUP-style join on one or more
+  key columns, exact, fuzzy or by sound), append files with columns matched by title, group &
+  aggregate (sum, mean, median, distinct count … and cross tables), split a table into files per
+  value or every N rows, compare with column mapping and a side-by-side report.
 - **Repeat:** every change is listed in the history; the repeatable ones (GREL, split/merge,
   rename, sort, duplicates, replace, rows deleted by a filter — also a GREL row filter) are saved
   as a **recipe** (`.cmrecipe`, JSON) and applied to the next delivery or to a whole folder of

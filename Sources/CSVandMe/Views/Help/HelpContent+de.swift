@@ -192,6 +192,27 @@ extension HelpContent {
                 "Erst exportieren und prüfen, dann „Wiederholungen löschen“.",
             ]),
         ],
+        .tables: [
+            .h("Werte nachschlagen (SVERWEIS)"),
+            .p("**Daten → Werte nachschlagen …** (⌥⌘J) übernimmt Spalten aus einer anderen Tabelle — einem offenen Dokument oder einer Datei. Zeilen werden über eine oder mehrere **Schlüsselspalten** gepaart (z. B. „PLZ“ hier = „Postleitzahl“ dort; das wahrscheinlichste Paar wird anhand der Inhalte vorgeschlagen)."),
+            .bullets([
+                "Schlüssel exakt vergleichen (optional ohne Groß-/Kleinschreibung und Leerzeichen), unscharf (Fingerprint) oder nach Klang.",
+                "Mehrere Treffer: den ersten verwenden oder alle Werte mit „; “ verbinden.",
+                "Ergebnis: Spalten hinzufügen (Zeilen ohne Treffer bleiben leer), hinzufügen und Zeilen ohne Treffer löschen oder nur die Zeilen ohne Treffer zeigen.",
+                "Das Hinzufügen ist ein Widerrufen-Schritt; vorher stehen die Zahlen (mit/ohne Treffer, mehrdeutige Schlüssel) im Dialog.",
+            ]),
+            .h("Dateien anhängen"),
+            .p("**Ablage → Dateien anhängen …** setzt mehrere Dateien (oder alle Tabellendateien eines Ordners) untereinander zu einer neuen Tabelle zusammen. Spalten werden über ihren Titel zugeordnet; fehlt einer Datei eine Spalte, bleibt sie leer, neue Spalten kommen rechts dazu. Optional zeigt eine Spalte „Quelldatei“, woher jede Zeile stammt. Funktioniert mit Dateien jeder Größe — die Zeilen werden durchgereicht."),
+            .h("Gruppieren & Zusammenfassen"),
+            .p("**Daten → Gruppieren & Zusammenfassen …** (⌥⌘G) erstellt eine neue Tabelle mit einer Zeile je Kombination der Gruppenspalten: Anzahl Zeilen oder Werte, Anzahl verschiedener Werte, Summe, Mittelwert, Median, Minimum, Maximum, erster/letzter Wert oder alle Werte verbunden. **Kreuztabelle:** Die Werte einer weiteren Spalte werden zu Spalten (z. B. Summe „Betrag“ je Region und Produkt). Optional nur die gefilterten Zeilen."),
+            .h("In Dateien aufteilen"),
+            .p("**Ablage → In Dateien aufteilen …** schreibt eine Datei je Wert einer Spalte (z. B. eine je Ort) oder Teile mit N Zeilen (für Uploads mit Größengrenze) in einen Ordner — als CSV, CSV für Excel, TSV, XLSX oder ODS. Vorhandene Dateien werden nur ersetzt, wenn du es erlaubst."),
+            .example("Den Ort zu jeder Bestellung ergänzen", [
+                "Bestellungen und PLZ-Liste öffnen.",
+                "Daten → Werte nachschlagen …, PLZ-Liste wählen; Schlüssel „PLZ“ = „Postleitzahl“, „Ort“ übernehmen.",
+                "„Treffer suchen“, Zahlen prüfen, „Übernehmen“.",
+            ]),
+        ],
         .pseudonyms: [
             .p("Daten → **„Durch IDs ersetzen …“** ersetzt eine oder mehrere Spalten (z. B. Name, Vorname, E-Mail) durch eine ID-Spalte. So kann die Tabelle zur Bearbeitung weitergegeben werden, ohne die Personendaten mitzugeben."),
             .bullets([
@@ -204,9 +225,9 @@ extension HelpContent {
             .p("Zeilen mit einer ID, die nicht in der Schlüsseldatei steht (z. B. neu hinzugefügte), bleiben leer; die ID-Spalte bleibt dann stehen und die Zeilen lassen sich anzeigen."),
         ],
         .compare: [
-            .p("Daten → **„Mit Datei vergleichen …“** vergleicht die offene Tabelle mit einer zweiten Datei (CSV, XLSX, ODS, XML, JSON) — z. B. zwei Exporte desselben Systems."),
+            .p("Daten → **„Mit Datei vergleichen …“** vergleicht die offene Tabelle mit einer anderen offenen Tabelle oder einer zweiten Datei (CSV, XLSX, ODS, XML, JSON) — z. B. zwei Exporte desselben Systems."),
             .bullets([
-                "Verglichen werden **gleich benannte Spalten**; Spalten, die es nur auf einer Seite gibt, werden angezeigt.",
+                "Verglichen werden **gleich benannte Spalten**. Spalten, die unterschiedlich heißen („Betrag“ hier, „Amount“ dort), lassen sich unter „Spalten mit unterschiedlichem Titel“ einander zuordnen.",
                 "**Schlüssel:** Spalte(n), über die Zeilen einander zugeordnet werden (z. B. „ID“, wird oft erraten). Ohne Schlüssel wird nach Zeilenposition verglichen.",
                 "Optionen: Leerzeichen am Rand und Groß-/Kleinschreibung ignorieren.",
             ]),
@@ -214,6 +235,7 @@ extension HelpContent {
             .bullets([
                 "**„Unterschiede markieren“** färbt geänderte Zellen blau (der Tooltip zeigt den Wert in der anderen Datei) und zeigt nur geänderte und nur hier vorhandene Zeilen. Entfernen: Daten → „Vergleichsmarkierungen entfernen“.",
                 "**„Bericht exportieren …“**: eine Zeile je Unterschied (Status, Schlüssel, Spalte, Wert hier, Wert dort).",
+                "**„Nebeneinander exportieren …“**: eine Zeile je abweichender Zeile — Status, Schlüssel, dann jede verglichene Spalte hier und in der anderen Datei nebeneinander.",
                 "**„Neue Zeilen exportieren …“**: Zeilen, die nur in der anderen Datei stehen.",
             ]),
             .example("Was hat sich seit dem letzten Export geändert?", [
@@ -275,6 +297,7 @@ extension HelpContent {
                 ("⌥⌘< / ⌥⌘>", "Aufsteigend / absteigend sortieren"), ("⇧⌘L", "Filter der Spalte"), ("⇧⌥⌘L", "Alle Filter entfernen"),
                 ("⌥⌘P", "Spaltenprofil"), ("⇧⌘D", "Duplikate suchen"), ("⌥⌘U", "Spalte umwandeln (GREL)"),
                 ("⌥⌘K", "KI-Anweisung"), ("⌥⌘Y", "Verlauf"),
+                ("⌥⌘J", "Werte nachschlagen"), ("⌥⌘G", "Gruppieren & Zusammenfassen"),
             ] + (AppVariant.hasWikidata ? [("⌥⌘W", "Wikidata: Spalte abgleichen"), ("⌃⌘S", "Wikidata-Seitenleiste")] : []) + [
                 ("⌘+ ⌘− ⌘0", "Schriftgröße"), ("⌥⌘T", "Symbolleiste ein/aus"),
                 ("⌃⌘F", "Vollbild"), ("⌘,", "Einstellungen"), ("⌘?", "Diese Hilfe"),

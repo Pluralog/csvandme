@@ -135,6 +135,22 @@ final class CSVDocument: NSDocument {
               forceHeader: firstRowIsTitles)
     }
 
+    /// A result table (group & aggregate): first row = titles; no source, so no import options.
+    func setUp(rows: [[String]], name: String, localeIdentifier: String) {
+        setUpBlank()
+        dialect.localeIdentifier = localeIdentifier
+        model = TableModel(source: SourceTable(provider: ArrayRowProvider(rows: rows), fromRow: 1, hasHeader: true),
+                           dialect: dialect)
+        importedName = name
+    }
+
+    /// A table from a CSV file the app wrote itself (appended files): read like any text file, so
+    /// the import options work, but the document is untitled — saving asks where.
+    func setUp(textFile url: URL, name: String) throws {
+        adopt(try TextSource(url: url, fallback: Self.fallbackEncoding), format: .csv)
+        importedName = name
+    }
+
     private func makeWorkbookModel(_ wb: WorkbookSource, sheet: Int, dialect d: Dialect) throws -> TableModel {
         let rows = try wb.rows(sheet: sheet, numbers: NumberParser(dialect: d))
         let src = SourceTable(provider: ArrayRowProvider(rows: rows), fromRow: d.fromRow, hasHeader: d.hasHeader)

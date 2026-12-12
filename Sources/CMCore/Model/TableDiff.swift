@@ -120,6 +120,42 @@ public enum TableDiff {
                                duplicateKeysA: dupA, duplicateKeysB: dupB)
     }
 
+    /// Report with one row per differing row: status, key, then for each compared column the
+    /// value here and in the other file side by side (changed rows show both, rows only here or
+    /// only there one side).
+    public static func wideReport(_ r: TableDiffResult, a: TableSnapshot, b: TableSnapshot,
+                                  keys: [DiffColumn], columns: [DiffColumn]) -> [[String]] {
+        var header = [String(localized: "Status")]
+        header += keys.isEmpty ? [String(localized: "Row")] : keys.map(\.title)
+        for c in columns {
+            header.append(c.title)
+            header.append(String(localized: "\(c.title) (other file)"))
+        }
+        var out = [header]
+        func keyFields(_ t: TableSnapshot, _ row: Int32, _ useA: Bool) -> [String] {
+            keys.isEmpty ? [String(row + 1)] : keys.map { t.value(Int(row), useA ? $0.a : $0.b) }
+        }
+        for c in r.changed {
+            var line = [String(localized: "changed")] + keyFields(a, c.a, true)
+            for col in columns {
+                line.append(a.value(Int(c.a), col.a))
+                line.append(b.value(Int(c.b), col.b))
+            }
+            out.append(line)
+        }
+        for row in r.removed {
+            var line = [String(localized: "only here")] + keyFields(a, row, true)
+            for col in columns { line += [a.value(Int(row), col.a), ""] }
+            out.append(line)
+        }
+        for row in r.added {
+            var line = [String(localized: "only in other file")] + keyFields(b, row, false)
+            for col in columns { line += ["", b.value(Int(row), col.b)] }
+            out.append(line)
+        }
+        return out
+    }
+
     /// Report as a table: one row per difference.
     public static func report(_ r: TableDiffResult, a: TableSnapshot, b: TableSnapshot,
                               keys: [DiffColumn], columns: [DiffColumn]) -> [[String]] {

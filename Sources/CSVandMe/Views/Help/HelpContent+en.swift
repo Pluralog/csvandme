@@ -193,6 +193,27 @@ extension HelpContent {
                 "Export and check first, then “Delete Repetitions”.",
             ]),
         ],
+        .tables: [
+            .h("Look up values (VLOOKUP)"),
+            .p("**Data → Look Up Values…** (⌥⌘J) takes over columns from another table — an open document or a file. Rows are paired via one or more **key columns** (e.g. “Zip” here = “PLZ” there; the most likely pair is suggested from the contents)."),
+            .bullets([
+                "Compare keys exactly (optionally ignoring case and spaces), fuzzy (fingerprint) or by sound.",
+                "Several matches: use the first one, or join all values with “; ”.",
+                "Result: add the columns (rows without a match stay empty), add them and delete rows without a match, or only show the rows without a match.",
+                "Adding is one undo step; the counts (with/without match, ambiguous keys) are shown before applying.",
+            ]),
+            .h("Append files"),
+            .p("**File → Append Files…** stacks several files (or all table files in a folder) into a new table. Columns are matched by title; columns missing in a file stay empty, new ones are added at the right. Optionally a column “Source file” tells where each row came from. Works with files of any size — rows are streamed."),
+            .h("Group & aggregate"),
+            .p("**Data → Group & Aggregate…** (⌥⌘G) creates a new table with one row per combination of the group columns: number of rows or values, number of different values, sum, mean, median, minimum, maximum, first/last value or all values joined. **Cross table:** the values of one more column become columns (e.g. sum of “Amount” per region and product). Optionally only the filtered rows."),
+            .h("Split into files"),
+            .p("**File → Split into Files…** writes one file per value of a column (e.g. one per city) or parts of N rows (for uploads with size limits) into a folder — CSV, CSV for Excel, TSV, XLSX or ODS. Existing files are only replaced if you allow it."),
+            .example("Add the city to every order", [
+                "Open the orders and the zip code list.",
+                "Data → Look Up Values…, choose the zip code list; key “Zip” = “PLZ”, take over “City”.",
+                "“Find Matches”, check the counts, “Apply”.",
+            ]),
+        ],
         .pseudonyms: [
             .p("Data → **“Replace with IDs…”** replaces one or more columns (e.g. name, first name, email) with an ID column. This way the table can be passed on for processing without handing over the personal data."),
             .bullets([
@@ -205,9 +226,9 @@ extension HelpContent {
             .p("Rows with an ID that is not in the key file (e.g. newly added ones) stay empty; the ID column is then kept and the rows can be shown."),
         ],
         .compare: [
-            .p("Data → **“Compare with File…”** compares the open table with a second file (CSV, XLSX, ODS, XML, JSON) — e.g. two exports of the same system."),
+            .p("Data → **“Compare with File…”** compares the open table with another open table or a second file (CSV, XLSX, ODS, XML, JSON) — e.g. two exports of the same system."),
             .bullets([
-                "**Columns with the same name** are compared; columns that exist on only one side are listed.",
+                "**Columns with the same name** are compared. Columns that are called differently (“Amount” here, “Betrag” there) can be paired under “Columns with different titles”.",
                 "**Key:** column(s) by which rows are matched (e.g. “ID”, often guessed). Without a key, rows are compared by position.",
                 "Options: ignore surrounding spaces and case.",
             ]),
@@ -215,6 +236,7 @@ extension HelpContent {
             .bullets([
                 "**“Mark Differences”** colors changed cells blue (the tooltip shows the value in the other file) and shows only changed rows and rows present only here. Remove: Data → “Remove Comparison Marks”.",
                 "**“Export Report…”**: one row per difference (status, key, column, value here, value there).",
+                "**“Export Side by Side…”**: one row per differing row — status, key, then each compared column here and in the other file next to each other.",
                 "**“Export New Rows…”**: rows that exist only in the other file.",
             ]),
             .example("What changed since the last export?", [
@@ -276,6 +298,7 @@ extension HelpContent {
                 ("⌥⌘< / ⌥⌘>", "Sort ascending / descending"), ("⇧⌘L", "Filter of the column"), ("⇧⌥⌘L", "Remove all filters"),
                 ("⌥⌘P", "Column profile"), ("⇧⌘D", "Find duplicates"), ("⌥⌘U", "Transform column (GREL)"),
                 ("⌥⌘K", "AI instruction"), ("⌥⌘Y", "History"),
+                ("⌥⌘J", "Look up values"), ("⌥⌘G", "Group & aggregate"),
             ] + (AppVariant.hasWikidata ? [("⌥⌘W", "Wikidata: reconcile column"), ("⌃⌘S", "Wikidata sidebar")] : []) + [
                 ("⌘+ ⌘− ⌘0", "Font size"), ("⌥⌘T", "Show/hide toolbar"),
                 ("⌃⌘F", "Full screen"), ("⌘,", "Settings"), ("⌘?", "This help"),

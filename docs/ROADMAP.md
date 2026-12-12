@@ -156,22 +156,33 @@ Phase 1 shipped (2026-12-12). Deviations from the plan:
 
 ## Phase 2 – Several files
 
-- 2.1 **Lookup / join:** pick a second file or an open document, pair key columns
+- 2.1 ✅ **Lookup / join:** pick a second file or an open document, pair key columns
   (multi-column, trim/lowercase/fingerprint as in `Duplicates`), take over columns. Modes
   left / inner / anti (“rows without match”). Hash join on key strings, result through
   `ColumnBuild` as one undo step. Reuses the pairing logic from `TableDiff.compare`.
-- 2.2 **Append:** stack files of the same structure (columns matched by title, optional
+- 2.2 ✅ **Append:** stack files of the same structure (columns matched by title, optional
   “source file” column). Folders via drag & drop. Opens a new document; the large case
   streams directly into an output file.
-- 2.3 **Group & aggregate:** group columns + measures (count, sum, mean, min/max, median,
+- 2.3 ✅ **Group & aggregate:** group columns + measures (count, sum, mean, min/max, median,
   distinct count, first/last, joined). Result in a new window; parallel like
   `Pipeline.distinctValues`. Optional cross table.
-- 2.4 Extend comparison (`TableDiff`): export the diff as a table (added/removed/changed +
+- 2.4 ✅ Extend comparison (`TableDiff`): export the diff as a table (added/removed/changed +
   old/new values), map columns with different titles.
-- 2.5 Split a file by column value or every N rows into several files (common before uploads
+- 2.5 ✅ Split a file by column value or every N rows into several files (common before uploads
   with size limits). Sandbox: the target folder is chosen via NSOpenPanel.
 - Sandbox for 2.1/2.2: second files come from a panel, drag & drop or an already open
   document; folders from a folder panel or a drop.
+
+Phase 2 shipped (2026-12-12). Deviations from the plan:
+- One chooser for “the other table” (another open document or a file) serves lookup and compare.
+- Lookup modes: add columns / add and delete rows without match / only show rows without match;
+  the key pair is guessed from value overlap. Several matches: first or all values joined.
+- Append opens the result as a new untitled document (streamed into a temp CSV first, so size is
+  not limited by memory); folders are expanded one level; no drag & drop of folders yet.
+- Group & aggregate always opens a new document; cross table limited to 500 columns.
+- Compare: columns with different titles are paired by hand; the side-by-side export joins the
+  existing per-cell report.
+- Join/append/split are not recipe steps yet (they involve other files).
 
 ## Phase 3 – Queries and analysis
 
@@ -244,7 +255,7 @@ Phase 1 shipped (2026-12-12). Deviations from the plan:
 | 1 | 0.3 Structure check + 4.7 repair | very high (trust) | small–medium |
 | 2 | 0.1 Refactor + 0.2 column overlay | prerequisite | medium |
 | 3 ✅ | Phase 1 steps/recipes | unique selling point | large |
-| 4 | 2.1 Join + 2.2 append | very high | medium |
+| 4 ✅ | 2.1 Join + 2.2 append | very high | medium |
 | 5 | 4.1–4.3 Export options/formats/copy as | high, visible quickly | small |
 | 6 | 3.1 SQL console | high for technical users | medium |
 | 7 | 5.2 Quick Look | reach | medium |
