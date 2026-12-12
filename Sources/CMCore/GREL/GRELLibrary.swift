@@ -21,7 +21,7 @@ public enum GRELCategory: String, CaseIterable, Sendable {
 }
 
 /// Description of a function for the help. `example` is evaluated in the tests and must yield
-/// `result` (number format: German).
+/// `result` with an en_US file locale; the German examples (`GRELLibrary.germanExamples`) with de_DE.
 public struct GRELFunctionDoc: Identifiable, Sendable {
     public var id: String { name }
     public let name: String
@@ -39,6 +39,12 @@ public struct GRELFunctionDoc: Identifiable, Sendable {
     }
     public var localizedSummary: String {
         UILanguage.isGerman ? GRELLibrary.germanDocs[name]?.summary ?? summary : summary
+    }
+    public var localizedExample: String {
+        UILanguage.isGerman ? GRELLibrary.germanExamples[name]?.example ?? example : example
+    }
+    public var localizedResult: String {
+        UILanguage.isGerman ? GRELLibrary.germanExamples[name]?.result ?? result : result
     }
 }
 
@@ -205,39 +211,39 @@ public enum GRELLibrary {
     static let entries: [Entry] = [
         // Text
         f("length", .text, "length(s)", "Number of characters of a text or of elements of a list.",
-          "\"Köln\".length()", "4", args: 1...1) { ev, a in
+          "\"London\".length()", "6", args: 1...1) { ev, a in
             if case .array(let x) = a[0] { return .number(Double(x.count)) }
             return .number(Double(str(ev, a[0]).count))
         },
-        f("toUppercase", .text, "toUppercase(s)", "Uppercase.", "\"Straße\".toUppercase()", "STRASSE", args: 1...1) { ev, a in
+        f("toUppercase", .text, "toUppercase(s)", "Uppercase.", "\"Main Street\".toUppercase()", "MAIN STREET", args: 1...1) { ev, a in
             .string(str(ev, a[0]).uppercased())
         },
-        f("toLowercase", .text, "toLowercase(s)", "Lowercase.", "\"KÖLN\".toLowercase()", "köln", args: 1...1) { ev, a in
+        f("toLowercase", .text, "toLowercase(s)", "Lowercase.", "\"LONDON\".toLowercase()", "london", args: 1...1) { ev, a in
             .string(str(ev, a[0]).lowercased())
         },
         f("toTitlecase", .text, "toTitlecase(s)", "Every word with a capital first letter, the rest lowercase.",
-          "\"anna MÜLLER\".toTitlecase()", "Anna Müller", args: 1...1) { ev, a in
+          "\"anna SMITH\".toTitlecase()", "Anna Smith", args: 1...1) { ev, a in
             .string(str(ev, a[0]).capitalized(with: ev.locale))
         },
         f("trim", .text, "trim(s)", "Removes spaces, tabs and line breaks at the start and end.",
-          "\"  Bonn \".trim()", "Bonn", args: 1...1) { ev, a in
+          "\"  Leeds \".trim()", "Leeds", args: 1...1) { ev, a in
             .string(str(ev, a[0]).trimmingCharacters(in: .whitespacesAndNewlines))
         },
-        f("strip", .text, "strip(s)", "Like trim().", "\" Bonn\".strip()", "Bonn", args: 1...1) { ev, a in
+        f("strip", .text, "strip(s)", "Like trim().", "\" Leeds\".strip()", "Leeds", args: 1...1) { ev, a in
             .string(str(ev, a[0]).trimmingCharacters(in: .whitespacesAndNewlines))
         },
         f("chomp", .text, "chomp(s, end)", "Removes `end` if the text ends with it.",
-          "\"Bericht.pdf\".chomp(\".pdf\")", "Bericht", args: 2...2) { ev, a in
+          "\"report.pdf\".chomp(\".pdf\")", "report", args: 2...2) { ev, a in
             let s = str(ev, a[0]), e = str(ev, a[1])
             return .string(!e.isEmpty && s.hasSuffix(e) ? String(s.dropLast(e.count)) : s)
         },
         f("substring", .text, "substring(s, from, to?)",
           "Part of a text from position `from` (0 = first character) up to before `to`; negative values count from the end.",
-          "\"Hamburg\".substring(0, 3)", "Ham", args: 2...3) { ev, a in sliceArgs(ev, a) },
-        f("slice", .text, "slice(s, from, to?)", "Like substring(), also for lists.", "\"Hamburg\".slice(-4)", "burg",
+          "\"Manchester\".substring(0, 3)", "Man", args: 2...3) { ev, a in sliceArgs(ev, a) },
+        f("slice", .text, "slice(s, from, to?)", "Like substring(), also for lists.", "\"Manchester\".slice(-6)", "hester",
           args: 2...3) { ev, a in sliceArgs(ev, a) },
         f("get", .text, "get(s, from, to?)", "One character/element (only `from`) or a range. Short form: s[from] or s[from, to].",
-          "\"Hamburg\"[0]", "H", args: 2...3) { ev, a in get(ev, a[0], a[1], a.count > 2 ? a[2] : nil) },
+          "\"Manchester\"[0]", "M", args: 2...3) { ev, a in get(ev, a[0], a[1], a.count > 2 ? a[2] : nil) },
         f("indexOf", .text, "indexOf(s, part)", "Position of the first occurrence (0 = start), -1 if not contained.",
           "\"a,b,c\".indexOf(\",\")", "1", args: 2...2) { ev, a in
             let s = str(ev, a[0]), t = str(ev, a[1])
@@ -252,7 +258,7 @@ public enum GRELLibrary {
         },
         f("replaceChars", .text, "replaceChars(s, chars, replacement)",
           "Replaces characters one by one: the n-th character of `chars` by the n-th of `replacement` (if missing, it is deleted).",
-          "\"Ärger\".replaceChars(\"Ää\", \"Aa\")", "Arger", args: 3...3) { ev, a in
+          "\"café\".replaceChars(\"é\", \"e\")", "cafe", args: 3...3) { ev, a in
             let from = Array(str(ev, a[1])), to = Array(str(ev, a[2]))
             var map: [Character: Character?] = [:]
             for (i, c) in from.enumerated() { map[c] = i < to.count ? to[i] : nil }
@@ -267,7 +273,7 @@ public enum GRELLibrary {
             return .string(String(str(ev, a[0]).reversed()))
         },
         f("padLeft", .text, "padLeft(s, length, char?)", "Pads on the left up to the length (default: \"0\") — e.g. postal codes.",
-          "\"1067\".padLeft(5)", "01067", ext: true, args: 2...3) { ev, a in
+          "\"2134\".padLeft(5)", "02134", ext: true, args: 2...3) { ev, a in
             let s = str(ev, a[0]), p = a.count > 2 ? str(ev, a[2]) : "0"
             guard let n = int(ev, a[1]), !p.isEmpty else { return err(String(localized: "padLeft(s, length, char)")) }
             if n > maxPadLength { return err(String(localized: "padLeft: at most \(maxPadLength) characters")) }
@@ -284,7 +290,7 @@ public enum GRELLibrary {
         // Teilen & Verbinden
         f("split", .split, "split(s, separator, keepAll?)",
           "Splits text into a list — at the text `separator` or at a /regular expression/. Empty parts are dropped unless `keepAll` is true.",
-          "\"Köln; Bonn;;Aachen\".split(/;\\s*/)", "Köln, Bonn, Aachen", args: 2...3) { ev, a in
+          "\"York; Leeds;;Bath\".split(/;\\s*/)", "York, Leeds, Bath", args: 2...3) { ev, a in
             let s = str(ev, a[0])
             let keep = a.count > 2 && ev.truthy(a[2])
             var parts: [String]
@@ -318,7 +324,7 @@ public enum GRELLibrary {
         },
         f("partition", .split, "partition(s, part, omitPart?)",
           "Splits at the first occurrence of `part` (text or /regex/) into [before, part, after].",
-          "\"Max Muster\".partition(\" \")[2]", "Muster", args: 2...3) { ev, a in
+          "\"John Smith\".partition(\" \")[2]", "Smith", args: 2...3) { ev, a in
             partition(ev, a, last: false)
         },
         f("rpartition", .split, "rpartition(s, part, omitPart?)", "Like partition(), but at the last occurrence.",
@@ -326,7 +332,7 @@ public enum GRELLibrary {
             partition(ev, a, last: true)
         },
         f("join", .split, "join(list, separator)", "Joins the elements of a list into text.",
-          "[\"Köln\", \"Bonn\"].join(\" / \")", "Köln / Bonn", args: 2...2) { ev, a in
+          "[\"York\", \"Leeds\"].join(\" / \")", "York / Leeds", args: 2...2) { ev, a in
             guard case .array(let x) = a[0] else { return err(String(localized: "join needs a list")) }
             return .string(x.filter { if case .null = $0 { false } else { true } }.map { ev.text($0) }.joined(separator: str(ev, a[1])))
         },
@@ -340,13 +346,13 @@ public enum GRELLibrary {
 
         // Suchen & Ersetzen
         f("contains", .search, "contains(s, part)", "true if the text contains `part` (text or /regex/).",
-          "\"Köln-Ehrenfeld\".contains(\"Köln\")", "true", args: 2...2) { ev, a in
+          "\"New York City\".contains(\"York\")", "true", args: 2...2) { ev, a in
             let s = str(ev, a[0])
             if let r = regexOrNil(a[1]) { return .bool(r.firstMatch(in: s, range: range(s)) != nil) }
             return .bool(s.contains(str(ev, a[1])))
         },
         f("startsWith", .search, "startsWith(s, prefix)", "true if the text starts like this.",
-          "\"https://x.de\".startsWith(\"https\")", "true", args: 2...2) { ev, a in
+          "\"https://example.org\".startsWith(\"https\")", "true", args: 2...2) { ev, a in
             .bool(str(ev, a[0]).hasPrefix(str(ev, a[1])))
         },
         f("endsWith", .search, "endsWith(s, suffix)", "true if the text ends like this.",
@@ -355,7 +361,7 @@ public enum GRELLibrary {
         },
         f("replace", .search, "replace(s, find, replacement)",
           "Replaces all occurrences of `find` (text or /regex/). With a regex, groups are available as $1, $2 … in the replacement.",
-          "\"2024-03-12\".replace(/(\\d+)-(\\d+)-(\\d+)/, \"$3.$2.$1\")", "12.03.2024", args: 3...3) { ev, a in
+          "\"2024-03-12\".replace(/(\\d+)-(\\d+)-(\\d+)/, \"$2/$3/$1\")", "03/12/2024", args: 3...3) { ev, a in
             let s = str(ev, a[0]), rep = str(ev, a[2])
             if let r = regexOrNil(a[1]) { return .string(r.stringByReplacingMatches(in: s, range: range(s), withTemplate: rep)) }
             let find = str(ev, a[1])
@@ -363,7 +369,7 @@ public enum GRELLibrary {
         },
         f("match", .search, "match(s, /regex/)",
           "If the whole text matches the expression, the list of its groups (…), otherwise null.",
-          "\"PLZ 50667\".match(/(\\D+) (\\d+)/)[1]", "50667", args: 2...2) { ev, a in
+          "\"ZIP 02134\".match(/(\\D+) (\\d+)/)[1]", "02134", args: 2...2) { ev, a in
             let s = str(ev, a[0])
             guard let r = regexOrNil(a[1]) else { return err(String(localized: "match needs a /regular expression/")) }
             guard let m = r.firstMatch(in: s, options: [.anchored], range: range(s)), m.range.length == (s as NSString).length else {
@@ -372,7 +378,7 @@ public enum GRELLibrary {
             return .array(substrings(s, m))
         },
         f("find", .search, "find(s, part)", "List of all matches of `part` (text or /regex/).",
-          "\"Tel. 0221 123, 0228 456\".find(/\\d{4}/).join(\"+\")", "0221+0228", args: 2...2) { ev, a in
+          "\"Call 0207 123, 0161 456\".find(/\\d{4}/).join(\"+\")", "0207+0161", args: 2...2) { ev, a in
             let s = str(ev, a[0])
             if let r = regexOrNil(a[1]) {
                 return .array(r.matches(in: s, range: range(s)).compactMap { Range($0.range, in: s).map { .string(String(s[$0])) } })
@@ -383,7 +389,7 @@ public enum GRELLibrary {
         },
         f("fingerprint", .search, "fingerprint(s)",
           "Comparison key as in OpenRefine: lowercase, without accents and punctuation, words sorted — “Müller, Anna” = “anna MÜLLER”.",
-          "\"Müller, Anna\".fingerprint()", "anna muller", args: 1...1) { ev, a in
+          "\"Smith, Anna\".fingerprint()", "anna smith", args: 1...1) { ev, a in
             .string(TextKeys.fingerprint(str(ev, a[0])))
         },
         f("ngramFingerprint", .search, "ngramFingerprint(s, n?)",
@@ -392,8 +398,8 @@ public enum GRELLibrary {
             .string(TextKeys.ngramFingerprint(str(ev, a[0]), a.count > 1 ? int(ev, a[1]) ?? 2 : 2))
         },
         f("phonetic", .search, "phonetic(s, method)",
-          "Sound key: \"cologne\" (Cologne phonetics, for German) or \"soundex\".",
-          "\"Meier\".phonetic(\"cologne\") == \"Mayr\".phonetic(\"cologne\")", "true", args: 2...2) { ev, a in
+          "Sound key: \"soundex\" (for English) or \"cologne\" (Cologne phonetics, for German).",
+          "\"Smith\".phonetic(\"soundex\") == \"Smyth\".phonetic(\"soundex\")", "true", args: 2...2) { ev, a in
             switch str(ev, a[1]).lowercased() {
             case "cologne", "koelner", "kölner": return .string(TextKeys.cologne(str(ev, a[0])))
             case "soundex": return .string(TextKeys.soundex(str(ev, a[0])))
@@ -403,13 +409,13 @@ public enum GRELLibrary {
 
         // Zahlen
         f("toNumber", .number, "toNumber(s)",
-          "Text as a number — in the file's number format (German: 1.234,56); a dot as decimal separator works too.",
-          "\"1.234,5\".toNumber() * 2", "2469", args: 1...1) { ev, a in
+          "Text as a number — in the file's number format (1,234.56 or 1.234,56); a dot as decimal separator works too.",
+          "\"1,234.5\".toNumber() * 2", "2469", args: 1...1) { ev, a in
             if case .number = a[0] { return a[0] }
             return ev.number(a[0]).map { .number($0) } ?? err(String(localized: "“\(str(ev, a[0]))” is not a number"))
         },
         f("round", .number, "round(n, digits?)", "Rounds half up; with `digits` to decimal places (extension).",
-          "round(2.345, 2)", "2,35", args: 1...2) { ev, a in
+          "round(2.345, 2)", "2.35", args: 1...2) { ev, a in
             guard let x = ev.number(a[0]) else { return err(String(localized: "round needs a number")) }
             let digits = a.count > 1 ? int(ev, a[1]) ?? 0 : 0
             // round in decimal: 2.345 is 2.34499… in binary and would otherwise give 2.34
@@ -443,16 +449,16 @@ public enum GRELLibrary {
             guard let x = ev.number(a[0]), let y = ev.number(a[1]) else { return err(String(localized: "pow needs numbers")) }
             return .number(Foundation.pow(x, y))
         },
-        f("exp", .number, "exp(n)", "e to the power of n.", "round(exp(1), 3)", "2,718", args: 1...1) { ev, a in
+        f("exp", .number, "exp(n)", "e to the power of n.", "round(exp(1), 3)", "2.718", args: 1...1) { ev, a in
             ev.number(a[0]).map { .number(Foundation.exp($0)) } ?? err(String(localized: "exp needs a number"))
         },
-        f("ln", .number, "ln(n)", "Natural logarithm.", "round(ln(10), 2)", "2,3", args: 1...1) { ev, a in
+        f("ln", .number, "ln(n)", "Natural logarithm.", "round(ln(10), 2)", "2.3", args: 1...1) { ev, a in
             ev.number(a[0]).map { .number(Foundation.log($0)) } ?? err(String(localized: "ln needs a number"))
         },
         f("log", .number, "log(n)", "Base-10 logarithm.", "log(1000)", "3", args: 1...1) { ev, a in
             ev.number(a[0]).map { .number(Foundation.log10($0)) } ?? err(String(localized: "log needs a number"))
         },
-        f("sum", .number, "sum(list)", "Sum of the numbers of a list.", "sum(\"1;2;3,5\".split(\";\"))", "6,5",
+        f("sum", .number, "sum(list)", "Sum of the numbers of a list.", "sum(\"1;2;3.5\".split(\";\"))", "6.5",
           ext: true, args: 1...1) { ev, a in
             guard case .array(let x) = a[0] else { return err(String(localized: "sum needs a list")) }
             var t = 0.0
@@ -465,24 +471,24 @@ public enum GRELLibrary {
             return .number(Double(Int.random(in: lo...hi)))
         },
         f("formatNumber", .number, "formatNumber(n, digits, language?)",
-          "Number as text with fixed decimal places and thousands separators; language \"de\" (default) or \"en\".",
-          "formatNumber(1234.5, 2)", "1.234,50", ext: true, args: 2...3) { ev, a in
+          "Number as text with fixed decimal places and thousands separators — in the file's number format, or for a language/region code (\"en\", \"de\", \"fr_CH\").",
+          "formatNumber(1234.5, 2)", "1,234.50", ext: true, args: 2...3) { ev, a in
             guard let x = ev.number(a[0]), let d = int(ev, a[1]) else { return err(String(localized: "formatNumber(n, digits)")) }
             guard (0...20).contains(d) else { return err(String(localized: "formatNumber: 0 to 20 decimal places")) }
-            let en = a.count > 2 && str(ev, a[2]).lowercased().hasPrefix("en")
-            return .string(ev.numberFormatter(digits: d, english: en).string(from: NSNumber(value: x)) ?? "")
+            let id = a.count > 2 ? str(ev, a[2]).trimmingCharacters(in: .whitespaces) : ""
+            return .string(ev.numberFormatter(digits: d, localeIdentifier: id.isEmpty ? nil : id).string(from: NSNumber(value: x)) ?? "")
         },
 
         // Datum & Zeit
         f("toDate", .date, "toDate(s, format?, …)",
           "Text as a date. Without a format, 2024-03-12, 12.03.2024, 12/03/2024 and times are recognized; otherwise formats like \"dd.MM.yyyy\" (several possible).",
-          "\"12.3.2024\".toDate().toString(\"yyyy-MM-dd\")", "2024-03-12", args: 1...Int.max) { ev, a in
+          "\"12/03/2024\".toDate(\"dd/MM/yyyy\").toString(\"yyyy-MM-dd\")", "2024-03-12", args: 1...Int.max) { ev, a in
             if case .date = a[0] { return a[0] }
             let s = str(ev, a[0]).trimmingCharacters(in: .whitespaces)
             var formats = Array(a.dropFirst())
             var parser = ev.dates
             if case .bool(let monthFirst)? = formats.first {
-                parser = DateParser(localeIdentifier: monthFirst ? "en_US" : "de_DE")
+                parser = DateParser(dayFirst: !monthFirst)
                 formats.removeFirst()
             }
             if formats.isEmpty {
@@ -501,7 +507,7 @@ public enum GRELLibrary {
         },
         f("datePart", .date, "datePart(d, part)",
           "Part of a date: \"years\", \"months\", \"weeks\", \"days\", \"weekday\" (name), \"hours\", \"minutes\", \"seconds\".",
-          "\"2024-03-12\".toDate().datePart(\"weekday\")", "Dienstag", args: 2...2) { ev, a in
+          "\"2024-03-12\".toDate().datePart(\"weekday\")", "Tuesday", args: 2...2) { ev, a in
             guard let t = date(ev, a[0]) else { return err(String(localized: "datePart needs a date")) }
             let d = Date(timeIntervalSince1970: t)
             let unit = str(ev, a[1]).lowercased()
@@ -517,7 +523,7 @@ public enum GRELLibrary {
             return .number(Double(comps.value(for: c) ?? 0))
         },
         f("inc", .date, "inc(d, n, unit)", "Shifts a date by n units (\(dateUnits)).",
-          "inc(\"2024-01-31\".toDate(), 1, \"months\").toString(\"dd.MM.yyyy\")", "29.02.2024", args: 3...3) { ev, a in
+          "inc(\"2024-01-31\".toDate(), 1, \"months\").toString(\"MM/dd/yyyy\")", "02/29/2024", args: 3...3) { ev, a in
             guard let t = date(ev, a[0]), let n = int(ev, a[1]) else { return err(String(localized: "inc(date, number, unit)")) }
             guard let c = component(str(ev, a[2])) else { return err(String(localized: "inc: unit \(dateUnits)")) }
             guard let d = ev.calendar.date(byAdding: c, value: n, to: Date(timeIntervalSince1970: t)) else { return err(String(localized: "inc: invalid")) }
@@ -537,14 +543,14 @@ public enum GRELLibrary {
             return .array(x.filter { seen.insert($0.typeName + "|" + ev.text($0)).inserted })
         },
         f("inArray", .array, "inArray(list, value)", "true if the value occurs in the list.",
-          "inArray([\"Köln\", \"Bonn\"], \"Bonn\")", "true", args: 2...2) { ev, a in
+          "inArray([\"York\", \"Leeds\"], \"Leeds\")", "true", args: 2...2) { ev, a in
             guard case .array(let x) = a[0] else { return err(String(localized: "inArray needs a list")) }
             return .bool(x.contains { ev.compare($0, a[1]) == 0 })
         },
 
         // Test & control (evaluated in the evaluator)
         f("if", .logic, "if(condition, then, else)", "Chooses one of two values depending on the condition.",
-          "if(\"\".length() == 0, \"leer\", \"voll\")", "leer", args: 3...3, nil),
+          "if(\"\".length() == 0, \"empty\", \"full\")", "empty", args: 3...3, nil),
         f("with", .logic, "with(expression, name, result)", "Stores an intermediate value under `name`.",
           "with(\"a-b\".split(\"-\"), t, t[1] + t[0])", "ba", args: 3...3, nil),
         f("forEach", .logic, "forEach(list, name, expression)", "Applies the expression to every element.",
@@ -584,21 +590,21 @@ public enum GRELLibrary {
             return .bool(true)
         },
         f("isNumeric", .logic, "isNumeric(x)", "true if x is a number or can be read as a number.",
-          "isNumeric(\"12,5\")", "true", args: 1...1) { ev, a in
+          "isNumeric(\"12.5\")", "true", args: 1...1) { ev, a in
             if case .null = a[0] { return .bool(false) }
             return .bool(ev.number(a[0]) != nil)
         },
         f("isError", .logic, "isError(expression)", "true if the expression results in an error.",
           "isError(\"abc\".toNumber())", "true", args: 1...1, nil),
         f("coalesce", .logic, "coalesce(a, b, …)", "First value that is not empty, null or an error.",
-          "coalesce(\"\", \"Ersatz\")", "Ersatz", args: 1...Int.max, nil),
+          "coalesce(\"\", \"fallback\")", "fallback", args: 1...Int.max, nil),
         f("type", .logic, "type(x)", "Type of the value: string, number, boolean, date, array, null.",
           "type(\"5\".toNumber())", "number", args: 1...1) { _, a in .string(a[0].typeName) },
 
         // Umwandeln & Kodieren
         f("toString", .convert, "toString(x, format?)",
           "As text. Date with format (e.g. \"dd.MM.yyyy\", \"EEEE, d. MMMM yyyy\"); numbers always with a dot.",
-          "\"2024-03-12\".toDate().toString(\"d. MMMM yyyy\")", "12. März 2024", args: 1...2) { ev, a in
+          "\"2024-03-12\".toDate().toString(\"MMMM d, yyyy\")", "March 12, 2024", args: 1...2) { ev, a in
             switch a[0] {
             case .date(let t):
                 let f = a.count > 1 ? ev.formatter(str(ev, a[1])) : nil
@@ -630,8 +636,8 @@ public enum GRELLibrary {
             default: return err(String(localized: "escape: kind html, xml, csv, url or javascript"))
             }
         },
-        f("unescape", .convert, "unescape(s, kind)", "Reverses escape — e.g. decodes HTML entities like &amp;auml;.",
-          "\"M&uuml;ller &amp; Co\".unescape(\"html\")", "Müller & Co", args: 2...2) { ev, a in
+        f("unescape", .convert, "unescape(s, kind)", "Reverses escape — e.g. decodes HTML entities like &amp;eacute;.",
+          "\"caf&eacute; &amp; bar\".unescape(\"html\")", "café & bar", args: 2...2) { ev, a in
             let s = str(ev, a[0])
             switch str(ev, a[1]).lowercased() {
             case "html", "xml": return .string(unescapeHTML(s))
@@ -652,7 +658,7 @@ public enum GRELLibrary {
         f("sha1", .convert, "sha1(s)", "SHA-1 checksum (hex).", "sha1(\"a\").substring(0, 8)", "86f7e437", args: 1...1) { ev, a in
             .string(hex(Insecure.SHA1.hash(data: Data(str(ev, a[0]).utf8))))
         },
-        f("unicode", .convert, "unicode(s)", "List of the Unicode numbers of the characters.", "unicode(\"Ä\").join(\",\")", "196",
+        f("unicode", .convert, "unicode(s)", "List of the Unicode numbers of the characters.", "unicode(\"é\").join(\",\")", "233",
           args: 1...1) { ev, a in
             .array(str(ev, a[0]).unicodeScalars.map { .number(Double($0.value)) })
         },
@@ -678,12 +684,14 @@ public enum GRELLibrary {
             .string(WDCell.parse(str(ev, a[0]))?.status.rawValue ?? "")
         },
         f("wdQualifier", .wikidata, "wdQualifier(s, property)", "Values of a qualifier (e.g. P580 start time) across all values of the cell as a list.",
-          "wdQualifier('{\"wd\":1,\"p\":\"P31\",\"s\":\"m\",\"m\":[{\"id\":\"Q133442\",\"l\":\"Stadtstaat\",\"q\":{\"P580\":[{\"t\":\"+1990-10-03T00:00:00Z/11\"}]}}]}', \"P580\").join(\", \")",
-          "03.10.1990", ext: true, args: 2...2) { ev, a in
+          "wdQualifier('{\"wd\":1,\"p\":\"P31\",\"s\":\"m\",\"m\":[{\"id\":\"Q133442\",\"l\":\"city-state\",\"q\":{\"P580\":[{\"t\":\"+1990-10-03T00:00:00Z/11\"}]}}]}', \"P580\").join(\", \")",
+          "10/03/1990", ext: true, args: 2...2) { ev, a in
             guard let c = WDCell.parse(str(ev, a[0])) else { return .array([]) }
             let p = str(ev, a[1]).uppercased()
             return .array(c.values.flatMap { v in
-                v.qualifiers.filter { $0.property == p }.flatMap { $0.values.map { GValue.string($0.displayText) } }
+                v.qualifiers.filter { $0.property == p }.flatMap { $0.values.map { q in
+                    GValue.string(q.time.map { WDTime.display($0, locale: ev.locale) } ?? q.displayText)
+                } }
             })
         },
         f("wdValue", .wikidata, "wdValue(qid, label?)", "Creates a confirmed Wikidata cell from a QID (e.g. from an ID column).",

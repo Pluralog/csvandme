@@ -24,7 +24,8 @@ final class SnifferTests: XCTestCase {
         let (src, d) = try Converter.load(fixture("excel-1252.csv"))
         XCTAssertEqual(d.encoding, .windows1252)
         XCTAssertTrue(d.semicolon)
-        XCTAssertEqual(d.localeIdentifier, "de_DE")
+        // decimal comma; the exact locale is the system region if it writes numbers that way
+        XCTAssertEqual(d.locale.decimalSeparator, ",")
         XCTAssertTrue(d.hasHeader)
         XCTAssertEqual(src.row(0), ["Müller", "1.234,50", "12.03.2024"])
         XCTAssertEqual(src.row(2)[0], "Özdemir")
@@ -56,6 +57,25 @@ final class SnifferTests: XCTestCase {
         e.localeIdentifier = "de_DE"
         DialectSniffer.sniffStructure("a\tb\tc\nx\t1,234\t1,234,567\ny\t2,345\t12.5\nz\t3,456\t$7.25\n", into: &e)
         XCTAssertEqual(e.localeIdentifier, "en_US")
+
+        // The system region wins when it writes numbers the detected way.
+        var f = Dialect()
+        f.localeIdentifier = "fr_FR"
+        DialectSniffer.sniffStructure(text, into: &f)
+        XCTAssertEqual(f.localeIdentifier, "fr_FR")
+        var g = Dialect()
+        g.localeIdentifier = "en_GB"
+        DialectSniffer.sniffStructure(text, into: &g)
+        XCTAssertEqual(g.localeIdentifier, "de_DE")
+    }
+
+    func testExcelDialectFollowsRegion() {
+        XCTAssertTrue(Dialect.excel(localeIdentifier: "de_DE").semicolon)
+        XCTAssertTrue(Dialect.excel(localeIdentifier: "fr_FR").semicolon)
+        XCTAssertTrue(Dialect.excel(localeIdentifier: "en_US").comma)
+        XCTAssertFalse(Dialect.excel(localeIdentifier: "en_GB").semicolon)
+        XCTAssertTrue(Dialect.excel().hasBOM)
+        XCTAssertEqual(OutputFormat(name: "csvExcelGerman"), .csvExcel)
     }
 
     func testQuotedFields() throws {
@@ -374,7 +394,7 @@ final class FormatTests: XCTestCase {
         var d = Dialect()
         d.localeIdentifier = "de_DE"
         let snap = TableSnapshot.from(rows: rows, hasHeader: true, dialect: d)
-        for fmt in [OutputFormat.csv, .csvExcelGerman, .tsv, .xlsx, .ods] {
+        for fmt in [OutputFormat.csv, .csvExcel, .tsv, .xlsx, .ods] {
             let url = tmp.appendingPathComponent("rt." + fmt.fileExtension)
             try TableWriter.write(snap, format: fmt, dialect: fmt.dialect(basedOn: d), to: url)
             let (src, _) = try Converter.load(url)
@@ -384,7 +404,8 @@ final class FormatTests: XCTestCase {
             XCTAssertEqual(src.row(1)[0], "00123", "\(fmt)")
             XCTAssertEqual(src.row(1)[2], "a\"b;c", "\(fmt)")
             if !fmt.isText {
-                XCTAssertEqual(src.row(0)[1], "1,5", "\(fmt)")
+                // workbooks load numbers in the system region's format
+                XCTAssertEqual(src.row(0)[1], "1" + (Locale(identifier: Dialect.systemLocale).decimalSeparator ?? ".") + "5", "\(fmt)")
             }
         }
     }
@@ -420,6 +441,9 @@ final class ColumnTransformTests: XCTestCase {
         XCTAssertEqual(AnonymizeStyle.suggested(for: ["Anna Schmidt", "Bernd Müller"]), .pseudonym)
         XCTAssertEqual(AnonymizeStyle.requested(in: "Namen maskieren"), .mask)
         XCTAssertNil(AnonymizeStyle.requested(in: "Anonymisieren"))
+        XCTAssertEqual(AnonymizeStyle.requested(in: "Mask the names"), .mask)
+        XCTAssertEqual(AnonymizeStyle.requested(in: "Delete the phone numbers"), .remove)
+        XCTAssertNil(AnonymizeStyle.requested(in: "Anonymize"))
     }
 
     func testMentionedColumns() {
@@ -431,10 +455,15 @@ final class ColumnTransformTests: XCTestCase {
     }
 
     func testSuggestedColumnTitle() {
-        XCTAssertEqual(suggestedColumnTitle(from: "Erstelle einen Seitentitel aus der URL in Spalte loc", excluding: ["loc"]), "Seitentitel")
-        XCTAssertEqual(suggestedColumnTitle(from: "Domain aus E-Mail", excluding: ["E-Mail"]), "Domain")
-        XCTAssertEqual(suggestedColumnTitle(from: "in Großbuchstaben", excluding: []), "Großbuchstaben")
-        XCTAssertEqual(suggestedColumnTitle(from: "anonymisieren", excluding: []), "Result")
+        XCTAssertEqual(suggestedColumnTitle(from: "Erstelle einen Seitentitel aus der URL in Spalte loc", excluding: ["loc"], language: "de"), "Seitentitel")
+        XCTAssertEqual(suggestedColumnTitle(from: "Domain aus E-Mail", excluding: ["E-Mail"], language: "de"), "Domain")
+        XCTAssertEqual(suggestedColumnTitle(from: "in Großbuchstaben", excluding: [], language: "de"), "Großbuchstaben")
+        XCTAssertEqual(suggestedColumnTitle(from: "anonymisieren", excluding: [], language: "de"), "Result")
+        XCTAssertEqual(suggestedColumnTitle(from: "Create a page title from the URL in column loc", excluding: ["loc"], language: "en"), "Page title")
+        XCTAssertEqual(suggestedColumnTitle(from: "Extract the domain from email", excluding: ["email"], language: "en"), "Domain")
+        XCTAssertEqual(suggestedColumnTitle(from: "Translate into French", excluding: [], language: "en"), "Result")
+        XCTAssertEqual(suggestedColumnTitle(from: "anonymize", excluding: [], language: "en"), "Result")
+        XCTAssertEqual(suggestedColumnTitle(from: "Erstelle einen Seitentitel aus loc", excluding: ["loc"], language: "en"), "Result")
     }
 
     func testReservedColumnIsEmptyAndWritten() throws {

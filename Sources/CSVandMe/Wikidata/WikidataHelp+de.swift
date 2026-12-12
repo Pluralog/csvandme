@@ -5,7 +5,7 @@ extension HelpContent {
         .h("Spalte abgleichen (⌥⌘W)"),
         .bullets([
             "**Typ** (optional) schränkt die Suche ein, z. B. Stadt (Q515) oder Mensch (Q5). „Vorschau laden“ fragt 8 Werte ab und schlägt die häufigsten Typen vor.",
-            "**Bedingungen:** Property = Wert aus einer Spalte (z. B. Staat P17 = Spalte „Land“, Geburtsdatum P569 = Spalte „Geboren“) oder als **fester Wert** für alle Zeilen (z. B. P17 = Q183) — das trennt gleichnamige Orte und Personen.",
+            "**Bedingungen:** Property = Wert aus einer Spalte (z. B. Staat P17 = Spalte „Land“, Geburtsdatum P569 = Spalte „Geboren“) oder als **fester Wert** für alle Zeilen (z. B. P17 = Q183) — das trennt gleichnamige Orte und Personen. Bei Properties, deren Wert ein Item ist (z. B. Staat P17), sucht das Feld für den festen Wert in Wikidata: „Deutschland“ tippen und den Treffer wählen, dann wird Q183 eingetragen. Freitext oder eine direkt getippte QID gehen weiterhin.",
             "**Mehrere Werte je Zelle** („Berlin; Hamburg“): jeder Teil wird einzeln abgeglichen und in derselben Zelle gesammelt.",
             "**Automatisch bestätigen:** nur wenn der Dienst eindeutig ist (Standard), zusätzlich bei Score ≥ 90 mit Abstand ≥ 10, oder nie.",
             "Jeder verschiedene Wert wird nur einmal abgefragt. Abbrechen fragt, ob das Bisherige übernommen werden soll; nicht abgefragte Zellen (orange) holt **„Abgleich fortsetzen“** auf der Wikidata-Spalte nach.",
@@ -48,7 +48,7 @@ extension HelpContent {
             "**Item-Properties** (z. B. P31, P17): Werte ohne QID — Text wie „unbekannt“, Kandidaten, „kein Treffer“, „Neues Item“ — werden **still ignoriert**: keine Aussage, keine Meldung. Nur bestätigte Wikidata-Zellen und Texte mit QID (Q64, Wikidata-URL) ergeben Aussagen; das gilt auch für Qualifikatoren und Referenzen.",
         ]),
         .h("Datenschutz"),
-        .p("Beim Abgleich (und in der Vorschau) gehen die **Werte der Spalte** und der Hinweisspalten an den Abgleichsdienst (Standard: wikidata-reconciliation.wmcloud.org, einstellbar unter Einstellungen → Wikidata). Der Dialog nennt vorher die Anzahl. Antworten mit Zellwerten werden nicht auf dem Mac zwischengespeichert. „Werte hinzufügen“, „QIDs übernehmen“ und der Export fragen nur QIDs und Property-Nummern bei www.wikidata.org ab. Personendaten nur abgleichen, wenn das erlaubt ist."),
+        .p("Beim Abgleich (und in der Vorschau) gehen die **Werte der Spalte** und der Hinweisspalten an den Abgleichsdienst (Standard: wikidata-reconciliation.wmcloud.org, einstellbar unter Einstellungen → Wikidata). Bezeichnungen und Abgleichssprache folgen der dortigen **„Sprache der Labels“** — leer heißt: deine bevorzugte Systemsprache, danach Englisch und „mul“. Der Dialog nennt vorher die Anzahl. Antworten mit Zellwerten werden nicht auf dem Mac zwischengespeichert. „Werte hinzufügen“, „QIDs übernehmen“ und der Export fragen nur QIDs und Property-Nummern bei www.wikidata.org ab. Personendaten nur abgleichen, wenn das erlaubt ist."),
         .example("Orte mit Wikidata verknüpfen und das Land eintragen", [
             "Spalte „Ort“ markieren, **⌥⌘W**, „Vorschau laden“, Typ „Gemeinde in Deutschland“ wählen, Spalte „Land“ → Staat (P17) als Hinweis, „Abgleichen“.",
             "Wikidata → „Unbestätigte zeigen“ und die gelben Zellen per Doppelklick prüfen.",

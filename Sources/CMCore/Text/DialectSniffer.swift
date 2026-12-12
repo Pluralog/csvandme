@@ -73,7 +73,9 @@ public enum DialectSniffer {
 
         let rows = lines.prefix(50).map { RowParser(dialect: d).parse(lineBuffer($0), 0, $0.utf8.count) }
         d.hasHeader = detectHeader(Array(rows), dialect: d)
-        if let loc = detectLocale(Array(rows), separatorIsComma: d.comma) { d.localeIdentifier = loc }
+        if let comma = detectDecimalComma(Array(rows), separatorIsComma: d.comma) {
+            d.localeIdentifier = locale(decimalComma: comma, preferring: d.localeIdentifier)
+        }
     }
 
     // MARK: Kodierung
@@ -244,7 +246,8 @@ public enum DialectSniffer {
     /// (one group of three) are ambiguous and don't count — otherwise a German file with thousands
     /// separators would flip to en_US. Unambiguous are: groups *and* decimal separator, ≥ 2 groups,
     /// ≠ 3 decimal places, more than 3 integer digits, leading 0.
-    static func detectLocale(_ rows: [[String]], separatorIsComma: Bool) -> String? {
+    /// true = decimal comma, false = decimal point, nil = undecided.
+    static func detectDecimalComma(_ rows: [[String]], separatorIsComma: Bool) -> Bool? {
         var de = 0, en = 0
         let deRx = try! NSRegularExpression(pattern: #"^-?\d{1,3}(\.\d{3})+,\d+$|^-?\d{1,3}(\.\d{3}){2,}$|^-?\d+,(\d{1,2}|\d{4,})$|^-?(\d{4,}|0),\d{3}$"#)
         let enRx = try! NSRegularExpression(pattern: #"^-?\d{1,3}(,\d{3})+\.\d+$|^-?\d{1,3}(,\d{3}){2,}$|^-?\d+\.(\d{1,2}|\d{4,})$|^-?(\d{4,}|0)\.\d{3}$"#)
@@ -257,9 +260,18 @@ public enum DialectSniffer {
                 if enRx.firstMatch(in: s, range: range) != nil { en += 1 }
             }
         }
-        if de > en { return "de_DE" }
-        if en > de { return "en_US" }
+        if de > en { return true }
+        if en > de { return false }
         return nil
+    }
+
+    /// Locale for a detected number style: the preferred one (system region) if it writes numbers
+    /// that way — so a French user gets fr_FR, a British one en_GB (day before month) — otherwise
+    /// a typical one.
+    static func locale(decimalComma: Bool, preferring preferred: String) -> String {
+        let usesComma = Locale(identifier: preferred).decimalSeparator == ","
+        if usesComma == decimalComma { return preferred }
+        return decimalComma ? "de_DE" : "en_US"
     }
 
     static func normalizedLocale(_ id: String) -> String {
@@ -267,6 +279,6 @@ public enum DialectSniffer {
         if let lang = l.language.languageCode?.identifier, let region = l.region?.identifier {
             return "\(lang)_\(region)"
         }
-        return id.isEmpty ? "de_DE" : id
+        return id.isEmpty ? "en_US" : id
     }
 }

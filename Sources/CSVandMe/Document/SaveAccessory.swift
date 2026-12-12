@@ -60,10 +60,10 @@ final class SaveAccessory: NSObject {
         filteredCheck.action = #selector(optionsChanged)
 
         var rows: [[NSView]] = [
-            [label("Format:"), formatPopup],
-            [label("Trennzeichen:"), separatorPopup],
-            [label("Zeichensatz:"), encodingPopup],
-            [label("Zeilenende:"), lineEndingPopup],
+            [label(String(localized: "Format:")), formatPopup],
+            [label(String(localized: "Separator:")), separatorPopup],
+            [label(String(localized: "Character set:")), encodingPopup],
+            [label(String(localized: "Line ending:")), lineEndingPopup],
             [NSGridCell.emptyContentView, bomCheck],
         ]
         if isFiltered { rows.append([NSGridCell.emptyContentView, filteredCheck]) }

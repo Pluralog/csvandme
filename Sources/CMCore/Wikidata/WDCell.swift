@@ -337,19 +337,43 @@ public enum WDNumber {
 
 /// Points in time in the Wikidata/QuickStatements format `+YYYY-MM-DDT00:00:00Z/precision`.
 public enum WDTime {
-    /// Readable: precision 11 → 03.10.1990, 10 → 10.1990, otherwise the year (BCE for negative
-    /// years).
-    public static func display(_ t: String) -> String {
+    /// Readable in the region's date format: precision 11 → 03.10.1990 / 10/03/1990, 10 → the
+    /// month name (Oktober 1990 / October 1990), otherwise the year (BCE for negative years).
+    public static func display(_ t: String, locale: Locale = .current) -> String {
         guard let p = parts(t) else { return t }
-        let year = p.year < 0 ? String(localized: "\(-p.year) BCE") : "\(p.year)"
+        // BCE: just the year — day/month of proleptic dates would only mislead.
+        if p.year < 0 { return String(localized: "\(-p.year) BCE") }
+        let template: String
         switch p.precision {
-        case 11 where p.month > 0 && p.day > 0:
-            return String(format: "%02d.%02d.", p.day, p.month) + year
-        case 10 where p.month > 0:
-            return String(format: "%02d.", p.month) + year
-        default:
-            return year
+        case 11 where p.month > 0 && p.day > 0: template = "ddMMyyyy"
+        case 10 where p.month > 0: template = "MMMMyyyy"
+        default: return "\(p.year)"
         }
+        var c = DateComponents()
+        c.year = p.year; c.month = p.month; c.day = p.precision == 11 ? p.day : 1
+        guard let date = utcCalendar.date(from: c) else { return "\(p.year)" }
+        return formatter(template, locale).string(from: date)
+    }
+
+    private static let utcCalendar: Calendar = {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        return cal
+    }()
+
+    private static let formatterCache = NSCache<NSString, DateFormatter>()
+
+    /// DateFormatter is thread-safe for formatting; one per template and locale.
+    private static func formatter(_ template: String, _ locale: Locale) -> DateFormatter {
+        let key = "\(template)|\(locale.identifier)" as NSString
+        if let f = formatterCache.object(forKey: key) { return f }
+        let f = DateFormatter()
+        f.locale = locale
+        f.calendar = utcCalendar
+        f.timeZone = utcCalendar.timeZone
+        f.setLocalizedDateFormatFromTemplate(template)
+        formatterCache.setObject(f, forKey: key)
+        return f
     }
 
     public struct Parts: Equatable, Sendable {

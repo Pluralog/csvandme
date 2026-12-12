@@ -46,7 +46,7 @@ public enum CSVWriter {
         let rawOK = csv != nil && src!.mode == .separated && src!.separatorBytes == [sep]
             && src!.quote == d.quote && !src!.trimSpaces && !src!.mergeDelimiters
             && t.columnsAreIdentity
-        let editedRows = Set(t.edits.keys.map { Int($0.row) })
+        let editedRows = t.edits.editedRows
         let starts = rawOK ? csv!.index.starts : []
         let n = t.rowCount
         let step = max(1, n / 100)

@@ -12,7 +12,18 @@ vollständig indiziert in rund 1–2 Sekunden).
 
 Öffnen:    CSV, TSV, TXT (beliebig getrennt oder feste Breite),
            XLSX, ODS, XML (generisch und Excel-2003-XML), JSON
-Sichern:   CSV, CSV (Excel, deutsch), TSV, XLSX, ODS
+Neu:       leere Tabelle (⌘N) oder aus der Zwischenablage (⌥⌘N) —
+           Zellen aus Excel/Numbers, HTML-Tabellen aus dem Browser, CSV-Text
+Sichern:   CSV, CSV für Excel, TSV, XLSX, ODS
+Prüfen:    Strukturprüfung beim Einlesen (abweichende Feldanzahl, offene
+           Anführungszeichen, gemischte Zeilenenden), Spaltenprofil, Duplikate
+Navigation: Gehe zu Zeile/Spalte (⌘J), Spalten fixieren, VoiceOver
+Filtern:   AutoFilter, Suche und GREL-Ausdrücke über mehrere Spalten
+Rezepte:   Verlauf aller Änderungen (⌥⌘Y); wiederholbare Schritte als
+           Rezept (.cmrecipe) sichern und auf die nächste Lieferung oder
+           einen ganzen Ordner anwenden; OpenRefine-Verläufe lesbar
+Aussehen:  Hervorhebungsfarbe, Rahmen, Gitterlinien, Schrift, Zeilenhöhe
+           einstellbar (⌘, → Darstellung)
 Wikidata:  Spalten abgleichen, Werte holen, QuickStatements exportieren
            (nur in CSVandME+, siehe unten)
 
@@ -41,8 +52,10 @@ Bauen und starten
     make app SANDBOX=1  # App-Store-Variante mit App Sandbox signieren
 
 Sprache: Die Oberfläche gibt es auf Englisch und Deutsch; sie folgt der
-Systemsprache (Systemeinstellungen → Allgemein → Sprache & Region →
-Programme, um sie je App festzulegen).
+Systemsprache und lässt sich unter Einstellungen (⌘,) → Allgemein →
+Sprache ändern (gilt nach einem Neustart). Zahlen- und Datumsformate
+folgen der Region in den Systemeinstellungen bzw. dem erkannten Format
+der Datei, nicht der Sprache.
     CSVANDME_LIVE=1 make test   # zusätzlich gegen die echten Wikidata-Dienste
 
 
@@ -128,7 +141,7 @@ Spalten (Rechtsklick auf den Kopf, Menüs Bearbeiten/Daten/Darstellung):
 
 Spaltenprofil (⌥⌘P): Typ, gefüllt/leer, verschiedene Werte, Kennzahlen,
 häufigste Werte (Klick filtert) und Auffälligkeiten — keine Zahl/kein
-Datum, ungültige E-Mail/URL, PLZ ohne 5 Ziffern, abweichende
+Datum, ungültige E-Mail/URL, PLZ abweichend vom üblichen Format der Spalte, abweichende
 Schreibweisen, Leerzeichen am Rand, Zeilenumbrüche. „Zeilen zeigen“
 blendet alle anderen aus, „Beheben mit GREL …“ schlägt eine Korrektur vor.
 
@@ -158,7 +171,8 @@ Duplikate suchen (⇧⌘D, Menü Daten): Spalten anhaken, in denen Zeilen
 übereinstimmen müssen (vorausgewählt: markierte ganze Spalten, sonst alle).
 Vergleich: genau, unscharf (Fingerprint wie in OpenRefine: Groß/klein,
 Akzente, Satzzeichen und Wortreihenfolge egal) oder gleicher Klang
-(Kölner Phonetik: Meier = Mayr). Optionen: Groß/klein ignorieren, Leerzeichen ignorieren, leere Zeilen nicht
+(Kölner Phonetik für deutsche Namen: Meier = Mayr; Soundex für englische:
+Smith = Smyth). Optionen: Groß/klein ignorieren, Leerzeichen ignorieren, leere Zeilen nicht
 als Duplikat, bei Filter nur angezeigte Zeilen. Ergebnis mit den größten
 Gruppen; dann
 - „Wiederholungen löschen“: das erste Vorkommen bleibt (⌘Z widerruft),
@@ -197,7 +211,7 @@ Wikidata (nur CSVandME+; Menü Wikidata, ⌥⌘W):
   wikidata-reconciliation.wmcloud.org. Typ (z. B. Stadt Q515) und
   weitere Spalten als Hinweis (z. B. „Land“ → P17) verbessern die
   Treffer — als Bedingung auch ein fester Wert für alle Zeilen (P17 =
-  Q183); „Vorschau laden“ fragt 8 Werte ab und schlägt Typen vor.
+  Q183, bei Item-Properties per Suche: „Deutschland“ → Q183); „Vorschau laden“ fragt 8 Werte ab und schlägt Typen vor.
   Mehrere Werte je Zelle („Berlin; Hamburg“) gehen auch. Das Ergebnis
   landet immer in einer NEUEN Spalte „… (Wikidata)“, ein ⌘Z.
 - Über Identifier abgleichen: Website (Domain), EU-Transparenzregister,
@@ -258,8 +272,9 @@ Sichern
 - XLSX/ODS/XML/JSON werden nie überschrieben: ⌘S fragt nach einem neuen
   Namen (Vorgabe: gleicher Name als .csv im selben Ordner).
 - Exportieren (⇧⌘E): Format wählbar, bei CSV auch Trennzeichen,
-  Zeichensatz, Zeilenende und BOM — „CSV (Excel, deutsch)“ öffnet sich
-  per Doppelklick sauber in einem deutschen Excel.
+  Zeichensatz, Zeilenende und BOM — „CSV für Excel“ öffnet sich per
+  Doppelklick sauber in Excel (UTF-8 mit BOM, Listentrennzeichen der
+  Region: Semikolon bei Dezimalkomma, sonst Komma).
 - In LibreOffice öffnen (⌥⌘L) / In Excel öffnen (⌥⌘X): unveränderte
   XLSX/ODS direkt, sonst als ODS bzw. XLSX-Kopie.
 
@@ -274,5 +289,5 @@ Konvertieren per Kommandozeile
     CSVANDME_CONVERT=eingabe.xlsx CSVANDME_CONVERT_OUT=ausgabe.csv \
       build/CSVandMe.app/Contents/MacOS/CSVandMe
 
-    CSVANDME_CONVERT_FORMAT=csvExcelGerman   (csv, csvExcelGerman, tsv, xlsx, ods)
+    CSVANDME_CONVERT_FORMAT=csvExcel         (csv, csvExcel, tsv, xlsx, ods)
     CSVANDME_BENCH=1                          misst Indizieren/Sortieren/Suche

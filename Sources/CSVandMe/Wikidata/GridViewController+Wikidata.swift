@@ -367,8 +367,8 @@ extension GridViewController {
         pop.contentViewController = host
         popover = pop
         setSelection { $0.select(p) }
-        let rect = table.frameOfCell(atColumn: p.col, row: p.row)
-        pop.show(relativeTo: rect, of: table, preferredEdge: .maxY)
+        let anchor = cellFrame(p)
+        pop.show(relativeTo: anchor.rect, of: anchor.view, preferredEdge: .maxY)
     }
 
     // MARK: Links

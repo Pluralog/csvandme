@@ -87,11 +87,11 @@ public struct ReconciLinkService: ReconService {
     public let language: String
 
     /// `endpoint` ohne Sprache, z. B. https://wikidata-reconciliation.wmcloud.org
-    public init(endpoint: String = WikidataConfig.defaultReconEndpoint, language: String = "de") {
+    public init(endpoint: String = WikidataConfig.defaultReconEndpoint, language: String = "") {
         var e = endpoint.trimmingCharacters(in: .whitespaces)
         while e.hasSuffix("/") { e.removeLast() }
         base = URL(string: e) ?? URL(string: WikidataConfig.defaultReconEndpoint)!
-        self.language = language.isEmpty ? "de" : language
+        self.language = language.isEmpty ? UILanguage.preferredContentLanguage : language
     }
 
     var apiURL: URL { base.appendingPathComponent(language).appendingPathComponent("api") }

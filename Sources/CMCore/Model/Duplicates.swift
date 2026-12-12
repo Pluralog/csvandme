@@ -6,15 +6,23 @@ public enum DuplicateMatch: String, CaseIterable, Sendable {
     case exact
     /// OpenRefine fingerprint: case, accents, punctuation and word order don't matter.
     case fingerprint
-    /// Cologne phonetics per word: spellings that sound alike (Meier/Mayr).
+    /// Cologne phonetics per word: German spellings that sound alike (Meier/Mayr).
     case phonetic
+    /// Soundex per word: English spellings that sound alike (Smith/Smyth).
+    case soundex
 
     public var title: String {
         switch self {
         case .exact: String(localized: "Exact")
         case .fingerprint: String(localized: "Fuzzy (fingerprint)")
-        case .phonetic: String(localized: "Same sound (Cologne phonetics)")
+        case .phonetic: String(localized: "Same sound (Cologne phonetics, German)")
+        case .soundex: String(localized: "Same sound (Soundex, English)")
         }
+    }
+
+    /// For pickers: the sound key of the UI language first.
+    public static var ordered: [DuplicateMatch] {
+        UILanguage.isGerman ? [.exact, .fingerprint, .phonetic, .soundex] : [.exact, .fingerprint, .soundex, .phonetic]
     }
 }
 
@@ -121,6 +129,8 @@ public enum Duplicates {
                 v = TextKeys.fingerprint(v)
             case .phonetic:
                 v = TextKeys.fingerprint(v).split(separator: " ").map { TextKeys.cologne(String($0)) }.sorted().joined(separator: " ")
+            case .soundex:
+                v = TextKeys.fingerprint(v).split(separator: " ").map { TextKeys.soundex(String($0)) }.sorted().joined(separator: " ")
             }
             if !v.isEmpty { allEmpty = false }
             parts.append(v)

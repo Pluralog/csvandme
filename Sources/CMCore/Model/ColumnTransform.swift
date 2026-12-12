@@ -19,7 +19,7 @@ public enum AnonymizeStyle: String, Sendable, CaseIterable {
     public var title: String {
         switch self {
         case .pseudonym: String(localized: "Pseudonym (Person 1, 2 …)")
-        case .email: "Platzhalter-E-Mail"
+        case .email: String(localized: "Placeholder email")
         case .mask: String(localized: "Mask (M*** M***)")
         case .digits: String(localized: "Replace digits randomly")
         case .hash: String(localized: "Hash value")
@@ -43,13 +43,13 @@ extension AnonymizeStyle {
         return digity.count >= half ? .digits : .pseudonym
     }
 
-    /// Explicitly requested kind in an instruction (“maskieren”, “hashen” …).
+    /// Explicitly requested kind in an instruction (“mask”, “hash” … in any language of
+    /// `InstructionWords`).
     public static func requested(in instruction: String) -> AnonymizeStyle? {
-        let s = instruction.lowercased()
-        if s.contains("mask") || s.contains("anfangsbuchstab") || s.contains("initial") { return .mask }
-        if s.contains("hash") { return .hash }
-        if s.contains("leeren") || s.contains("löschen") || s.contains("entfernen") { return .remove }
-        if s.contains("pseudonym") { return .pseudonym }
+        if InstructionWords.mask.occurs(in: instruction) { return .mask }
+        if InstructionWords.hash.occurs(in: instruction) { return .hash }
+        if InstructionWords.remove.occurs(in: instruction) { return .remove }
+        if InstructionWords.pseudonym.occurs(in: instruction) { return .pseudonym }
         return nil
     }
 }
@@ -75,14 +75,24 @@ public func mentionedColumns(in instruction: String, titles: [String]) -> [Int] 
     return found.sorted()
 }
 
-/// Title for a result column from the instruction: the first capitalized word that is no command at
-/// the start of the sentence (“Erstelle”), no common word and no column title — “Erstelle einen
-/// Seitentitel aus loc” → “Seitentitel”.
-public func suggestedColumnTitle(from instruction: String, excluding titles: [String]) -> String {
-    let stop: Set<String> = ["spalte", "spalten", "zeile", "zeilen", "zelle", "zellen", "wert", "werte",
-                             "text", "url", "urls", "ergebnis", "inhalt", "tabelle", "daten", "ki"]
+/// Title for a result column from the instruction, by the grammar of the UI language (the
+/// instruction is assumed to be written in it); “Result” if nothing fits.
+/// - German: the first capitalized word (nouns) that is no command at the start of the sentence
+///   (“Erstelle”), no common word and no column title — “Erstelle einen Seitentitel aus loc” →
+///   “Seitentitel”.
+/// - English: the words between the command (and an article) and a preposition — “Create a page
+///   title from loc” → “Page title”.
+public func suggestedColumnTitle(from instruction: String, excluding titles: [String],
+                                 language: String = UILanguage.code) -> String {
     let excluded = Set(titles.map { $0.lowercased() })
     let words = instruction.split { !($0.isLetter || $0 == "-") }.map(String.init)
+    let title = language.hasPrefix("de") ? germanColumnTitle(words, excluded) : englishColumnTitle(words, excluded)
+    return title ?? String(localized: "Result")
+}
+
+private func germanColumnTitle(_ words: [String], _ excluded: Set<String>) -> String? {
+    let stop: Set<String> = ["spalte", "spalten", "zeile", "zeilen", "zelle", "zellen", "wert", "werte",
+                             "text", "url", "urls", "ergebnis", "inhalt", "tabelle", "daten", "ki"]
     for (i, w) in words.enumerated() {
         guard w.count >= 3, let f = w.first, f.isUppercase,
               !stop.contains(w.lowercased()), !excluded.contains(w.lowercased()) else { continue }
@@ -90,7 +100,27 @@ public func suggestedColumnTitle(from instruction: String, excluding titles: [St
         if i == 0 && w.hasSuffix("e") { continue }
         return w
     }
-    return String(localized: "Result")
+    return nil
+}
+
+private func englishColumnTitle(_ words: [String], _ excluded: Set<String>) -> String? {
+    let skip: Set<String> = ["a", "an", "the", "new", "column", "columns", "short", "each", "every", "all"]
+    let ends: Set<String> = ["from", "of", "in", "out", "for", "based", "using", "with", "by", "into", "to", "as", "and"]
+    let stop: Set<String> = ["column", "columns", "row", "rows", "cell", "cells", "value", "values", "text",
+                             "url", "urls", "result", "content", "table", "data", "ai"]
+    // words[0] is the command (“Create”, “Extract”, “Get” …)
+    var phrase: [String] = []
+    for w in words.dropFirst() {
+        let l = w.lowercased()
+        if ends.contains(l) { break }
+        if phrase.isEmpty && skip.contains(l) { continue }
+        phrase.append(l)
+        if phrase.count > 3 { return nil }
+    }
+    guard phrase.count < words.count, !phrase.isEmpty, phrase.joined().count >= 3,
+          !phrase.allSatisfy(stop.contains), !excluded.contains(phrase.joined(separator: " ")) else { return nil }
+    let t = phrase.joined(separator: " ")
+    return t.prefix(1).uppercased() + t.dropFirst()
 }
 
 public enum CaseStyle: String, Sendable {
@@ -192,7 +222,7 @@ public struct ColumnTransformer {
             let name = label.trimmingCharacters(in: .whitespaces)
             let p = style == .email
                 ? "\(Self.mailbox(name))\(n)@example.com"
-                : "\(name.isEmpty ? "Person" : name) \(n)"
+                : "\(name.isEmpty ? String(localized: "Person") : name) \(n)"
             pseudonyms[value] = p
             return p
         case .mask:
@@ -228,12 +258,13 @@ public struct ColumnTransformer {
         }
     }
 
-    /// “Kunde” → “kunde”; umlauts/special characters are dropped.
+    /// Mailbox from the pseudonym label: “Kunde” → “kunde”; accents are dropped, other non-ASCII
+    /// letters too (then the neutral “user”).
     private static func mailbox(_ label: String) -> String {
         let folded = label.lowercased().replacingOccurrences(of: "ß", with: "ss")
             .folding(options: .diacriticInsensitive, locale: nil)
         let s = String(folded.unicodeScalars.filter { $0.isASCII && CharacterSet.alphanumerics.contains($0) })
-        return s.isEmpty || s.contains("mail") ? "nutzer" : s
+        return s.isEmpty || s.contains("mail") ? String(localized: "user", comment: "Mailbox of placeholder email addresses (user1@example.com); ASCII letters only") : s
     }
 
     /// SplitMix64-Finalizer.

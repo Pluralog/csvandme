@@ -34,7 +34,7 @@ PLUS_SHOWN := CSVandME+
 PLUS_ENV   := CSVANDME_PLUS=1
 PLUS_SIGN  :=
 
-.PHONY: build app run install build-plus app-plus run-plus install-plus check clean test strings
+.PHONY: build app run install build-plus app-plus run-plus install-plus check clean test strings bench bench-baseline
 
 # $(1) = BASE or PLUS
 define bundle
@@ -102,6 +102,13 @@ strings:
 	python3 scripts/sync-strings.py $(STRINGS_DIR)/data
 
 # Tests only cover CMCore/CMWikidata — identical in both variants.
+# Performance regression check against a per-machine baseline (see scripts/bench.sh).
+bench: app
+	scripts/bench.sh build/$(BASE_NAME).app/Contents/MacOS/$(BASE_NAME)
+
+bench-baseline: app
+	BENCH_SAVE=1 scripts/bench.sh build/$(BASE_NAME).app/Contents/MacOS/$(BASE_NAME)
+
 test:
 	DEVELOPER_DIR="$(XCODE_DEVELOPER_DIR)" swift test
 

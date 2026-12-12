@@ -7,9 +7,11 @@ import FoundationModels
 /// deterministic in CMCore — so it stays fast even with millions of rows. Only “per cell” asks the
 /// model for each distinct value.
 ///
-/// The prompts and `@Guide` descriptions are German on purpose: the heuristics around them
-/// (`AnonymizeStyle.requested(in:)`, `suggestedColumnTitle`) and all probing of the ~3B model
-/// were done with German instructions. Translating them needs a new round of probing.
+/// Prompts exist once per UI language (`Prompts.german` / `.english`, the `@Guide` descriptions in
+/// `PlannedOperationDE` / `PlannedOperationEN`): with German prompts the ~3B model writes German
+/// pseudonym labels (“Firma 1”) even for English instructions and explicit language hints, and vice
+/// versa. Both sets were probed with typical instructions; change them only with a new round of
+/// probing. The summary shown to the user is built here, not by the model.
 enum ColumnAI {
     /// nil = available, otherwise an explanation for the user.
     static var unavailableReason: String? {
@@ -43,17 +45,52 @@ enum ColumnAI {
         var samples: [String]
     }
 
-    // MARK: Planung
+    // MARK: Planning
+
+    @Generable
+    enum PlanKind {
+        /// Make personal data unrecognizable.
+        case anonymize
+        /// Fill cells with random values of a kind (animal names, cities …).
+        case fillFromList
+        /// Set all cells to the same value.
+        case constant
+        /// Rebuild text according to a pattern.
+        case expression
+        /// Change case.
+        case changeCase
+        /// Remove superfluous spaces.
+        case trim
+        /// Rephrase, translate, correct, categorize … every cell individually
+        case perCell
+    }
+
+    @Generable
+    enum PlanLetterCase {
+        case upper, lower, capitalized
+    }
+
+    /// What the model planned, independent of the prompt language.
+    struct Planned {
+        var kind: PlanKind
+        var label: String?
+        var listTopic: String?
+        var unique: Bool?
+        var constant: String?
+        var expression: String?
+        var expectedFirstResult: String?
+        var letterCase: PlanLetterCase?
+        var instruction: String?
+        var inputColumns: [String]?
+    }
 
     @Generable(description: "Eine Operation, die auf alle Zellen einer Tabellenspalte angewendet wird")
-    struct PlannedOperation {
+    struct PlannedOperationDE {
         @Guide(description: "Art der Operation")
-        var kind: Kind
-        @Guide(description: "Ein kurzer deutscher Satz für den Nutzer, was passiert")
-        var summary: String
-        @Guide(description: "Nur bei anonymize: deutsche Bezeichnung für Pseudonyme in der Einzahl, z. B. Person, Kunde, Firma, Ort")
+        var kind: PlanKind
+        @Guide(description: "Nur bei anonymize: Bezeichnung für Pseudonyme in der Einzahl, z. B. Person, Kunde, Firma, Ort")
         var label: String?
-        @Guide(description: "Nur bei fillFromList: welche Art von Werten, z. B. 'deutsche Tiernamen' oder 'Vornamen'")
+        @Guide(description: "Nur bei fillFromList: welche Art von Werten, z. B. 'Tiernamen' oder 'Vornamen'")
         var listTopic: String?
         @Guide(description: "Nur bei fillFromList: true, wenn jeder Wert nur einmal vorkommen soll")
         var unique: Bool?
@@ -64,83 +101,170 @@ enum ColumnAI {
         @Guide(description: "Nur bei expression: der erste Beispielwert, so wie er nach der Anweisung aussehen soll")
         var expectedFirstResult: String?
         @Guide(description: "Nur bei changeCase")
-        var letterCase: LetterCase?
+        var letterCase: PlanLetterCase?
         @Guide(description: "Nur bei perCell: Anweisung, die auf jeden einzelnen Zellwert angewendet wird")
         var instruction: String?
         @Guide(description: "Titel der Spalten, aus denen die Werte kommen, wenn die Anweisung andere Spalten nennt oder die Zielspalte leer ist; sonst leer", .maximumCount(4))
         var inputColumns: [String]?
 
-        @Generable
-        enum Kind {
-            /// Personenbezogene Daten unkenntlich machen.
-            case anonymize
-            /// Fill cells with random values of a kind (animal names, cities …).
-            case fillFromList
-            /// Set all cells to the same value.
-            case constant
-            /// Rebuild text according to a pattern.
-            case expression
-            /// Change case.
-            case changeCase
-            /// Remove superfluous spaces.
-            case trim
-            /// Rephrase, translate, correct, categorize … every cell individually
-            case perCell
+        var planned: Planned {
+            Planned(kind: kind, label: label, listTopic: listTopic, unique: unique, constant: constant,
+                    expression: expression, expectedFirstResult: expectedFirstResult, letterCase: letterCase,
+                    instruction: instruction, inputColumns: inputColumns)
         }
+    }
 
-        @Generable
-        enum LetterCase {
-            case upper, lower, capitalized
+    @Generable(description: "An operation applied to all cells of a table column")
+    struct PlannedOperationEN {
+        @Guide(description: "Kind of operation")
+        var kind: PlanKind
+        @Guide(description: "Only for anonymize: singular name for the pseudonyms, e.g. Person, Customer, Company, Place")
+        var label: String?
+        @Guide(description: "Only for fillFromList: what kind of values, e.g. 'animal names' or 'first names'")
+        var listTopic: String?
+        @Guide(description: "Only for fillFromList: true if every value may occur only once")
+        var unique: Bool?
+        @Guide(description: "Only for constant: the value for every cell")
+        var constant: String?
+        @Guide(description: "Only for expression: GREL expression (OpenRefine) that transforms the cell value value")
+        var expression: String?
+        @Guide(description: "Only for expression: the first sample value as it should look after the instruction")
+        var expectedFirstResult: String?
+        @Guide(description: "Only for changeCase")
+        var letterCase: PlanLetterCase?
+        @Guide(description: "Only for perCell: instruction applied to every single cell value")
+        var instruction: String?
+        @Guide(description: "Titles of the columns the values come from, if the instruction names other columns or the target column is empty; otherwise empty", .maximumCount(4))
+        var inputColumns: [String]?
+
+        var planned: Planned {
+            Planned(kind: kind, label: label, listTopic: listTopic, unique: unique, constant: constant,
+                    expression: expression, expectedFirstResult: expectedFirstResult, letterCase: letterCase,
+                    instruction: instruction, inputColumns: inputColumns)
         }
     }
 
     @Generable
     struct ValueList {
-        @Guide(description: "Verschiedene, realistische Werte ohne Nummerierung", .count(20))
+        @Guide(description: "Different, realistic values without numbering", .count(20))
         var values: [String]
     }
 
-    static let planInstructions = """
-        Du bist Teil eines Tabelleneditors. Der Nutzer gibt eine Anweisung für eine oder mehrere \
-        Spalten. Wähle die passende Operation:
-        - anonymize: personenbezogene Daten unkenntlich machen (Namen, E-Mails, Telefonnummern …).
-        - fillFromList: Zellen mit zufälligen Beispielwerten füllen (Tiernamen, Städte, Vornamen …).
-        - constant: alle Zellen auf einen festen Wert setzen.
-        - expression: Text nach festen Regeln umbauen (Datum umformatieren, Teil herausziehen, Präfix \
-        entfernen, rechnen). Schreibe einen GREL-Ausdruck wie in OpenRefine, z. B. \
-        value.toDate().toString("dd.MM.yyyy"), value.split(",")[0].trim(), value.replace(/^Dr\\.\\s*/, ""), \
-        value.partition("@")[2], value.toNumber() * 2, value.substring(0, 5). \
-        Gib in expectedFirstResult an, wie der erste Beispielwert danach aussieht.
-        - changeCase: Groß- oder Kleinschreibung.
-        - trim: überflüssige Leerzeichen entfernen.
-        - perCell: nur wenn jeder Wert inhaltlich verstanden werden muss (übersetzen, korrigieren, \
-        kategorisieren, umformulieren).
-        Werte dürfen aus anderen Spalten stammen (Seitentitel aus einer URL, Domain aus einer \
-        E-Mail …): nenne diese Spalten in inputColumns. Die Operation bekommt dann den Wert der \
-        Eingabespalte und schreibt das Ergebnis in die Zielspalte. Etwas daraus abzuleiten ist \
-        meist perCell, bei einer festen Regel expression.
-        Fülle nur die Felder, die zur gewählten Operation gehören.
-        """
+    /// Prompt texts of one language.
+    struct Prompts {
+        var plan: String
+        var instruction: String
+        var target: String
+        var input: String
+        var others: String
+        var empty: String
+        var valueList: String
+        var generate: String
+        var avoid: String
+        var perCell: (_ source: String, _ instruction: String) -> String
+        var source: (_ columns: String) -> String
+        var values: String
+        /// Quotation marks of the language.
+        var quote: (String) -> String
+
+        /// German for a German UI, otherwise English.
+        static var current: Prompts { UILanguage.isGerman ? german : english }
+
+        static let german = Prompts(
+            plan: """
+                Du bist Teil eines Tabelleneditors. Der Nutzer gibt eine Anweisung für eine oder mehrere \
+                Spalten. Wähle die passende Operation:
+                - anonymize: personenbezogene Daten unkenntlich machen (Namen, E-Mails, Telefonnummern …).
+                - fillFromList: Zellen mit zufälligen Beispielwerten füllen (Tiernamen, Städte, Vornamen …).
+                - constant: alle Zellen auf einen festen Wert setzen.
+                - expression: Text nach festen Regeln umbauen (Datum umformatieren, Teil herausziehen, Präfix \
+                entfernen, rechnen). Schreibe einen GREL-Ausdruck wie in OpenRefine, z. B. \
+                value.toDate().toString("dd.MM.yyyy"), value.split(",")[0].trim(), value.replace(/^Dr\\.\\s*/, ""), \
+                value.partition("@")[2], value.toNumber() * 2, value.substring(0, 5). \
+                Gib in expectedFirstResult an, wie der erste Beispielwert danach aussieht.
+                - changeCase: Groß- oder Kleinschreibung.
+                - trim: überflüssige Leerzeichen entfernen.
+                - perCell: nur wenn jeder Wert inhaltlich verstanden werden muss (übersetzen, korrigieren, \
+                kategorisieren, umformulieren).
+                Werte dürfen aus anderen Spalten stammen (Seitentitel aus einer URL, Domain aus einer \
+                E-Mail …): nenne diese Spalten in inputColumns. Die Operation bekommt dann den Wert der \
+                Eingabespalte und schreibt das Ergebnis in die Zielspalte. Etwas daraus abzuleiten ist \
+                meist perCell, bei einer festen Regel expression.
+                Fülle nur die Felder, die zur gewählten Operation gehören.
+                """,
+            instruction: "Anweisung", target: "Zielspalte", input: "Eingabespalte", others: "Weitere Spalten",
+            empty: "(leer)",
+            valueList: "Du erzeugst Beispieldaten für Tabellen. Antworte auf Deutsch, wenn nichts anderes verlangt ist.",
+            generate: "Erzeuge 20 verschiedene Werte", avoid: "Nicht verwenden",
+            perCell: { source, instruction in
+                """
+                Du bearbeitest Zellen einer Tabelle. \(source)Wende diese Anweisung auf jeden Wert einzeln an: \
+                \(instruction)
+                Gib nur das Ergebnis zurück, ohne Erklärung. Ist für einen Wert nichts zu tun, gib ihn unverändert zurück.
+                """
+            },
+            source: { "Die Werte stammen aus der Spalte \($0).\n" },
+            values: "Werte", quote: { "„\($0)“" })
+
+        static let english = Prompts(
+            plan: """
+                You are part of a spreadsheet editor. The user gives an instruction for one or more \
+                columns. Choose the matching operation:
+                - anonymize: make personal data unrecognizable (names, emails, phone numbers …).
+                - fillFromList: fill cells with random sample values (animal names, cities, first names …).
+                - constant: set all cells to one fixed value.
+                - expression: rebuild text by fixed rules (reformat a date, extract a part, remove a prefix, \
+                calculate). Write a GREL expression as in OpenRefine, e.g. \
+                value.toDate().toString("MM/dd/yyyy"), value.split(",")[0].trim(), value.replace(/^Dr\\.\\s*/, ""), \
+                value.partition("@")[2], value.toNumber() * 2, value.substring(0, 5). \
+                In expectedFirstResult, state how the first sample value looks afterwards.
+                - changeCase: upper or lower case.
+                - trim: remove superfluous spaces.
+                - perCell: only if every value must be understood by its meaning (translate, correct, \
+                categorize, rephrase).
+                Values may come from other columns (page title from a URL, domain from an \
+                email …): name these columns in inputColumns. The operation then gets the value of the \
+                input column and writes the result into the target column. Deriving something from it is \
+                usually perCell, with a fixed rule expression.
+                Fill only the fields that belong to the chosen operation.
+                """,
+            instruction: "Instruction", target: "Target column", input: "Input column", others: "Other columns",
+            empty: "(empty)",
+            valueList: "You generate sample data for tables. Answer in English unless asked otherwise.",
+            generate: "Generate 20 different values", avoid: "Do not use",
+            perCell: { source, instruction in
+                """
+                You edit cells of a table. \(source)Apply this instruction to every value individually: \
+                \(instruction)
+                Return only the result, without explanation. If there is nothing to do for a value, return it unchanged.
+                """
+            },
+            source: { "The values come from the column \($0).\n" },
+            values: "Values", quote: { "“\($0)”" })
+    }
 
     /// `inputs`: columns named in the instruction (reliably detected); `others`: remaining columns.
     /// If the instruction names no column (`mentionsColumns`), the model may choose one of them as
     /// input — otherwise it likes to add more unasked.
     static func plan(instruction: String, targets: [ColumnInfo], inputs: [ColumnInfo],
                      others: [ColumnInfo], mentionsColumns: Bool, dialect: Dialect = Dialect()) async throws -> Plan {
-        let session = LanguageModelSession(instructions: planInstructions)
+        let t = Prompts.current
+        let session = LanguageModelSession(instructions: t.plan)
         func list(_ samples: [String], _ n: Int) -> String {
-            let s = samples.prefix(n).map { "„\($0.prefix(80))“" }.joined(separator: ", ")
-            return s.isEmpty ? "(leer)" : s
+            let s = samples.prefix(n).map { t.quote(String($0.prefix(80))) }.joined(separator: ", ")
+            return s.isEmpty ? t.empty : s
         }
-        var prompt = "Anweisung: \(instruction)\n"
-        for c in targets.prefix(4) { prompt += "Zielspalte „\(c.title)“, Beispielwerte: \(list(c.samples, 12))\n" }
-        for c in inputs.prefix(4) { prompt += "Eingabespalte „\(c.title)“, Beispielwerte: \(list(c.samples, 6))\n" }
+        var prompt = "\(t.instruction): \(instruction)\n"
+        for c in targets.prefix(4) { prompt += "\(t.target) \(t.quote(c.title)), \(t.values): \(list(c.samples, 12))\n" }
+        for c in inputs.prefix(4) { prompt += "\(t.input) \(t.quote(c.title)), \(t.values): \(list(c.samples, 6))\n" }
         if !others.isEmpty {
-            prompt += "Weitere Spalten: " + others.prefix(15).map { "„\($0.title)“ (\(list($0.samples, 2)))" }
+            prompt += "\(t.others): " + others.prefix(15).map { "\(t.quote($0.title)) (\(list($0.samples, 2)))" }
                 .joined(separator: ", ") + "\n"
         }
-        let p = try await session.respond(to: prompt, generating: PlannedOperation.self,
-                                          options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 600)).content
+        let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 600)
+        let p = UILanguage.isGerman
+            ? try await session.respond(to: prompt, generating: PlannedOperationDE.self, options: options).content.planned
+            : try await session.respond(to: prompt, generating: PlannedOperationEN.self, options: options).content.planned
         let picked = mentionsColumns ? [] : others.filter { o in
             p.inputColumns?.contains { $0.caseInsensitiveCompare(o.title) == .orderedSame } == true
         }.prefix(1)
@@ -153,7 +277,7 @@ enum ColumnAI {
         return plan
     }
 
-    private static func operation(for p: PlannedOperation, instruction: String, targets: [ColumnInfo],
+    private static func operation(for p: Planned, instruction: String, targets: [ColumnInfo],
                                   inputs: [ColumnInfo], dialect: Dialect) async throws -> Plan {
         let titles = inputs.map(\.title)
         // Empty target column without input: nothing to create anything from.
@@ -164,21 +288,21 @@ enum ColumnAI {
         // Values the operation works on: input column, otherwise target column.
         let samples = inputs.first?.samples ?? targets.first?.samples ?? []
         func plan(_ op: ColumnOperation?, perCell: String? = nil) -> Plan {
-            Plan(summary: p.summary, operation: op, perCellInstruction: perCell, inputs: titles)
+            Plan(summary: summary(op, perCell: perCell != nil), operation: op, perCellInstruction: perCell, inputs: titles)
         }
         switch p.kind {
         case .anonymize:
             // The small model chooses the kind unreliably (mostly “mask”) — only adopt what was
             // explicitly requested, otherwise go by the data.
             let style = AnonymizeStyle.requested(in: instruction) ?? AnonymizeStyle.suggested(for: samples)
-            return plan(.anonymize(style, label: p.label ?? "Person"))
+            let label = p.label?.trimmingCharacters(in: .whitespaces) ?? ""
+            return plan(.anonymize(style, label: label.isEmpty ? String(localized: "Person") : label))
         case .fillFromList:
             let topic = p.listTopic ?? instruction
             let values = try await valueList(topic: topic)
             guard !values.isEmpty else { throw ColumnAIError.emptyList }
-            // The model often reads “zufällig” (random) as “unique” — only on explicit request.
-            let unique = (p.unique ?? false) && ["eindeutig", "einmal", "unterschiedlich", "verschieden", "unique"]
-                .contains { instruction.lowercased().contains($0) }
+            // The model often reads “random” as “unique” — only on explicit request.
+            let unique = (p.unique ?? false) && InstructionWords.unique.occurs(in: instruction)
             return plan(.fill(values: values, unique: unique))
         case .constant:
             return plan(.constant(p.constant ?? ""))
@@ -190,12 +314,14 @@ enum ColumnAI {
             var result = plan(nil, perCell: instruction)
             if !src.isEmpty, inputs.count <= 1, let program = try? GREL.parse(src) {
                 result.expression = src
+                result.summary = String(localized: "The expression doesn't give the expected result for the first value — Apple Intelligence processes each value individually instead.")
                 if let first = samples.first, let expected = p.expectedFirstResult {
                     let op = ColumnOperation.expression(program)
                     if var t = try? ColumnTransformer(op, seed: 0, dialect: dialect),
                        sameResult(t.next(first), expected, dialect) {
                         result.operation = op
                         result.perCellInstruction = nil
+                        result.summary = summary(op, perCell: false)
                     }
                 }
             }
@@ -214,6 +340,26 @@ enum ColumnAI {
         }
     }
 
+    /// What will happen, in the UI language — built from the operation (the model's own summary
+    /// came in the prompt language and could describe something else than what runs).
+    static func summary(_ op: ColumnOperation?, perCell: Bool) -> String {
+        switch op {
+        case .anonymize?: String(localized: "Anonymizes the values.")
+        case .fill(_, let unique)?:
+            unique ? String(localized: "Fills the cells with values from a generated list, each value at most once.")
+                : String(localized: "Fills the cells randomly with values from a generated list.")
+        case .constant(let v)?: String(localized: "Sets every cell to “\(v)”.")
+        case .expression?, .regexReplace?: String(localized: "Transforms every value by a fixed rule.")
+        case .changeCase(.upper)?: String(localized: "Converts to uppercase.")
+        case .changeCase(.lower)?: String(localized: "Converts to lowercase.")
+        case .changeCase(.capitalized)?: String(localized: "Capitalizes every word.")
+        case .trim?: String(localized: "Removes superfluous spaces.")
+        case .mapping?, nil:
+            perCell ? String(localized: "Apple Intelligence applies the instruction to each value individually.")
+                : String(localized: "Nothing to do.")
+        }
+    }
+
     /// Result equals expectation — numbers as numbers (the model likes to write “25,00” for 25 or
     /// “25.0”).
     static func sameResult(_ got: String, _ expected: String, _ dialect: Dialect) -> Bool {
@@ -225,14 +371,14 @@ enum ColumnAI {
     }
 
     static func valueList(topic: String) async throws -> [String] {
-        let session = LanguageModelSession(
-            instructions: "Du erzeugst Beispieldaten für Tabellen. Antworte auf Deutsch, wenn nichts anderes verlangt ist.")
+        let t = Prompts.current
+        let session = LanguageModelSession(instructions: t.valueList)
         // Several rounds of 20 — the small model stops longer lists early.
         var seen = Set<String>()
         var out: [String] = []
         for round in 0..<4 where out.count < 50 {
-            var prompt = "Erzeuge 20 verschiedene Werte: \(topic)"
-            if round > 0 { prompt += "\nNicht verwenden: " + out.joined(separator: ", ") }
+            var prompt = "\(t.generate): \(topic)"
+            if round > 0 { prompt += "\n\(t.avoid): " + out.joined(separator: ", ") }
             let list = try await session.respond(to: prompt, generating: ValueList.self,
                                                  options: GenerationOptions(temperature: 0.9, maximumResponseTokens: 500)).content
             for v in list.values.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
@@ -246,8 +392,14 @@ enum ColumnAI {
     // MARK: Per cell
 
     @Generable
-    struct BatchResult {
+    struct BatchResultDE {
         @Guide(description: "Genau ein Ergebnis je Eingabewert, in derselben Reihenfolge")
+        var results: [String]
+    }
+
+    @Generable
+    struct BatchResultEN {
+        @Guide(description: "Exactly one result per input value, in the same order")
         var results: [String]
     }
 
@@ -261,23 +413,22 @@ enum ColumnAI {
                           progress: @MainActor (Int) -> Void) async throws -> [String: String] {
         var out: [String: String] = [:]
         let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
-        let source = inputs.isEmpty ? ""
-            : "Die Werte stammen aus der Spalte " + inputs.map { "„\($0)“" }.joined(separator: " und ") + ".\n"
-        let instructions = """
-            Du bearbeitest Zellen einer Tabelle. \(source)Wende diese Anweisung auf jeden Wert einzeln an: \
-            \(instruction)
-            Gib nur das Ergebnis zurück, ohne Erklärung. Ist für einen Wert nichts zu tun, gib ihn unverändert zurück.
-            """
+        let t = Prompts.current
+        let source = inputs.isEmpty ? "" : t.source(inputs.map(t.quote).joined(separator: ", "))
+        let instructions = t.perCell(source, instruction)
         var i = 0
         while i < values.count {
             try Task.checkCancellation()
             let batch = Array(values[i..<min(i + batchSize, values.count)])
             let list = batch.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
             let session = LanguageModelSession(model: model, instructions: instructions)
-            let r = try? await session.respond(to: "Werte:\n\(list)", generating: BatchResult.self,
-                                               options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 1200)).content
-            if let r, r.results.count == batch.count {
-                for (v, res) in zip(batch, r.results) { out[v] = res }
+            let prompt = "\(t.values):\n\(list)"
+            let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 1200)
+            let results = UILanguage.isGerman
+                ? try? await session.respond(to: prompt, generating: BatchResultDE.self, options: options).content.results
+                : try? await session.respond(to: prompt, generating: BatchResultEN.self, options: options).content.results
+            if let results, results.count == batch.count {
+                for (v, res) in zip(batch, results) { out[v] = res }
             } else {
                 // count doesn't match: ask one by one
                 for v in batch {

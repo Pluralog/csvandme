@@ -54,11 +54,10 @@ final class QuickReconModel: ObservableObject {
         self.snapshot = snapshot
         self.rows = rows
         self.columns = columns
-        // guess the name column: title with “name”/“bezeichnung”/“titel”, not a Wikidata column
-        let lower = { (s: String) in s.lowercased() }
+        // guess the name column: title with “name”/“title”/“label” (or their translations), not a
+        // Wikidata column
         nameColumn = columns.first { c in
-            let t = lower(c.title)
-            guard t.hasSuffix("name") || t.contains(".name") || t == "name" || t.contains("bezeichnung") || t.contains("titel") || t == "title" else { return false }
+            guard ColumnTitleWords.name.occurs(in: c.title) else { return false }
             return !rows.prefix(20).contains { WDCell.isCell(snapshot.value(Int($0), c.id)) }
         }?.id
         // suggestion: website if the column looks like URLs

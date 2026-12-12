@@ -45,12 +45,8 @@ final class CompareModel: ObservableObject {
                 cols.append(Column(title: t, a: a.columns[i], b: bc, isKey: false, compare: true))
             }
         }
-        // guess the key: titles like “ID”, “Nr”, “Schlüssel”, otherwise none (row position)
-        let keyWords = ["id", "nr", "nummer", "schlüssel", "key", "kennung", "ags", "code"]
-        if let k = cols.firstIndex(where: { c in
-            let t = c.title.lowercased()
-            return keyWords.contains { t == $0 || t.hasSuffix("_" + $0) || t.hasSuffix(" " + $0) || t.hasPrefix($0 + "_") }
-        }) {
+        // guess the key: titles like “ID”, “No”, “Key”, otherwise none (row position)
+        if let k = cols.firstIndex(where: { ColumnTitleWords.matches($0.title, ColumnTitleWords.key) }) {
             cols[k].isKey = true
             cols[k].compare = false
         }

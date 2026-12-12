@@ -32,12 +32,12 @@ final class HelpNavigation: ObservableObject {
 }
 
 enum HelpSection: Hashable {
-    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, pseudonyms, wikidata, ai, save, shortcuts
+    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, pseudonyms, wikidata, ai, recipes, save, shortcuts
     case grelBasics, grel(GRELCategory), grelTemplates
 
     static let app: [HelpSection] = [.overview, .open, .view, .filter, .find, .edit, .columns, .profile,
                                      .duplicates, .compare, .pseudonyms]
-        + (AppVariant.hasWikidata ? [.wikidata] : []) + [.ai, .save, .shortcuts]
+        + (AppVariant.hasWikidata ? [.wikidata] : []) + [.ai, .recipes, .save, .shortcuts]
     /// GREL categories in the help — the Wikidata functions only in CSVandME+ (they work offline
     /// without it too, but are just clutter there).
     static let grelCategories = GRELCategory.allCases.filter { AppVariant.hasWikidata || $0 != .wikidata }
@@ -58,6 +58,7 @@ enum HelpSection: Hashable {
         case .pseudonyms: String(localized: "IDs Instead of Personal Data")
         case .wikidata: String(localized: "Wikidata & QuickStatements")
         case .ai: String(localized: "AI Instruction")
+        case .recipes: String(localized: "History & Recipes")
         case .save: String(localized: "Save & Export")
         case .shortcuts: String(localized: "Keyboard Shortcuts")
         case .grelBasics: String(localized: "GREL Basics")
@@ -81,6 +82,7 @@ enum HelpSection: Hashable {
         case .pseudonyms: "person.badge.key"
         case .wikidata: "globe"
         case .ai: "apple.intelligence"
+        case .recipes: "list.bullet.rectangle"
         case .save: "square.and.arrow.down"
         case .shortcuts: "keyboard"
         case .grelBasics: "function"
@@ -252,9 +254,9 @@ struct AppHelpView: View {
                     }
                     Text(d.localizedSummary).fixedSize(horizontal: false, vertical: true)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(d.example).font(.system(.callout, design: .monospaced))
+                        Text(d.localizedExample).font(.system(.callout, design: .monospaced))
                         Image(systemName: "arrow.right").font(.caption).foregroundStyle(.tertiary)
-                        Text(d.result).font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
+                        Text(d.localizedResult).font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
                     }
                     .padding(6)
                     .background(RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: .textBackgroundColor)))

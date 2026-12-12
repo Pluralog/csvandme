@@ -11,6 +11,8 @@ struct ColumnBuild {
     let values: [[String]]
     let removeSourceColumns: [Int]
     let actionName: String
+    /// Repeatable form (recipes); nil = not repeatable.
+    var step: Step? = nil
 }
 
 // MARK: Teilen
@@ -127,8 +129,21 @@ final class SplitModel: ObservableObject {
         let n = partCount
         let base = prefix.trimmingCharacters(in: .whitespaces).isEmpty ? title : prefix.trimmingCharacters(in: .whitespaces)
         let values = computed.map { p in (0..<n).map { $0 < p.count ? p[$0] : "" } }
+        let mode: Step.Split.Mode, sepText: String
+        switch sep {
+        case .comma: (mode, sepText) = (.text, ",")
+        case .semicolon: (mode, sepText) = (.text, ";")
+        case .space: (mode, sepText) = (.whitespace, "")
+        case .tab: (mode, sepText) = (.text, "\t")
+        case .pipe: (mode, sepText) = (.text, "|")
+        case .custom: (mode, sepText) = (.text, custom)
+        case .regex: (mode, sepText) = (.regex, custom)
+        }
+        let step = Step.split(.init(column: title, mode: mode, separator: sepText, maxParts: limitParts ? maxParts : nil,
+                                    trim: trim, prefix: base == title ? nil : base, removeOriginal: removeOriginal))
         onApply?(ColumnBuild(afterViewCol: viewCol, titles: (1...n).map { "\(base) \($0)" }, rows: rows, values: values,
-                             removeSourceColumns: removeOriginal ? [sourceCol] : [], actionName: String(localized: "Split Column")))
+                             removeSourceColumns: removeOriginal ? [sourceCol] : [], actionName: String(localized: "Split Column"),
+                             step: step))
         onClose?()
     }
 }
@@ -248,9 +263,12 @@ final class MergeModel: ObservableObject {
         let cols = chosen.map(\.id), snap = snapshot, sep = separator, skip = skipEmpty
         let values = rows.map { r in [ColumnMerge.join(cols.map { snap.value(Int(r), $0) }, separator: sep, skipEmpty: skip)] }
         let t = title.trimmingCharacters(in: .whitespaces)
-        onApply?(ColumnBuild(afterViewCol: chosen.map(\.viewCol).max() ?? 0, titles: [t.isEmpty ? String(localized: "Merged") : t],
+        let finalTitle = t.isEmpty ? String(localized: "Merged") : t
+        onApply?(ColumnBuild(afterViewCol: chosen.map(\.viewCol).max() ?? 0, titles: [finalTitle],
                              rows: rows, values: values, removeSourceColumns: removeOriginals ? cols : [],
-                             actionName: String(localized: "Merge Columns")))
+                             actionName: String(localized: "Merge Columns"),
+                             step: .merge(.init(columns: chosen.map(\.title), separator: sep, skipEmpty: skip,
+                                                title: finalTitle, removeOriginals: removeOriginals))))
         onClose?()
     }
 }
@@ -323,7 +341,7 @@ func header(_ icon: String, _ title: String, _ subtitle: String) -> some View {
         Image(systemName: icon).font(.title2).foregroundStyle(.tint)
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.headline)
-            Text(subtitle).font(.callout).foregroundStyle(.secondary)
+            Text(subtitle).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

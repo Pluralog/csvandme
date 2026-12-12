@@ -87,6 +87,16 @@
         }
       }
     },
+    " and ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " und "
+          }
+        }
+      }
+    },
     " in the selection": {
       "localizations": {
         "de": {
@@ -188,6 +198,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@-Hilfe"
+          }
+        }
+      }
+    },
+    "%@ NUL bytes — the file may be binary or use another character set.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ NUL-Bytes — die Datei ist vielleicht binär oder in einem anderen Zeichensatz."
+          }
+        }
+      }
+    },
+    "%@ blank lines (ignored by the check).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Leerzeilen (bei der Prüfung ignoriert)."
           }
         }
       }
@@ -432,6 +462,16 @@
         }
       }
     },
+    "%@ of %@ rows match.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ von %2$@ Zeilen passen."
+          }
+        }
+      }
+    },
     "%@ of %@ rows · %@": {
       "localizations": {
         "de": {
@@ -498,6 +538,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ Zeilen nach „%@“ exportiert."
+          }
+        }
+      }
+    },
+    "%@ rows have a different number of fields than the header row (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Zeilen haben eine andere Feldanzahl als die Kopfzeile (%@)."
           }
         }
       }
@@ -572,6 +622,16 @@
         }
       }
     },
+    "%@ rows → %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Zeilen → %2$@"
+          }
+        }
+      }
+    },
     "%@ selected rows": {
       "localizations": {
         "de": {
@@ -597,6 +657,26 @@
     },
     "%@ · %@%@: %@": {
       "shouldTranslate": false
+    },
+    "%@ · steps: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · Schritte: %2$lld"
+          }
+        }
+      }
+    },
+    "%@ × %@ fields": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ × %@ Felder"
+          }
+        }
+      }
     },
     "%@ – %@.csv": {
       "localizations": {
@@ -637,6 +717,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@(Liste, Variable, Ausdruck)"
+          }
+        }
+      }
+    },
+    "%@, new row": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, neue Zeile"
+          }
+        }
+      }
+    },
+    "%@, row %lld: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, Zeile %lld: %@"
           }
         }
       }
@@ -760,6 +860,26 @@
         }
       }
     },
+    "%lld files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Dateien"
+          }
+        }
+      }
+    },
+    "%lld of %lld files written, %lld errors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld Dateien geschrieben, %3$lld Fehler"
+          }
+        }
+      }
+    },
     "%lld parts": {
       "localizations": {
         "de": {
@@ -776,6 +896,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Teile — höchstens %lld möglich. „Höchstens … Teile“ nutzen."
+          }
+        }
+      }
+    },
+    "%lld steps are applied in this order — as one step that can be undone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Schritte werden in dieser Reihenfolge angewendet – als ein Schritt, der sich widerrufen lässt."
           }
         }
       }
@@ -841,6 +971,16 @@
     },
     "=": {
       "shouldTranslate": false
+    },
+    "A quote opened in line %@ is never closed — that line swallows the rest of the file. Check the string delimiter in the import options (⌥⌘I).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein in Zeile %@ geöffnetes Anführungszeichen wird nie geschlossen — diese Zeile verschluckt den Rest der Datei. Prüfen Sie den Texttrenner in den Importoptionen (⌥⌘I)."
+          }
+        }
+      }
     },
     "A type narrows the search (optional).": {
       "localizations": {
@@ -1012,6 +1152,16 @@
         }
       }
     },
+    "Add column “%@”: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte „%1$@“ hinzufügen: %2$@"
+          }
+        }
+      }
+    },
     "Add values from Wikidata": {
       "localizations": {
         "de": {
@@ -1112,6 +1262,16 @@
         }
       }
     },
+    "All rows have %@ fields, like the header row.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Zeilen haben %@ Felder, wie die Kopfzeile."
+          }
+        }
+      }
+    },
     "Allowed currencies of this property": {
       "localizations": {
         "de": {
@@ -1182,12 +1342,62 @@
         }
       }
     },
+    "Alternating row colors": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abwechselnde Zeilenfarben"
+          }
+        }
+      }
+    },
     "Anonymize": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Anonymisieren"
+          }
+        }
+      }
+    },
+    "Anonymizes the values.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anonymisiert die Werte."
+          }
+        }
+      }
+    },
+    "App language": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache der App"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung"
+          }
+        }
+      }
+    },
+    "Apple Intelligence applies the instruction to each value individually.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence wendet die Anweisung auf jeden Wert einzeln an."
           }
         }
       }
@@ -1262,6 +1472,16 @@
         }
       }
     },
+    "Applies the steps to every table file in a folder and writes the results into another folder. The input files stay unchanged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wendet die Schritte auf jede Tabellendatei eines Ordners an und schreibt die Ergebnisse in einen anderen Ordner. Die Ausgangsdateien bleiben unverändert."
+          }
+        }
+      }
+    },
     "Apply": {
       "localizations": {
         "de": {
@@ -1272,12 +1492,62 @@
         }
       }
     },
+    "Apply Recipe to Folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezept auf Ordner anwenden"
+          }
+        }
+      }
+    },
+    "Apply Recipe to Folder…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezept auf Ordner anwenden …"
+          }
+        }
+      }
+    },
+    "Apply Recipe “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezept „%@“ anwenden"
+          }
+        }
+      }
+    },
+    "Apply Recipe…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezept anwenden …"
+          }
+        }
+      }
+    },
     "Apply References to All Statements": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Referenzen auf alle Aussagen übertragen"
+          }
+        }
+      }
+    },
+    "Applying recipe…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezept wird angewendet …"
           }
         }
       }
@@ -1328,6 +1598,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vergebe IDs …"
+          }
+        }
+      }
+    },
+    "At launch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Start"
           }
         }
       }
@@ -1402,6 +1682,16 @@
         }
       }
     },
+    "Border of the active cell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rahmen der aktiven Zelle"
+          }
+        }
+      }
+    },
     "Bring All to Front": {
       "localizations": {
         "de": {
@@ -1442,12 +1732,22 @@
         }
       }
     },
-    "CSV (Excel, German)": {
+    "CSV for Excel (comma)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "CSV (Excel, deutsch)"
+            "value": "CSV für Excel (Komma)"
+          }
+        }
+      }
+    },
+    "CSV for Excel (semicolon)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV für Excel (Semikolon)"
           }
         }
       }
@@ -1468,6 +1768,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "Cancelled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgebrochen"
           }
         }
       }
@@ -1522,12 +1832,32 @@
         }
       }
     },
+    "Capitalizes every word.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibt jedes Wort groß."
+          }
+        }
+      }
+    },
     "Cells %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zellen %@"
+          }
+        }
+      }
+    },
+    "Change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung"
           }
         }
       }
@@ -1572,6 +1902,16 @@
         }
       }
     },
+    "Changes appear here. Repeatable ones can be saved as a recipe and applied to other files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier erscheinen die Änderungen. Wiederholbare lassen sich als Rezept sichern und auf andere Dateien anwenden."
+          }
+        }
+      }
+    },
     "Character positions where a new column begins.": {
       "localizations": {
         "de": {
@@ -1602,6 +1942,16 @@
         }
       }
     },
+    "Character set:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeichensatz:"
+          }
+        }
+      }
+    },
     "Characters": {
       "localizations": {
         "de": {
@@ -1618,6 +1968,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeichen %@"
+          }
+        }
+      }
+    },
+    "Check Structure…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Struktur prüfen …"
           }
         }
       }
@@ -1642,6 +2002,36 @@
         }
       }
     },
+    "Choose": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen"
+          }
+        }
+      }
+    },
+    "Choose a recipe (.cmrecipe) or an OpenRefine operation history (.json).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein Rezept (.cmrecipe) oder einen OpenRefine-Verlauf (.json)."
+          }
+        }
+      }
+    },
+    "Choose an output folder other than the input folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle einen anderen Ausgabeordner als den Eingabeordner."
+          }
+        }
+      }
+    },
     "Choose at least two columns.": {
       "localizations": {
         "de": {
@@ -1662,6 +2052,26 @@
         }
       }
     },
+    "Choose the folder for the results.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle den Ordner für die Ergebnisse."
+          }
+        }
+      }
+    },
+    "Choose the folder with the files to process.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle den Ordner mit den zu bearbeitenden Dateien."
+          }
+        }
+      }
+    },
     "Choose the key file to resolve the IDs with": {
       "localizations": {
         "de": {
@@ -1678,6 +2088,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schlüsseldatei wählen, deren IDs weiterverwendet werden"
+          }
+        }
+      }
+    },
+    "Choose…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen …"
           }
         }
       }
@@ -1842,6 +2262,16 @@
         }
       }
     },
+    "Column title or letter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spaltentitel oder Buchstabe"
+          }
+        }
+      }
+    },
     "Column with the Wikidata items. Confirmed cells edit the item, “New item” creates one (identical cells = one item).": {
       "localizations": {
         "de": {
@@ -1868,6 +2298,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spalte „%@“ gibt es nicht"
+          }
+        }
+      }
+    },
+    "Column “%@” does not exist.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Spalte „%@“ gibt es nicht."
           }
         }
       }
@@ -2072,6 +2512,16 @@
         }
       }
     },
+    "Comparison marks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleichsmarkierungen"
+          }
+        }
+      }
+    },
     "Compatible with OpenRefine GREL": {
       "localizations": {
         "de": {
@@ -2272,6 +2722,26 @@
         }
       }
     },
+    "Converts to lowercase.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wandelt in Kleinbuchstaben um."
+          }
+        }
+      }
+    },
+    "Converts to uppercase.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wandelt in Großbuchstaben um."
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "de": {
@@ -2342,6 +2812,16 @@
         }
       }
     },
+    "Counting…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gezählt …"
+          }
+        }
+      }
+    },
     "Create New Key File": {
       "localizations": {
         "de": {
@@ -2352,12 +2832,52 @@
         }
       }
     },
+    "Create an empty document": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leeres Dokument anlegen"
+          }
+        }
+      }
+    },
     "Currency": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Währung"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene"
+          }
+        }
+      }
+    },
+    "Custom color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Farbe"
+          }
+        }
+      }
+    },
+    "Custom color for comparison marks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Farbe für Vergleichsmarkierungen"
           }
         }
       }
@@ -2442,12 +2962,12 @@
         }
       }
     },
-    "Date → 12.03.2024": {
+    "Date → %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Datum → 12.03.2024"
+            "value": "Datum → %@"
           }
         }
       }
@@ -2482,7 +3002,7 @@
         }
       }
     },
-    "Decode HTML entities (&amp;uuml; → ü)": {
+    "Decode HTML entities (&amp;eacute; → é)": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -2578,6 +3098,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aussage löschen"
+          }
+        }
+      }
+    },
+    "Delete Visible Rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtbare Zeilen löschen"
+          }
+        }
+      }
+    },
+    "Delete column %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte %@ löschen"
+          }
+        }
+      }
+    },
+    "Delete duplicates by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplikate nach %@ löschen"
+          }
+        }
+      }
+    },
+    "Delete rows where %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen löschen, wo %@"
           }
         }
       }
@@ -2698,6 +3258,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Division durch 0"
+          }
+        }
+      }
+    },
+    "Do nothing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts tun"
           }
         }
       }
@@ -2922,6 +3492,16 @@
         }
       }
     },
+    "Enter a row number, a column, or both.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geben Sie eine Zeilennummer, eine Spalte oder beides ein."
+          }
+        }
+      }
+    },
     "Enter error message": {
       "localizations": {
         "de": {
@@ -3142,12 +3722,32 @@
         }
       }
     },
+    "Expression": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausdruck"
+          }
+        }
+      }
+    },
     "Expression is nested too deeply": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ausdruck ist zu tief verschachtelt"
+          }
+        }
+      }
+    },
+    "Expression: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausdruck: %@"
           }
         }
       }
@@ -3178,6 +3778,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schneller CSV-Viewer und -Editor.\nCSV, TSV, XLSX, ODS, XML und JSON."
+          }
+        }
+      }
+    },
+    "Field counts are not checked with “Merge delimiters” or fixed width.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei „Trennzeichen zusammenfassen“ oder fester Breite wird die Feldanzahl nicht geprüft."
           }
         }
       }
@@ -3222,6 +3832,26 @@
         }
       }
     },
+    "Fills the cells randomly with values from a generated list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füllt die Zellen zufällig mit Werten aus einer erzeugten Liste."
+          }
+        }
+      }
+    },
+    "Fills the cells with values from a generated list, each value at most once.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füllt die Zellen mit Werten aus einer erzeugten Liste, jeden Wert höchstens einmal."
+          }
+        }
+      }
+    },
     "Filter": {
       "localizations": {
         "de": {
@@ -3238,6 +3868,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filter für Spalte …"
+          }
+        }
+      }
+    },
+    "Filter by Expression": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Ausdruck filtern"
+          }
+        }
+      }
+    },
+    "Filter by Expression…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Ausdruck filtern …"
           }
         }
       }
@@ -3442,6 +4092,16 @@
         }
       }
     },
+    "Font": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrift"
+          }
+        }
+      }
+    },
     "Font size: %lld pt": {
       "localizations": {
         "de": {
@@ -3468,6 +4128,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Format"
+          }
+        }
+      }
+    },
+    "Format:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format:"
+          }
+        }
+      }
+    },
+    "Freeze Columns up to Here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalten bis hier fixieren"
           }
         }
       }
@@ -3502,12 +4182,12 @@
         }
       }
     },
-    "Fuzzy: “Müller, Anna” = “anna MÜLLER”. Same sound: “Meier” = “Mayr”.": {
+    "Fuzzy: “Smith, Anna” = “anna SMITH”. Same sound: “Smith” = “Smyth” (Soundex), “Meier” = “Mayr” (Cologne phonetics).": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unscharf: „Müller, Anna“ = „anna MÜLLER“. Gleicher Klang: „Meier“ = „Mayr“."
+            "value": "Unscharf: „Müller, Anna“ = „anna MÜLLER“. Gleicher Klang: „Meier“ = „Mayr“ (Kölner Phonetik), „Smith“ = „Smyth“ (Soundex)."
           }
         }
       }
@@ -3542,6 +4222,16 @@
         }
       }
     },
+    "GREL Help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GREL-Hilfe"
+          }
+        }
+      }
+    },
     "GREL Templates": {
       "localizations": {
         "de": {
@@ -3572,6 +4262,16 @@
         }
       }
     },
+    "General": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allgemein"
+          }
+        }
+      }
+    },
     "Generating…": {
       "localizations": {
         "de": {
@@ -3582,12 +4282,52 @@
         }
       }
     },
-    "German postal codes have 5 digits (leading zero missing?).": {
+    "Go": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deutsche PLZ haben 5 Ziffern (führende Null fehlt?)."
+            "value": "Gehe zu"
+          }
+        }
+      }
+    },
+    "Go To": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehe zu"
+          }
+        }
+      }
+    },
+    "Go To…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehe zu …"
+          }
+        }
+      }
+    },
+    "Go back to the state after this change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Stand nach dieser Änderung zurückgehen"
+          }
+        }
+      }
+    },
+    "Grid lines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitterlinien"
           }
         }
       }
@@ -3688,6 +4428,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "„%@“ ausblenden"
+          }
+        }
+      }
+    },
+    "Highlight color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hervorhebungsfarbe"
+          }
+        }
+      }
+    },
+    "Highlighting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hervorhebung"
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf"
+          }
+        }
+      }
+    },
+    "History of “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf von „%@“"
+          }
+        }
+      }
+    },
+    "Horizontal and vertical": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waagerecht und senkrecht"
+          }
+        }
+      }
+    },
+    "Horizontal only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur waagerecht"
           }
         }
       }
@@ -3852,6 +4652,16 @@
         }
       }
     },
+    "Input folder:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingabeordner:"
+          }
+        }
+      }
+    },
     "Insert %@ Above": {
       "localizations": {
         "de": {
@@ -3952,6 +4762,16 @@
         }
       }
     },
+    "Insert column “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte „%@“ einfügen"
+          }
+        }
+      }
+    },
     "Insert with one click in the “Transform Column (GREL)” window under “Templates”.": {
       "localizations": {
         "de": {
@@ -4008,6 +4828,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ungültige E-Mail-Adresse"
+          }
+        }
+      }
+    },
+    "Invalid expression: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültiger Ausdruck: %@"
           }
         }
       }
@@ -4142,12 +4972,12 @@
         }
       }
     },
-    "KI-Anweisung": {
+    "Keep Only Visible Rows": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "KI-Anweisung"
+            "value": "Nur sichtbare Zeilen behalten"
           }
         }
       }
@@ -4168,6 +4998,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nur Ziffern behalten"
+          }
+        }
+      }
+    },
+    "Keep only rows where %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Zeilen behalten, wo %@"
           }
         }
       }
@@ -4372,6 +5212,16 @@
         }
       }
     },
+    "Line ending:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilenende:"
+          }
+        }
+      }
+    },
     "Lists": {
       "localizations": {
         "de": {
@@ -4542,12 +5392,32 @@
         }
       }
     },
+    "Medium": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittel"
+          }
+        }
+      }
+    },
     "Merge": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zusammenführen"
+          }
+        }
+      }
+    },
+    "Merge %@ into “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ zu „%2$@“ verbinden"
           }
         }
       }
@@ -4622,6 +5492,36 @@
         }
       }
     },
+    "Missing: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlt: %@"
+          }
+        }
+      }
+    },
+    "Mixed line endings: %@ × LF, %@ × CRLF, %@ × CR.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemischte Zeilenenden: %@ × LF, %@ × CRLF, %@ × CR."
+          }
+        }
+      }
+    },
+    "Monospaced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Festbreitenschrift"
+          }
+        }
+      }
+    },
     "More than %@ different values are too many for processing ": {
       "localizations": {
         "de": {
@@ -4638,6 +5538,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Häufigste Werte"
+          }
+        }
+      }
+    },
+    "Most postal codes in this column have %lld digits (leading zero missing?).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die meisten Postleitzahlen dieser Spalte haben %lld Stellen (führende Null verloren?)."
           }
         }
       }
@@ -4712,6 +5622,16 @@
         }
       }
     },
+    "New": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu"
+          }
+        }
+      }
+    },
     "New Column": {
       "localizations": {
         "de": {
@@ -4742,6 +5662,26 @@
         }
       }
     },
+    "New column “%@” from %@: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Spalte „%1$@“ aus %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "New from Clipboard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu aus Zwischenablage"
+          }
+        }
+      }
+    },
     "New item": {
       "localizations": {
         "de": {
@@ -4768,6 +5708,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nächster Treffer (⌘G)"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein"
           }
         }
       }
@@ -4962,6 +5912,16 @@
         }
       }
     },
+    "No structure problems found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Strukturprobleme gefunden"
+          }
+        }
+      }
+    },
     "None": {
       "localizations": {
         "de": {
@@ -4978,16 +5938,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine gefunden."
-          }
-        }
-      }
-    },
-    "Not a 5-digit postal code": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine 5-stellige Postleitzahl"
           }
         }
       }
@@ -5012,6 +5962,26 @@
         }
       }
     },
+    "Not repeatable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht wiederholbar"
+          }
+        }
+      }
+    },
+    "Not supported and skipped: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht unterstützt und übersprungen: %@"
+          }
+        }
+      }
+    },
     "Notes (%lld)": {
       "localizations": {
         "de": {
@@ -5032,12 +6002,32 @@
         }
       }
     },
+    "Nothing to do.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts zu tun."
+          }
+        }
+      }
+    },
     "Number": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zahl"
+          }
+        }
+      }
+    },
+    "Number and date formats follow the region in System Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlen- und Datumsformate folgen der Region in den Systemeinstellungen."
           }
         }
       }
@@ -5052,12 +6042,12 @@
         }
       }
     },
-    "Number → file format, 2 decimals (1.234,56)": {
+    "Number → file format, 2 decimals": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zahl → deutsch, 2 Stellen (1.234,56)"
+            "value": "Zahl → Format der Datei, 2 Stellen"
           }
         }
       }
@@ -5382,6 +6372,16 @@
         }
       }
     },
+    "Original": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        }
+      }
+    },
     "Other": {
       "localizations": {
         "de": {
@@ -5422,12 +6422,32 @@
         }
       }
     },
+    "Output folder:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgabeordner:"
+          }
+        }
+      }
+    },
     "Overview": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Überblick"
+          }
+        }
+      }
+    },
+    "Overwrite existing files in the output folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorhandene Dateien im Ausgabeordner überschreiben"
           }
         }
       }
@@ -5492,6 +6512,26 @@
         }
       }
     },
+    "Person": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Person"
+          }
+        }
+      }
+    },
+    "Placeholder email": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platzhalter-E-Mail"
+          }
+        }
+      }
+    },
     "Please choose at least one column.": {
       "localizations": {
         "de": {
@@ -5508,6 +6548,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bitte einen Sprachcode angeben (de, en, fr …)"
+          }
+        }
+      }
+    },
+    "Please wait until the file has been read completely.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte warte, bis die Datei vollständig eingelesen ist."
+          }
+        }
+      }
+    },
+    "Pluralog red": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pluralog-Rot"
+          }
+        }
+      }
+    },
+    "Postal code not in the usual format": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Postleitzahl nicht im üblichen Format"
           }
         }
       }
@@ -5548,6 +6618,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vorheriger Treffer (⇧⌘G)"
+          }
+        }
+      }
+    },
+    "Processing %lld of %lld…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeite %1$lld von %2$lld …"
           }
         }
       }
@@ -5782,6 +6862,26 @@
         }
       }
     },
+    "Recipe:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezept:"
+          }
+        }
+      }
+    },
+    "Recipes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezepte"
+          }
+        }
+      }
+    },
     "Reconcile": {
       "localizations": {
         "de": {
@@ -5878,6 +6978,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wiederholen"
+          }
+        }
+      }
+    },
+    "Redo up to here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis hierhin wiederholen"
           }
         }
       }
@@ -6042,12 +7152,42 @@
         }
       }
     },
+    "Removes superfluous spaces.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt überflüssige Leerzeichen."
+          }
+        }
+      }
+    },
+    "Rename column “%@” to “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte „%1$@“ in „%2$@“ umbenennen"
+          }
+        }
+      }
+    },
     "Rename…": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Umbenennen …"
+          }
+        }
+      }
+    },
+    "Reorder columns": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalten umordnen"
           }
         }
       }
@@ -6162,6 +7302,16 @@
         }
       }
     },
+    "Replace “%@” with “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%1$@“ durch „%2$@“ ersetzen"
+          }
+        }
+      }
+    },
     "Replacing…": {
       "localizations": {
         "de": {
@@ -6198,6 +7348,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle zurücksetzen"
+          }
+        }
+      }
+    },
+    "Reset Appearance": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung zurücksetzen"
           }
         }
       }
@@ -6258,6 +7418,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Löse IDs auf …"
+          }
+        }
+      }
+    },
+    "Restart Now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt neu starten"
           }
         }
       }
@@ -6362,6 +7532,46 @@
         }
       }
     },
+    "Row height": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilenhöhe"
+          }
+        }
+      }
+    },
+    "Row numbers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilennummern"
+          }
+        }
+      }
+    },
+    "Row, e.g. 1500": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile, z. B. 1500"
+          }
+        }
+      }
+    },
+    "Row:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile:"
+          }
+        }
+      }
+    },
     "Rows are matched via “%@”.": {
       "localizations": {
         "de": {
@@ -6392,6 +7602,26 @@
         }
       }
     },
+    "Rows with a different number of fields, an unclosed quote, mixed line endings or NUL bytes — click for details.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen mit abweichender Feldanzahl, ein offenes Anführungszeichen, gemischte Zeilenenden oder NUL-Bytes — für Einzelheiten klicken."
+          }
+        }
+      }
+    },
+    "Rows with structure problems": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen mit Strukturproblemen"
+          }
+        }
+      }
+    },
     "Runs locally on this Mac": {
       "localizations": {
         "de": {
@@ -6402,12 +7632,32 @@
         }
       }
     },
-    "Same sound (Cologne phonetics)": {
+    "Same as input": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gleicher Klang (Kölner Phonetik)"
+            "value": "Wie Eingabe"
+          }
+        }
+      }
+    },
+    "Same sound (Cologne phonetics, German)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleicher Klang (Kölner Phonetik, deutsch)"
+          }
+        }
+      }
+    },
+    "Same sound (Soundex, English)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gleicher Klang (Soundex, englisch)"
           }
         }
       }
@@ -6448,6 +7698,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sichern unter …"
+          }
+        }
+      }
+    },
+    "Save Recipe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezept sichern"
+          }
+        }
+      }
+    },
+    "Save Recipe…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezept sichern …"
           }
         }
       }
@@ -6588,6 +7858,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Identifier-Treffer über den Namen suchen (nur Vorschläge)"
+          }
+        }
+      }
+    },
+    "Search item or QID, e.g. Germany": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item oder QID suchen, z. B. Deutschland"
           }
         }
       }
@@ -6742,6 +8022,16 @@
         }
       }
     },
+    "Selection opacity: %lld %%": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deckkraft der Markierung: %lld %%"
+          }
+        }
+      }
+    },
     "Semicolon": {
       "localizations": {
         "de": {
@@ -6792,12 +8082,32 @@
         }
       }
     },
+    "Separator:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trennzeichen:"
+          }
+        }
+      }
+    },
     "Services": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Dienste"
+          }
+        }
+      }
+    },
+    "Sets every cell to “%@”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setzt jede Zelle auf „%@“."
           }
         }
       }
@@ -6882,6 +8192,16 @@
         }
       }
     },
+    "Show Affected Rows (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Betroffene Zeilen zeigen (%@)"
+          }
+        }
+      }
+    },
     "Show All": {
       "localizations": {
         "de": {
@@ -6898,6 +8218,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle Spalten einblenden"
+          }
+        }
+      }
+    },
+    "Show History": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlauf zeigen"
           }
         }
       }
@@ -6982,12 +8312,42 @@
         }
       }
     },
+    "Show in Finder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Finder zeigen"
+          }
+        }
+      }
+    },
     "Show only rows with matches": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Nur Zeilen mit Treffern anzeigen"
+          }
+        }
+      }
+    },
+    "Show the open dialog": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen-Dialog zeigen"
+          }
+        }
+      }
+    },
+    "Shows the rows for which the GREL expression is true. Columns: [Title]; combine with && and ||.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Zeilen, für die der GREL-Ausdruck wahr ist. Spalten: [Titel]; verknüpfen mit && und ||."
           }
         }
       }
@@ -7022,6 +8382,16 @@
         }
       }
     },
+    "Some steps can't be repeated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Schritte sind nicht wiederholbar"
+          }
+        }
+      }
+    },
     "Sort": {
       "localizations": {
         "de": {
@@ -7052,6 +8422,16 @@
         }
       }
     },
+    "Sort by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortieren nach %@"
+          }
+        }
+      }
+    },
     "Sorting…": {
       "localizations": {
         "de": {
@@ -7062,12 +8442,22 @@
         }
       }
     },
-    "Sound key (Cologne phonetics)": {
+    "Sound key (Cologne phonetics, German)": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lautschlüssel (Kölner Phonetik)"
+            "value": "Lautschlüssel (Kölner Phonetik, deutsch)"
+          }
+        }
+      }
+    },
+    "Sound key (Soundex, English)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lautschlüssel (Soundex, englisch)"
           }
         }
       }
@@ -7152,6 +8542,36 @@
         }
       }
     },
+    "Split column “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte „%@“ teilen"
+          }
+        }
+      }
+    },
+    "Splitting would create %lld columns (at most %lld).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Teilen ergäbe %1$lld Spalten (höchstens %2$lld)."
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starten"
+          }
+        }
+      }
+    },
     "Statement": {
       "localizations": {
         "de": {
@@ -7212,6 +8632,16 @@
         }
       }
     },
+    "Status Bar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statusleiste"
+          }
+        }
+      }
+    },
     "Status: %@": {
       "localizations": {
         "de": {
@@ -7222,12 +8652,52 @@
         }
       }
     },
+    "Step %lld: ": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritt %lld: "
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppen"
+          }
+        }
+      }
+    },
     "String delimiter": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Texttrenner"
+          }
+        }
+      }
+    },
+    "Structure problems": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strukturprobleme"
+          }
+        }
+      }
+    },
+    "Structure problems found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strukturprobleme gefunden"
           }
         }
       }
@@ -7258,6 +8728,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leerzeichen am Rand und doppelte Leerzeichen zählen nicht"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemschrift"
+          }
+        }
+      }
+    },
+    "System (%@)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System (%@)"
+          }
+        }
+      }
+    },
+    "System accent color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemakzentfarbe"
+          }
+        }
+      }
+    },
+    "System, digits of equal width": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemschrift, gleich breite Ziffern"
           }
         }
       }
@@ -7462,6 +8972,16 @@
         }
       }
     },
+    "The expression doesn't give the expected result for the first value — Apple Intelligence processes each value individually instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ausdruck liefert für den ersten Wert nicht das erwartete Ergebnis — Apple Intelligence bearbeitet stattdessen jeden Wert einzeln."
+          }
+        }
+      }
+    },
     "The file contains no sheets.": {
       "localizations": {
         "de": {
@@ -7472,12 +8992,32 @@
         }
       }
     },
+    "The file contains no steps that can be applied.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei enthält keine Schritte, die sich anwenden lassen."
+          }
+        }
+      }
+    },
     "The file is empty.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Die Datei ist leer."
+          }
+        }
+      }
+    },
+    "The file is neither a csv|and|me recipe nor an OpenRefine operation history.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist weder ein csv|and|me-Rezept noch ein OpenRefine-Verlauf."
           }
         }
       }
@@ -7518,6 +9058,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Schlüsseldatei gehört zu anderen Spalten (%@)."
+          }
+        }
+      }
+    },
+    "The new language applies after a restart.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die neue Sprache gilt nach einem Neustart."
+          }
+        }
+      }
+    },
+    "The recipe needs a newer version of the app (recipe format %lld).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Rezept braucht eine neuere Version der App (Rezeptformat %lld)."
           }
         }
       }
@@ -7592,6 +9152,46 @@
         }
       }
     },
+    "There is no column “%@”.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gibt keine Spalte „%@“."
+          }
+        }
+      }
+    },
+    "These changes refer to single cells or rows and are not saved in the recipe:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Änderungen betreffen einzelne Zellen oder Zeilen und kommen nicht ins Rezept:"
+          }
+        }
+      }
+    },
+    "Thick": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dick"
+          }
+        }
+      }
+    },
+    "Thin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dünn"
+          }
+        }
+      }
+    },
     "This Mac does not support Apple Intelligence.": {
       "localizations": {
         "de": {
@@ -7628,6 +9228,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Tabelle (%@ Zeilen) ↔ „%@“ (%@ Zeilen)"
+          }
+        }
+      }
+    },
+    "This table lacks columns the recipe needs. Rename them, or apply the recipe to another file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Tabelle fehlen Spalten, die das Rezept braucht. Benenne sie um oder wende das Rezept auf eine andere Datei an."
+          }
+        }
+      }
+    },
+    "This table was created in the app, so there are no import options. The format is chosen when saving.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Tabelle wurde in der App angelegt, daher gibt es keine Importoptionen. Das Format wählen Sie beim Sichern."
           }
         }
       }
@@ -7702,6 +9322,16 @@
         }
       }
     },
+    "Transform %@: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ umwandeln: %2$@"
+          }
+        }
+      }
+    },
     "Transform (GREL)…": {
       "localizations": {
         "de": {
@@ -7732,7 +9362,18 @@
         }
       }
     },
-    "Translate into German": {
+    "Transforms every value by a fixed rule.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Formt jeden Wert nach einer festen Regel um."
+          }
+        }
+      }
+    },
+    "Translate into Spanish": {
+      "comment": "Example AI instruction: translation into a language other than the UI language (German UI suggests English).",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -7852,6 +9493,16 @@
         }
       }
     },
+    "Unfreeze Columns": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixierung aufheben"
+          }
+        }
+      }
+    },
     "Unicode (UTF-16 BE)": {
       "localizations": {
         "de": {
@@ -7928,6 +9579,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unbekannte Funktion „%@“"
+          }
+        }
+      }
+    },
+    "Unknown step “%@” — the recipe was made with a newer version.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Schritt „%@“ – das Rezept stammt aus einer neueren Version."
           }
         }
       }
@@ -8068,6 +9729,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senkrechter Strich |"
+          }
+        }
+      }
+    },
+    "Vertical only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur senkrecht"
           }
         }
       }
@@ -8312,12 +9983,32 @@
         }
       }
     },
+    "Would overwrite the input file — choose another output folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Würde die Eingabedatei überschreiben – wähle einen anderen Ausgabeordner."
+          }
+        }
+      }
+    },
     "XML error: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "XML-Fehler: %@"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja"
           }
         }
       }
@@ -8368,6 +10059,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "nach %@"
+          }
+        }
+      }
+    },
+    "all rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alle Zeilen"
           }
         }
       }
@@ -8432,6 +10133,16 @@
         }
       }
     },
+    "contains “%@”": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "enthält „%@“"
+          }
+        }
+      }
+    },
     "csv|and|me": {
       "localizations": {
         "de": {
@@ -8468,16 +10179,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "datePart: Teil %@ oder weekday"
-          }
-        }
-      }
-    },
-    "de": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "de"
           }
         }
       }
@@ -8552,16 +10253,6 @@
         }
       }
     },
-    "e.g. Q183 or text": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "z. B. Q183 oder Text"
-          }
-        }
-      }
-    },
     "e.g. \\s*[,;]\\s*": {
       "localizations": {
         "de": {
@@ -8618,6 +10309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "z. B. „%@“"
+          }
+        }
+      }
+    },
+    "empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "leer"
           }
         }
       }
@@ -8898,16 +10599,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "join braucht eine Liste"
-          }
-        }
-      }
-    },
-    "keiner": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "keiner"
           }
         }
       }
@@ -9522,6 +11213,16 @@
         }
       }
     },
+    "user": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nutzer"
+          }
+        }
+      }
+    },
     "value = cell value · [Column] = other column · text in \"…\" · regex /…/": {
       "localizations": {
         "de": {
@@ -9585,6 +11286,16 @@
         }
       }
     },
+    "“%@” already exists.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ gibt es schon."
+          }
+        }
+      }
+    },
     "“%@” expected": {
       "localizations": {
         "de": {
@@ -9611,6 +11322,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "„%@“ ist beschädigt."
+          }
+        }
+      }
+    },
+    "“%@” is filtered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist gefiltert"
           }
         }
       }

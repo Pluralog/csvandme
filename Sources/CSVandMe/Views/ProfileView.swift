@@ -59,7 +59,7 @@ final class ProfileModel: ObservableObject {
         switch issue.kind {
         case .edgeSpace, .doubleSpace: "value.trim().replace(/\\s+/, \" \")"
         case .lineBreak: "value.replace(/\\s*[\\r\\n]+\\s*/, \" \")"
-        case .plz: "if(isNumeric(value.trim()), value.trim().padLeft(5), value)"
+        case .postalCode: issue.digits.map { "if(isNumeric(value.trim()), value.trim().padLeft(\($0)), value)" }
         default: nil
         }
     }

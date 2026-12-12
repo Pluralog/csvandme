@@ -11,8 +11,11 @@ enum WikidataPrefs {
 
     static var language: String {
         let l = UserDefaults.standard.string(forKey: languageKey)?.trimmingCharacters(in: .whitespaces) ?? ""
-        return l.isEmpty ? "de" : l.lowercased()
+        return l.isEmpty ? systemLanguage : l.lowercased()
     }
+
+    /// Used while the setting is empty: the user's preferred language.
+    static var systemLanguage: String { UILanguage.preferredContentLanguage }
 
     static var endpoint: String {
         let e = UserDefaults.standard.string(forKey: endpointKey)?.trimmingCharacters(in: .whitespaces) ?? ""
@@ -68,6 +71,14 @@ final class EntitySearchModel: ObservableObject {
         error = nil
     }
 
+    /// Hides the result list but keeps the typed text (free-text fields: clearing would report "").
+    func dismiss() {
+        task?.cancel()
+        results = []
+        error = nil
+        loading = false
+    }
+
     private func schedule() {
         task?.cancel()
         let q = text.trimmingCharacters(in: .whitespaces)
@@ -103,11 +114,15 @@ final class EntitySearchModel: ObservableObject {
 struct EntitySearchField: View {
     @StateObject private var model: EntitySearchModel
     let placeholder: String
+    /// Called with every edit of the typed text (for fields that also accept free text).
+    var onTextChange: ((String) -> Void)?
     let onPick: (WDEntityRef) -> Void
 
-    init(kind: SuggestKind, placeholder: String, initialText: String = "", onPick: @escaping (WDEntityRef) -> Void) {
+    init(kind: SuggestKind, placeholder: String, initialText: String = "", onTextChange: ((String) -> Void)? = nil,
+         onPick: @escaping (WDEntityRef) -> Void) {
         _model = StateObject(wrappedValue: EntitySearchModel(kind: kind, text: initialText))
         self.placeholder = placeholder
+        self.onTextChange = onTextChange
         self.onPick = onPick
     }
 
@@ -116,6 +131,7 @@ struct EntitySearchField: View {
             HStack {
                 TextField(placeholder, text: $model.text)
                     .textFieldStyle(.roundedBorder)
+                    .onChange(of: model.text) { _, t in onTextChange?(t) }
                     .onSubmit {
                         if let first = model.results.first { pick(first) }
                     }
@@ -151,7 +167,7 @@ struct EntitySearchField: View {
 
     private func pick(_ r: WDEntityRef) {
         onPick(r)
-        model.clear()
+        if onTextChange == nil { model.clear() } else { model.dismiss() }
     }
 }
 

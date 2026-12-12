@@ -67,7 +67,7 @@ final class AITransformModel: ObservableObject {
         didSet { if newColumn != oldValue { refreshPreview() } }
     }
     @Published var newColumnTitle = ""
-    /// Bei Anonymisierung vom Nutzer umstellbar (ohne erneute KI-Anfrage).
+    /// For anonymization the user can switch the kind (without asking the AI again).
     @Published var anonymizeStyle: AnonymizeStyle = .pseudonym {
         didSet { if case .anonymize(let s, let label) = operation, s != anonymizeStyle { setOperation(.anonymize(anonymizeStyle, label: label)) } }
     }
@@ -379,7 +379,7 @@ struct AITransformView: View {
     @FocusState private var focused: Bool
 
     private let examples = [String(localized: "Anonymize"), String(localized: "Fill with random animal names"), String(localized: "In uppercase"),
-                            String(localized: "Translate into German")]
+                            String(localized: "Translate into Spanish", comment: "Example AI instruction: translate into a language other than the UI language")]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -388,7 +388,7 @@ struct AITransformView: View {
                     .font(.title2)
                     .foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("KI-Anweisung").font(.headline)
+                    Text("AI Instruction").font(.headline)
                     Text(model.scopeText).font(.callout).foregroundStyle(.secondary)
                 }
             }

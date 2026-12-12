@@ -3,12 +3,13 @@ import Foundation
 /// Output formats. `csv`/`tsv` use the given dialect (encoding, separator, BOM, line ending);
 /// XLSX/ODS are always UTF-8 XML.
 public enum OutputFormat: String, CaseIterable, Sendable {
-    case csv, csvExcelGerman, tsv, xlsx, ods
+    case csv, csvExcel, tsv, xlsx, ods
 
     public var displayName: String {
         switch self {
         case .csv: "CSV"
-        case .csvExcelGerman: String(localized: "CSV (Excel, German)")
+        case .csvExcel:
+            Dialect.excel().semicolon ? String(localized: "CSV for Excel (semicolon)") : String(localized: "CSV for Excel (comma)")
         case .tsv: String(localized: "TSV (tab-separated)")
         case .xlsx: String(localized: "Excel workbook (.xlsx)")
         case .ods: String(localized: "OpenDocument spreadsheet (.ods)")
@@ -17,7 +18,7 @@ public enum OutputFormat: String, CaseIterable, Sendable {
 
     public var fileExtension: String {
         switch self {
-        case .csv, .csvExcelGerman: "csv"
+        case .csv, .csvExcel: "csv"
         case .tsv: "tsv"
         case .xlsx: "xlsx"
         case .ods: "ods"
@@ -26,14 +27,20 @@ public enum OutputFormat: String, CaseIterable, Sendable {
 
     public var typeIdentifier: String {
         switch self {
-        case .csv, .csvExcelGerman: "public.comma-separated-values-text"
+        case .csv, .csvExcel: "public.comma-separated-values-text"
         case .tsv: "public.tab-separated-values-text"
         case .xlsx: "org.openxmlformats.spreadsheetml.sheet"
         case .ods: "org.oasis-open.opendocument.spreadsheet"
         }
     }
 
-    public var isText: Bool { self == .csv || self == .csvExcelGerman || self == .tsv }
+    public var isText: Bool { self == .csv || self == .csvExcel || self == .tsv }
+
+    /// Name in `CSVANDME_CONVERT_FORMAT`; “csvExcelGerman” is the pre-1.0 name of `csvExcel`.
+    public init?(name: String) {
+        if name == "csvExcelGerman" { self = .csvExcel; return }
+        self.init(rawValue: name)
+    }
 
     public static func from(extension ext: String) -> OutputFormat? {
         switch ext.lowercased() {
@@ -56,8 +63,8 @@ public enum OutputFormat: String, CaseIterable, Sendable {
             }
             if d.quote == .none { d.quote = .double }
             return d
-        case .csvExcelGerman:
-            var d = Dialect.excelGerman
+        case .csvExcel:
+            var d = Dialect.excel()
             d.hasHeader = source.hasHeader
             return d
         case .tsv:
@@ -78,7 +85,7 @@ public enum TableWriter {
     public static func write(_ t: TableSnapshot, format: OutputFormat, dialect: Dialect, to url: URL,
                              cancel: CancelToken? = nil, progress: ((Double) -> Void)? = nil) throws {
         switch format {
-        case .csv, .csvExcelGerman, .tsv:
+        case .csv, .csvExcel, .tsv:
             try CSVWriter.write(t, dialect: dialect, to: url, progress: progress)
         case .xlsx:
             try XLSXWriter.write(t, numbers: NumberParser(dialect: dialect), to: url, progress: progress)

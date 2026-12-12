@@ -153,11 +153,11 @@ struct DuplicatesView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Comparison").font(.subheadline.bold())
                     Picker("", selection: $model.options.match) {
-                        ForEach(DuplicateMatch.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(DuplicateMatch.ordered, id: \.self) { Text($0.title).tag($0) }
                     }
                     .labelsHidden()
                     .fixedSize()
-                    .help("Fuzzy: “Müller, Anna” = “anna MÜLLER”. Same sound: “Meier” = “Mayr”.")
+                    .help("Fuzzy: “Smith, Anna” = “anna SMITH”. Same sound: “Smith” = “Smyth” (Soundex), “Meier” = “Mayr” (Cologne phonetics).")
                     Toggle("Ignore case", isOn: $model.options.ignoreCase)
                         .disabled(model.options.match != .exact)
                     Toggle("Ignore spaces", isOn: $model.options.trim)

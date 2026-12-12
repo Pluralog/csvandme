@@ -34,7 +34,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         sidebarItem.canCollapse = true
         split.addSplitViewItem(sidebarItem)
         #endif
-        let inspector = NSHostingController(rootView: InspectorView(state: document.state))
+        let inspector = NSHostingController(rootView: InspectorView(state: document.state, history: document.history))
         inspectorItem = NSSplitViewItem(inspectorWithViewController: inspector)
         inspectorItem.minimumThickness = 280
         inspectorItem.maximumThickness = 420
@@ -54,6 +54,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         #endif
         document.state.toggleInspector = { [weak self] in
             guard let self else { return }
+            self.split.toggleInspector(nil)
+        }
+        document.state.revealInspector = { [weak self] in
+            guard let self, self.inspectorItem.isCollapsed else { return }
             self.split.toggleInspector(nil)
         }
 

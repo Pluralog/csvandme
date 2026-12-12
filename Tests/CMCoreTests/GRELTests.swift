@@ -4,7 +4,8 @@ import XCTest
 final class GRELTests: XCTestCase {
     let ev = GRELEvaluator(localeIdentifier: "de_DE")
 
-    func run(_ src: String, value: String = "", row: [String: String] = [:]) throws -> String {
+    func run(_ src: String, value: String = "", row: [String: String] = [:], evaluator: GRELEvaluator? = nil) throws -> String {
+        let ev = evaluator ?? self.ev
         let p = try GREL.parse(src, columns: Array(row.keys))
         let out = ev.output(ev.evaluate(p, GRELContext(value: value, columnName: "x", rowIndex: 3, lookup: { row[$0] })))
         if let m = out.message { return "ERROR: \(m)" }
@@ -14,9 +15,13 @@ final class GRELTests: XCTestCase {
     /// Every example in the help must be correct.
     func testHelpExamples() throws {
         XCTAssertGreaterThan(GRELLibrary.docs.count, 70)
+        let english = GRELEvaluator(localeIdentifier: "en_US")
         for d in GRELLibrary.docs {
-            XCTAssertEqual(try run(d.example), d.result, "\(d.name): \(d.example)")
+            XCTAssertEqual(try run(d.example, evaluator: english), d.result, "\(d.name): \(d.example)")
+            let de = try XCTUnwrap(GRELLibrary.germanExamples[d.name], "German example for \(d.name)")
+            XCTAssertEqual(try run(de.example), de.result, "\(d.name) (de): \(de.example)")
         }
+        XCTAssertEqual(Set(GRELLibrary.germanExamples.keys), Set(GRELLibrary.docs.map(\.name)))
         // every documented function is also callable
         for d in GRELLibrary.docs {
             XCTAssertFalse(try run("\(d.name)()").contains("Unbekannte Funktion"), d.name)

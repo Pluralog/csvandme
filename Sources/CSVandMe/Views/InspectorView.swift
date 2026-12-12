@@ -5,10 +5,43 @@ import SwiftUI
 /// (DocumentState → CSVDocument.reinterpret).
 struct InspectorView: View {
     @ObservedObject var state: DocumentState
+    @ObservedObject var history: HistoryModel
 
     static let locales = ["de_DE", "de_AT", "de_CH", "en_US", "en_GB", "fr_FR", "it_IT", "es_ES", "nl_NL", "pl_PL"]
 
     var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $state.inspectorTab) {
+                Text("Import").tag(DocumentState.InspectorTab.importOptions)
+                Text("History").tag(DocumentState.InspectorTab.history)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            switch state.inspectorTab {
+            case .importOptions: importTab
+            case .history: HistoryView(history: history)
+            }
+        }
+    }
+
+    @ViewBuilder private var importTab: some View {
+        if state.hasImportOptions {
+            options
+        } else {
+            Form {
+                Section("Import") {
+                    Text("This table was created in the app, so there are no import options. The format is chosen when saving.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            .formStyle(.grouped)
+            .controlSize(.small)
+        }
+    }
+
+    private var options: some View {
         Form {
             if state.sheetNames.count > 1 {
                 Section("Sheet") {
@@ -60,7 +93,7 @@ struct InspectorView: View {
                         Picker("String delimiter", selection: $state.dialect.quote) {
                             Text("\"").tag(QuoteChar.double)
                             Text("'").tag(QuoteChar.single)
-                            Text("keiner").tag(QuoteChar.none)
+                            Text("None").tag(QuoteChar.none)
                         }
                     } else {
                         TextField("Column breaks", text: breaksBinding, prompt: Text("e.g. 10, 25, 40"))
@@ -83,7 +116,7 @@ struct InspectorView: View {
             if state.isText {
                 Section("When Saving") {
                     LabeledContent("Line ending", value: state.dialect.lineEnding.displayName)
-                    LabeledContent("BOM", value: state.dialect.hasBOM ? "ja" : "nein")
+                    LabeledContent("BOM", value: state.dialect.hasBOM ? String(localized: "Yes") : String(localized: "No"))
                     Text("⌘S writes the file back in this format. Other formats via “Save As…” or “Export…”.")
                         .font(.caption).foregroundStyle(.secondary)
                 }

@@ -16,7 +16,14 @@ final class ReconcileModel: ObservableObject {
         /// nil = fixed value
         var column: Int?
         var constant = ""
-        var property: WDEntityRef?
+        /// Label of the item picked via search (constant is then its QID).
+        var constantLabel: String?
+        var property: WDEntityRef? { didSet { if property?.id != oldValue?.id { datatype = nil } } }
+        /// Datatype of the property (loaded after picking it); item properties get a search field.
+        var datatype: String?
+
+        /// Fixed value is searched in Wikidata (item properties, or while the datatype is unknown).
+        var searchesItems: Bool { datatype == nil || datatype == "wikibase-item" }
     }
 
     /// One row: query (text of the cell) and its parts.
@@ -212,6 +219,17 @@ final class ReconcileModel: ObservableObject {
 
     func autoMatchPreview(_ c: [ReconCandidate]) -> Bool { autoMatch.accepts(c) }
 
+    /// Loads the datatype of a condition's property (disk-cached), so fixed values of item
+    /// properties can be searched in Wikidata.
+    func loadDatatype(hint id: UUID) {
+        guard let pid = hints.first(where: { $0.id == id })?.property?.id else { return }
+        Task { [weak self] in
+            guard let t = try? await WikidataAPI.datatypes([pid])[pid] else { return }
+            guard let self, let i = self.hints.firstIndex(where: { $0.id == id }), self.hints[i].property?.id == pid else { return }
+            self.hints[i].datatype = t
+        }
+    }
+
     // MARK: Lauf
 
     var canStart: Bool { !running && (distinctCount ?? 0) > 0 }
@@ -377,7 +395,7 @@ struct ReconcileView: View {
                                     EntitySearchField(kind: .property, placeholder: String(localized: "Search property")) { h.property = $0 }
                                 }
                             }
-                            .frame(width: 250, alignment: .leading)
+                            .frame(width: 220, alignment: .leading)
                             Text("=").foregroundStyle(.secondary).padding(.top, 4)
                             HStack {
                                 Picker("", selection: $h.column) {
@@ -386,14 +404,13 @@ struct ReconcileView: View {
                                     ForEach(model.columns) { Text("Column “\($0.title)”").tag(Int?.some($0.id)) }
                                 }
                                 .labelsHidden()
-                                .frame(width: 170)
-                                if h.column == nil {
-                                    TextField("e.g. Q183 or text", text: $h.constant).frame(width: 130)
-                                }
+                                .frame(width: 150)
+                                if h.column == nil { constantField($h) }
                             }
                             Button { model.hints.removeAll { $0.id == h.id } } label: { Image(systemName: "minus.circle") }
                                 .buttonStyle(.plain).padding(.top, 4)
                         }
+                        .task(id: h.property?.id) { if h.property != nil && h.datatype == nil { model.loadDatatype(hint: h.id) } }
                     }
                 }
             }
@@ -401,6 +418,35 @@ struct ReconcileView: View {
                 model.hints.append(.init(column: model.columns.first?.id))
             } label: { Label("Add Condition", systemImage: "plus") }
                 .controlSize(.small)
+        }
+    }
+
+    /// Fixed value of a condition: for item properties a Wikidata search (picked item → QID chip),
+    /// free text and typed QIDs are kept as they are.
+    @ViewBuilder
+    private func constantField(_ h: Binding<ReconcileModel.Hint>) -> some View {
+        let hint = h.wrappedValue
+        if let label = hint.constantLabel, WDIDs.isItemID(hint.constant) {
+            EntityChip(ref: WDEntityRef(id: hint.constant, name: label)) {
+                h.wrappedValue.constant = ""
+                h.wrappedValue.constantLabel = nil
+            }
+            .frame(width: 210, alignment: .leading)
+            .padding(.top, 2)
+        } else if hint.searchesItems {
+            EntitySearchField(kind: .entity, placeholder: String(localized: "Search item or QID, e.g. Germany"),
+                              initialText: hint.constant,
+                              onTextChange: { t in
+                                  h.wrappedValue.constant = t
+                                  h.wrappedValue.constantLabel = nil
+                              }) { r in
+                h.wrappedValue.constant = r.id
+                h.wrappedValue.constantLabel = r.name
+            }
+            .frame(width: 210)
+            .id(hint.property?.id)
+        } else {
+            TextField("Text, number, date …", text: h.constant).frame(width: 210)
         }
     }
 

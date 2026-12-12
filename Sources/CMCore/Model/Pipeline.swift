@@ -8,7 +8,7 @@ public struct PipelineInput: @unchecked Sendable {
     public let rowCount: Int
     public let dialect: Dialect
     public let columns: [Int]
-    public let edits: [CellKey: String]
+    public let edits: CellEdits
     public let deleted: IndexSet
     public let sortKeys: [SortKey]
     public let filters: [Int: ColumnFilter]
@@ -19,6 +19,67 @@ public struct PipelineInput: @unchecked Sendable {
     public var manualOrder: [Int32]? = nil
     /// Wikidata facets (source column → facet), combined with AND.
     public var wdFacets: [Int: WDFacet] = [:]
+    /// Row filter as a GREL expression (true = keep the row).
+    public var expression: RowExpression? = nil
+}
+
+extension PipelineInput {
+    /// The same rows with only this expression as filter, unsorted (counting matches).
+    public func onlyExpression(_ e: RowExpression?) -> PipelineInput {
+        PipelineInput(source: source, rowCount: rowCount, dialect: dialect, columns: columns, edits: edits, deleted: deleted,
+                      sortKeys: [], filters: [:], search: nil, rowSubset: nil, manualOrder: manualOrder, wdFacets: [:],
+                      expression: e)
+    }
+}
+
+/// A GREL expression evaluated per row: `[City] == "Köln" and [Age].toNumber() > 30`. Columns are
+/// addressed by title (`[Title]`, `cells["Title"].value`); `value` is empty, `rowIndex` the source
+/// row. A row is kept if the result is true (non-empty text, non-zero number); errors drop it.
+public struct RowExpression: @unchecked Sendable, Equatable {
+    public let program: GRELProgram
+    /// Column title → source column.
+    public let titles: [String: Int]
+
+    public static func == (a: RowExpression, b: RowExpression) -> Bool { a.program == b.program }
+
+    public var source: String { program.source }
+
+    public init(program: GRELProgram, titles: [String: Int]) {
+        self.program = program
+        self.titles = titles
+    }
+
+    /// Parses `text` against the given (title, source column) pairs; the first column wins for
+    /// duplicate titles.
+    public init(_ text: String, columns: [(title: String, column: Int)]) throws {
+        var t: [String: Int] = [:]
+        for c in columns where t[c.title] == nil { t[c.title] = c.column }
+        program = try GREL.parse(text, columns: columns.map(\.title))
+        titles = t
+    }
+
+    /// Evaluator per thread (it caches formatters).
+    func matcher(_ reader: ValueReader) -> (Int) -> Bool {
+        let ev = GRELEvaluator(dialect: reader.dialect)
+        let titles = self.titles, program = self.program
+        return { r in
+            let ctx = GRELContext(value: "", columnName: "", rowIndex: r) { name in
+                titles[name].map { reader.value(r, $0) }
+            }
+            return ev.truthy(ev.evaluate(program, ctx))
+        }
+    }
+
+    /// Evaluates the expression for one row of a snapshot (preview, tests).
+    public func matches(_ snapshot: TableSnapshot, row r: Int) -> (Bool, String?) {
+        let ev = GRELEvaluator(dialect: snapshot.dialect)
+        let ctx = GRELContext(value: "", columnName: "", rowIndex: r) { [titles] name in
+            titles[name].map { snapshot.value(r, $0) }
+        }
+        let v = ev.evaluate(program, ctx)
+        if case .error(let m) = v { return (false, m) }
+        return (ev.truthy(v), nil)
+    }
 }
 
 /// Sorting and filtering in the background — parallel over row chunks.
@@ -46,7 +107,8 @@ public enum Pipeline {
         let matcher = spec.flatMap { try? TextMatcher($0) }
         let subset = input.rowSubset
         let facets = input.wdFacets.filter { $0.value.isActive }
-        guard !activeFilters.isEmpty || matcher != nil || subset != nil || !facets.isEmpty else { return (order, nil) }
+        let expression = input.expression
+        guard !activeFilters.isEmpty || matcher != nil || subset != nil || !facets.isEmpty || expression != nil else { return (order, nil) }
         let searchColumns = spec?.columns.map { cols in input.columns.filter { cols.contains($0) } } ?? input.columns
 
         let rows = order ?? TableModel.identity(n, minus: input.deleted)
@@ -55,9 +117,10 @@ public enum Pipeline {
         let raw = spec.flatMap { sp in
             !sp.regex && !sp.caseSensitive && sp.columns == nil ? RawSearch(input: input, needle: sp.text) : nil
         }
-        let editedRows = Set(input.edits.keys.map { Int($0.row) })
-        let visible = parallelFilter(rows, cancel: cancel) { r in
+        let editedRows = input.edits.editedRows
+        let visible = parallelFilter(rows, cancel: cancel, local: { expression?.matcher(reader) }) { r, exprMatch in
             if let subset, !subset.contains(Int32(r)) { return false }
+            if let exprMatch, !exprMatch(r) { return false }
             for (c, m) in matchers where !m.matches(reader.display(r, c)) { return false }
             for (c, f) in facets where !f.matches(reader.value(r, c)) { return false }
             if let matcher {
@@ -211,6 +274,11 @@ public enum Pipeline {
     }
 
     static func parallelFilter(_ rows: [Int32], cancel: CancelToken?, _ keep: (Int) -> Bool) -> [Int32]? {
+        parallelFilter(rows, cancel: cancel, local: { () }) { r, _ in keep(r) }
+    }
+
+    /// `local` creates per-chunk state (e.g. a GREL evaluator, which is not thread-safe).
+    static func parallelFilter<L>(_ rows: [Int32], cancel: CancelToken?, local: () -> L, _ keep: (Int, L) -> Bool) -> [Int32]? {
         let n = rows.count
         let chunks = (n + chunk - 1) / chunk
         var parts = [[Int32]](repeating: [], count: chunks)
@@ -220,8 +288,9 @@ public enum Pipeline {
                 DispatchQueue.concurrentPerform(iterations: chunks) { ci in
                     if cancel?.isCancelled == true { return }
                     let lo = ci * chunk, hi = min(n, lo + chunk)
+                    let l = local()
                     var part: [Int32] = []
-                    for i in lo..<hi where keep(Int(rbuf[i])) { part.append(rbuf[i]) }
+                    for i in lo..<hi where keep(Int(rbuf[i]), l) { part.append(rbuf[i]) }
                     (pbase + ci).pointee = part
                 }
             }
@@ -273,7 +342,7 @@ public enum Pipeline {
 struct ValueReader: @unchecked Sendable {
     let source: SourceTable
     let dialect: Dialect
-    let edits: [CellKey: String]
+    let edits: CellEdits
     let locale: Locale
     private let starts: [Int]?
     private let csv: CSVRowProvider?
@@ -289,7 +358,7 @@ struct ValueReader: @unchecked Sendable {
 
     @inline(__always)
     func value(_ r: Int, _ c: Int) -> String {
-        if !edits.isEmpty, let e = edits[CellKey(r, c)] { return e }
+        if let e = edits[r, c] { return e }
         if let csv, let starts {
             let rec = source.dataStart + r
             guard rec + 1 < starts.count else { return "" }

@@ -31,6 +31,11 @@ final class CSVDocument: NSDocument {
     private var indexToken: CancelToken?
     fileprivate var saveAccessory: SaveAccessory?
 
+    /// History of the changes (inspector → History); see `History.swift`.
+    let history = HistoryModel()
+    var historyGroupMarked = false
+    var historyObservers: [NSObjectProtocol] = []
+
     static let csvType = "public.comma-separated-values-text"
 
     override init() {
@@ -71,15 +76,8 @@ final class CSVDocument: NSDocument {
             qsSchema = (try? Data(contentsOf: QSSchema.sidecarURL(for: url))).flatMap { try? QSSchema.decode($0) }
         }
         if kind == .text {
-            let ts = try TextSource(url: url, fallback: Self.fallbackEncoding)
-            source = .text(ts)
-            var d = ts.sniffed
-            d.localeIdentifier = d.localeIdentifier.isEmpty ? "de_DE" : d.localeIdentifier
-            dialect = d
-            saveDialect = nil
-            saveFormat = url.pathExtension.lowercased() == "tsv" ? .tsv : .csv
-            let p = ts.provider(for: d, quickLimit: 5000)
-            model = TableModel(source: SourceTable(provider: p, fromRow: d.fromRow, hasHeader: d.hasHeader), dialect: d)
+            adopt(try TextSource(url: url, fallback: Self.fallbackEncoding),
+                  format: url.pathExtension.lowercased() == "tsv" ? .tsv : .csv)
         } else {
             let wb = try WorkbookSource(url: url, kind: kind)
             source = .workbook(wb)
@@ -94,19 +92,56 @@ final class CSVDocument: NSDocument {
         }
     }
 
+    private func adopt(_ ts: TextSource, format: OutputFormat, forceHeader: Bool = false) {
+        source = .text(ts)
+        inputKind = .text
+        var d = ts.sniffed
+        if forceHeader { d.hasHeader = true }
+        d.localeIdentifier = d.localeIdentifier.isEmpty ? Dialect.systemLocale : d.localeIdentifier
+        dialect = d
+        saveDialect = nil
+        saveFormat = format
+        let p = ts.provider(for: d, quickLimit: 5000)
+        model = TableModel(source: SourceTable(provider: p, fromRow: d.fromRow, hasHeader: d.hasHeader), dialect: d)
+    }
+
+    // MARK: New documents
+
+    /// Default column count of a new, empty document.
+    static let blankColumns = 3
+
+    /// A new, empty table (⌘N): columns “A”, “B”, “C”, no rows — the “＋” row adds rows, pasting
+    /// past the edges adds rows and columns. There is no source, hence no import options.
+    func setUpBlank() {
+        var d = Dialect()
+        d.localeIdentifier = Self.systemLocale
+        d.hasHeader = true
+        dialect = d
+        source = nil
+        inputKind = .text
+        saveDialect = nil
+        saveFormat = .csv
+        let titles = (0..<Self.blankColumns).map(ColumnLetters.name)
+        model = TableModel(source: SourceTable(provider: ArrayRowProvider(rows: [titles]), fromRow: 1, hasHeader: true),
+                           dialect: d)
+    }
+
+    /// A table from pasted text (“New from Clipboard”). It goes through the regular CSV pipeline,
+    /// so separator, header row and number format are detected and can be corrected in the
+    /// inspector.
+    /// `firstRowIsTitles`: whole columns were copied in csv|and|me, the first row are their titles.
+    func setUp(pastedText text: String, firstRowIsTitles: Bool = false) {
+        adopt(TextSource(data: Data(text.utf8), fallback: Self.fallbackEncoding), format: .csv,
+              forceHeader: firstRowIsTitles)
+    }
+
     private func makeWorkbookModel(_ wb: WorkbookSource, sheet: Int, dialect d: Dialect) throws -> TableModel {
         let rows = try wb.rows(sheet: sheet, numbers: NumberParser(dialect: d))
         let src = SourceTable(provider: ArrayRowProvider(rows: rows), fromRow: d.fromRow, hasHeader: d.hasHeader)
         return TableModel(source: src, dialect: d)
     }
 
-    static var systemLocale: String {
-        let l = Locale.current
-        if let lang = l.language.languageCode?.identifier, let region = l.region?.identifier {
-            return "\(lang)_\(region)"
-        }
-        return "de_DE"
-    }
+    static var systemLocale: String { Dialect.systemLocale }
 
     static var fallbackEncoding: TextEncoding {
         UserDefaults.standard.string(forKey: "fallbackEncoding").flatMap(TextEncoding.init(rawValue:)) ?? .windows1252
@@ -155,6 +190,8 @@ final class CSVDocument: NSDocument {
     }
 
     override func close() {
+        historyObservers.forEach(NotificationCenter.default.removeObserver)
+        historyObservers = []
         restoredScope?.stopAccessingSecurityScopedResource()
         restoredScope = nil
         super.close()
@@ -163,17 +200,31 @@ final class CSVDocument: NSDocument {
     override func makeWindowControllers() {
         state = DocumentState()
         state.isText = inputKind == .text
+        state.hasImportOptions = source != nil
         if case .workbook(let wb) = source { state.sheetNames = wb.sheetNames }
         state.setApplied(dialect, sheet: sheetIndex)
         state.apply = { [weak self] d, s in self?.reinterpret(dialect: d, sheet: s) }
         let wc = DocumentWindowController(document: self)
         addWindowController(wc)
+        observeUndoGroups()
         startFullIndexIfNeeded()
+        updateStructure()
+    }
+
+    /// Structure report of the complete index (text files only).
+    var structureReport: StructureReport? {
+        guard let p = model.source.provider as? CSVRowProvider, p.isComplete else { return nil }
+        return p.index.structure
+    }
+
+    private func updateStructure() {
+        state.structure = structureReport
     }
 
     override func revert(toContentsOf url: URL, ofType typeName: String) throws {
         indexToken?.cancel()
         try super.revert(toContentsOf: url, ofType: typeName)
+        clearHistory()
         state.setApplied(dialect, sheet: sheetIndex)
         grid?.modelDidChange(resetColumns: true)
         startFullIndexIfNeeded()
@@ -201,6 +252,7 @@ final class CSVDocument: NSDocument {
                 self.state.busy = nil
                 self.state.progress = nil
                 self.model.sourceDidGrow()
+                self.updateStructure()
                 self.grid?.modelDidChange(resetColumns: self.model.columnCount != self.grid?.tableColumnCount)
             }
         }
@@ -210,6 +262,8 @@ final class CSVDocument: NSDocument {
 
     /// New dialect/sheet from the inspector. Edits are lost — after asking.
     func reinterpret(dialect d: Dialect, sheet s: Int) {
+        // New, empty documents have nothing to read again.
+        guard source != nil else { return }
         let hasEdits = !model.edits.isEmpty || model.hasStructuralChanges || !model.headerEdits.isEmpty
         if hasEdits, let window = windowControllers.first?.window {
             let alert = NSAlert()
@@ -222,6 +276,7 @@ final class CSVDocument: NSDocument {
                 if resp == .alertFirstButtonReturn {
                     self.applyInterpretation(d, sheet: s)
                     self.undoManager?.removeAllActions()
+                    self.clearHistory()
                     self.updateChangeCount(.changeCleared)
                 } else {
                     self.state.setApplied(self.dialect, sheet: self.sheetIndex)
@@ -266,6 +321,7 @@ final class CSVDocument: NSDocument {
         grid?.forgetColumnWidths()
         grid?.modelDidChange(resetColumns: true)
         startFullIndexIfNeeded()
+        updateStructure()
     }
 
     @objc func toggleHeaderRow(_ sender: Any?) {
@@ -279,6 +335,16 @@ final class CSVDocument: NSDocument {
     /// Sets cells (source coordinates); nil = original value.
     func setCells(_ changes: [(row: Int, col: Int, value: String?)], actionName: String) {
         guard !changes.isEmpty else { return }
+        if changes.count >= CellEdits.overlayThreshold {
+            // Whole columns: dense column overlays; undo restores the previous edit state instead
+            // of remembering millions of single values (overlays are immutable and shared).
+            let old = model.edits
+            model.applyBulk(changes)
+            registerEditsUndo(old, actionName: actionName)
+            noteHistory(actionName)
+            grid?.cellsDidChange([])
+            return
+        }
         var undo: [(row: Int, col: Int, value: String?)] = []
         for ch in changes {
             undo.append((ch.row, ch.col, model.setSourceValue(ch.row, ch.col, ch.value)))
@@ -287,13 +353,33 @@ final class CSVDocument: NSDocument {
             doc.setCells(undo.reversed(), actionName: actionName)
         }
         undoManager?.setActionName(actionName)
+        noteHistory(actionName)
         grid?.cellsDidChange(changes.map { ($0.row, $0.col) })
     }
 
+    /// Column title edited by the user. In a table without header row this adds one (undoable).
+    /// Undo/redo of a bulk change: swap the whole edit state.
+    private func registerEditsUndo(_ previous: CellEdits, actionName: String) {
+        undoManager?.registerUndo(withTarget: self) { doc in
+            let current = doc.model.edits
+            doc.model.restoreEdits(previous)
+            doc.registerEditsUndo(current, actionName: actionName)
+            doc.grid?.cellsDidChange([])
+        }
+        undoManager?.setActionName(actionName)
+    }
+
+    /// Column title edited by the user. In a table without header row this adds one (undoable).
     func setHeader(sourceColumn c: Int, to value: String?) {
+        let addedRow = !model.hasHeaderRow
+        model.addsHeaderRow = model.addsHeaderRow || addedRow
         let old = model.setHeader(c, value)
-        undoManager?.registerUndo(withTarget: self) { $0.setHeader(sourceColumn: c, to: old) }
-        undoManager?.setActionName("Change Column Title")
+        undoManager?.registerUndo(withTarget: self) { doc in
+            doc.setHeader(sourceColumn: c, to: old)
+            if addedRow { doc.model.addsHeaderRow = false }
+        }
+        undoManager?.setActionName(String(localized: "Change Column Title"))
+        noteHistory(String(localized: "Change Column Title"))
         grid?.headersDidChange()
     }
 
@@ -306,6 +392,7 @@ final class CSVDocument: NSDocument {
             doc.setRowState(current, sortKeys: sortKeys == nil ? nil : currentKeys, actionName: actionName)
         }
         undoManager?.setActionName(actionName)
+        noteHistory(actionName)
         grid?.modelDidChange(resetColumns: false)
     }
 
@@ -362,6 +449,7 @@ final class CSVDocument: NSDocument {
         model.restoreColumns(cols)
         undoManager?.registerUndo(withTarget: self) { $0.setColumns(current, actionName: actionName) }
         undoManager?.setActionName(actionName)
+        noteHistory(actionName)
         grid?.modelDidChange(resetColumns: true)
     }
 
@@ -391,6 +479,7 @@ final class CSVDocument: NSDocument {
             return
         }
         let cols = model.columns.enumerated().filter { !viewCols.contains($0.offset) }.map(\.element)
+        recordStep(.removeColumns(.init(columns: viewCols.map(model.header))))
         setColumns(cols, actionName: viewCols.count == 1 ? String(localized: "Delete Column") : String(localized: "Delete Columns"))
     }
 
@@ -400,7 +489,8 @@ final class CSVDocument: NSDocument {
         let old = qsSchema
         qsSchema = s
         undoManager?.registerUndo(withTarget: self) { $0.setQSSchema(old) }
-        undoManager?.setActionName("Change QuickStatements Schema")
+        undoManager?.setActionName(String(localized: "Change QuickStatements Schema"))
+        noteHistory(String(localized: "Change QuickStatements Schema"))
     }
 
     /// Write the schema next to the saved file (also on “Save As” in another format).
@@ -428,6 +518,7 @@ final class CSVDocument: NSDocument {
             let newRows = self.model.rows
             self.model.restoreRows(oldRows)
             self.model.sortKeys = oldKeys
+            self.recordStep(.sort(.init(keys: keys.map { .init(column: self.model.title(forSource: $0.column), ascending: $0.ascending) })))
             self.setRowState(newRows, sortKeys: keys, actionName: keys.isEmpty ? String(localized: "Clear Sort") : String(localized: "Sort"))
         }
     }
@@ -518,7 +609,11 @@ final class CSVDocument: NSDocument {
         case "public.tab-separated-values-text": fmt = .tsv
         default: fmt = saveFormat.isText ? saveFormat : .csv
         }
-        let d = saveDialect ?? (fmt == .csv && inputKind == .text ? dialect : fmt.dialect(basedOn: dialect))
+        // Overwriting a text file keeps its dialect. Documents without a file (new, pasted — the
+        // pasted text may be tab-separated) get the format's default dialect, also when saved via
+        // the title bar popover, which runs no save panel.
+        let keepsDialect = fmt == .csv && inputKind == .text && fileURL != nil
+        let d = saveDialect ?? (keepsDialect ? dialect : fmt.dialect(basedOn: dialect))
         return (fmt, d, false)
     }
 
@@ -541,16 +636,18 @@ final class CSVDocument: NSDocument {
             alert.informativeText = String(localized: "Excel can display at most \(XLSXWriter.maxRows.formatted()) rows. The remaining rows will not be exported.")
             alert.runModal()
         }
+        let used = target(for: saveOperation, typeName: typeName)
         super.save(to: url, ofType: typeName, for: saveOperation) { [weak self] error in
             defer { completionHandler(error) }
             guard let self, error == nil else { return }
             if saveOperation != .autosaveElsewhereOperation && saveOperation != .autosaveAsOperation {
                 self.writeSidecar(next: url)
             }
-            if saveOperation == .saveAsOperation, let acc {
-                // After “Save As” the new file is the source for ⌘S.
-                self.saveFormat = acc.format
-                self.saveDialect = acc.dialect
+            if saveOperation == .saveAsOperation {
+                // After “Save As” (panel or title bar popover) the new file is the source for ⌘S,
+                // in the format it was written in.
+                self.saveFormat = acc?.format ?? used.0
+                self.saveDialect = acc?.dialect ?? used.1
                 self.importedName = nil
             }
             if saveOperation == .saveAsOperation || saveOperation == .saveToOperation {
@@ -600,9 +697,11 @@ final class CSVDocument: NSDocument {
         switch item.action {
         case #selector(openInExcel(_:)): return ExternalApp.excel.url != nil
         case #selector(openInLibreOffice(_:)): return ExternalApp.libreOffice.url != nil
+        case #selector(saveRecipe(_:)): return history.hasRepeatableSteps
+        case #selector(csvApplyRecipe(_:)): return !isIndexing
         case #selector(toggleHeaderRow(_:)):
             (item as? NSMenuItem)?.state = dialect.hasHeader ? .on : .off
-            return true
+            return source != nil
         default: return super.validateUserInterfaceItem(item)
         }
     }

@@ -7,18 +7,34 @@ struct GRELTemplate: Identifiable {
     let title: String
     let expression: String
 
+    /// Date format of the system region (dd.MM.yyyy, MM/dd/yyyy, dd/MM/yyyy …).
+    static let localDatePattern = DateFormatter.dateFormat(fromTemplate: "ddMMyyyy", options: 0, locale: .current) ?? "yyyy-MM-dd"
+    static var localDateExample: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = localDatePattern
+        return f.string(from: DateComponents(calendar: Calendar(identifier: .gregorian), year: 2024, month: 3, day: 12).date!)
+    }
+
+    /// Sound keys, the one for the UI language first.
+    static var soundKeys: [GRELTemplate] {
+        let soundex = GRELTemplate(title: String(localized: "Sound key (Soundex, English)"), expression: "value.phonetic(\"soundex\")")
+        let cologne = GRELTemplate(title: String(localized: "Sound key (Cologne phonetics, German)"), expression: "value.phonetic(\"cologne\")")
+        return UILanguage.isGerman ? [cologne, soundex] : [soundex, cologne]
+    }
+
     static let all: [(group: String, items: [GRELTemplate])] = [
         (String(localized: "Text"), [
             GRELTemplate(title: String(localized: "Clean up spaces"), expression: "value.trim().replace(/\\s+/, \" \")"),
             GRELTemplate(title: String(localized: "UPPERCASE"), expression: "value.toUppercase()"),
             GRELTemplate(title: String(localized: "lowercase"), expression: "value.toLowercase()"),
             GRELTemplate(title: String(localized: "Capitalize Words"), expression: "value.toTitlecase()"),
-            GRELTemplate(title: String(localized: "Decode HTML entities (&amp;uuml; → ü)"), expression: "value.unescape(\"html\")"),
+            GRELTemplate(title: String(localized: "Decode HTML entities (&amp;eacute; → é)"), expression: "value.unescape(\"html\")"),
             GRELTemplate(title: String(localized: "Keep only digits"), expression: "value.replace(/\\D/, \"\")"),
             GRELTemplate(title: String(localized: "Postal code to 5 digits"), expression: "value.trim().padLeft(5)"),
         ]),
         (String(localized: "Date"), [
-            GRELTemplate(title: String(localized: "Date → 12.03.2024"), expression: "value.toDate().toString(\"dd.MM.yyyy\")"),
+            GRELTemplate(title: String(localized: "Date → \(localDateExample)"), expression: "value.toDate().toString(\"\(localDatePattern)\")"),
             GRELTemplate(title: String(localized: "Date → 2024-03-12 (ISO)"), expression: "value.toDate().toString(\"yyyy-MM-dd\")"),
             GRELTemplate(title: String(localized: "Date → year"), expression: "value.toDate().datePart(\"years\")"),
             GRELTemplate(title: String(localized: "Date → weekday"), expression: "value.toDate().datePart(\"weekday\")"),
@@ -27,7 +43,7 @@ struct GRELTemplate: Identifiable {
         (String(localized: "Numbers"), [
             GRELTemplate(title: String(localized: "Text → number (file format)"), expression: "value.toNumber()"),
             GRELTemplate(title: String(localized: "Number → English (1234.56)"), expression: "value.toNumber().toString()"),
-            GRELTemplate(title: String(localized: "Number → file format, 2 decimals (1.234,56)"), expression: "formatNumber(value.toNumber(), 2)"),
+            GRELTemplate(title: String(localized: "Number → file format, 2 decimals"), expression: "formatNumber(value.toNumber(), 2)"),
             GRELTemplate(title: String(localized: "Round to 2 decimals"), expression: "round(value.toNumber(), 2)"),
         ]),
         (String(localized: "Split & Extract"), [
@@ -39,7 +55,7 @@ struct GRELTemplate: Identifiable {
         ]),
         (String(localized: "Compare"), [
             GRELTemplate(title: String(localized: "Comparison key (fingerprint)"), expression: "value.fingerprint()"),
-            GRELTemplate(title: String(localized: "Sound key (Cologne phonetics)"), expression: "value.phonetic(\"cologne\")"),
+        ] + soundKeys + [
             GRELTemplate(title: String(localized: "Empty → “n/a”"), expression: String(localized: "if(isBlank(value), \"n/a\", value)")),
         ]),
     ]

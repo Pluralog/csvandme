@@ -8,20 +8,32 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
   number format are detected automatically.
 - **View:** sort (multiple keys, umlauts sorted next to their base letter), AutoFilter like
   Excel/LibreOffice, find & replace with regular expressions.
+- **New:** an empty table (⌘N) or a table from the clipboard (⌥⌘N) — cells copied from Excel or
+  Numbers, an HTML table from the browser, or CSV text.
 - **Edit:** cells, rows and columns with full undo; insert, hide, split and merge columns.
-- **Check:** column profile with issues (invalid emails/URLs, postal codes, different
-  spellings, stray spaces …), duplicates (exact, fuzzy fingerprint, Cologne phonetics),
+  Pasting past the last row or column extends the table.
+- **Large tables:** go to row/column (⌘J), freeze columns while scrolling horizontally;
+  VoiceOver reads the cells.
+- **Check:** structure check while reading (rows with a different number of fields, unclosed
+  quotes, mixed line endings, NUL bytes), column profile with issues (invalid emails/URLs, postal codes, different
+  spellings, stray spaces …), duplicates (exact, fuzzy fingerprint, same sound via Soundex or Cologne phonetics),
   comparison with a second file.
 - **Transform:** [GREL](https://openrefine.org/docs/manual/grelfunctions) expressions as in
   OpenRefine (75 functions, live preview), or an instruction in your own words processed
   by Apple Intelligence **on device**.
+- **Repeat:** every change is listed in the history; the repeatable ones (GREL, split/merge,
+  rename, sort, duplicates, replace, rows deleted by a filter — also a GREL row filter) are saved
+  as a **recipe** (`.cmrecipe`, JSON) and applied to the next delivery or to a whole folder of
+  files. OpenRefine operation histories can be opened as recipes.
 - **Pseudonymize:** replace personal data with random IDs and restore them later from a
   key file.
 - **Save:** CSV in the detected dialect (unchanged rows are written byte for byte),
-  “CSV (Excel, German)”, TSV, XLSX, ODS.
+  “CSV for Excel” (UTF-8 with BOM and the list separator of your region), TSV, XLSX, ODS.
 
-The UI is available in **English and German**. The in-app help (⌘?) documents every
-feature with examples.
+The UI is available in **English and German** — by default the system's language, changeable
+in Settings → General → Language (after a restart). Number and date formats follow the
+region in System Settings and the file's detected format, never the UI language. The in-app
+help (⌘?) documents every feature with examples.
 
 ## Two variants
 
@@ -61,6 +73,7 @@ make install-plus     # replace /Applications/CSVandMePlus.app
 make app SANDBOX=1    # App Store variant signed with the App Sandbox entitlements
 make check            # debug build of both variants
 make test             # unit tests (CMCore, CMWikidata)
+make bench            # performance check against a per-machine baseline
 CSVANDME_LIVE=1 make test   # additionally against the real Wikidata services
 make strings          # update the String Catalog from the source
 ```
@@ -76,11 +89,11 @@ arguments as documents:
 
 ```sh
 CSVANDME_CONVERT=input.xlsx CSVANDME_CONVERT_OUT=output.csv \
-CSVANDME_CONVERT_FORMAT=csvExcelGerman \
+CSVANDME_CONVERT_FORMAT=csvExcel \
   build/CSVandMe.app/Contents/MacOS/CSVandMe
 ```
 
-Formats: `csv`, `csvExcelGerman`, `tsv`, `xlsx`, `ods`. `CSVANDME_BENCH=1` additionally
+Formats: `csv`, `csvExcel` (the old name `csvExcelGerman` still works), `tsv`, `xlsx`, `ods`. `CSVANDME_BENCH=1` additionally
 prints timings for loading, indexing, sorting and searching. (Not available in a
 sandboxed build — the sandbox only grants access to files the user chose.)
 
@@ -88,6 +101,7 @@ sandboxed build — the sandbox only grants access to files the user chose.)
 
 ```
 Sources/CMCore       all logic, Foundation only, unit-tested (parsing, model, writers, GREL, ZIP)
+  Steps/             repeatable steps, recipes, StepRunner, batch processing, OpenRefine import
 Sources/CMWikidata   network side of Wikidata (CSVandME+ only)
 Sources/CSVandMe     AppKit app (NSDocument, NSTableView); SwiftUI for panels and dialogs
   Wikidata/          Wikidata UI — compiled only for CSVandME+
@@ -116,13 +130,29 @@ English is the development language; German is the first translation.
   `Sources/CSVandMe/Wikidata/WikidataHelp+en.swift` / `+de.swift`), as do the GREL
   function descriptions (`GRELLibrary.swift` / `GRELLibrary+de.swift`).
 
-**Adding a language:** add it to `CFBundleLocalizations` in `Resources/Info.plist`, add the
-translations to the catalog (in Xcode or by editing the JSON), create
-`Resources/<lang>.lproj/InfoPlist.strings`, and add help/GREL texts for the language
-(`UILanguage` picks them).
+Rules that keep the app international:
 
-The Apple Intelligence prompts are intentionally German (see `ColumnAI.swift`); English
-instructions work too.
+- **Language ≠ region.** The UI language (`UILanguage`, chosen in Settings or by the
+  system) only picks texts. Number/date formats come from the file's detected locale or
+  `Dialect.systemLocale` (the region in System Settings); there is no hard-coded `de_DE`
+  default. Exports for Excel use the region's list separator (`Dialect.excel()`).
+- **Examples belong to their language.** English texts use English examples (names,
+  places, number formats), German texts German ones — including the GREL help examples
+  (`GRELLibrary.docs` vs. `GRELLibrary.germanExamples`, both tested).
+- **Words the heuristics look for** in instructions or column titles (anonymization
+  style, key/name/postal-code columns) live per language in `CMCore/Text/Keywords.swift`;
+  lookups use all languages, since data and instructions don't always match the UI.
+
+**Adding a language:** add it to `CFBundleLocalizations` in `Resources/Info.plist` and to
+`AppLanguage.available`, add the translations to the catalog (in Xcode or by editing the
+JSON), create `Resources/<lang>.lproj/InfoPlist.strings`, add help/GREL texts and examples
+for the language (`UILanguage` picks them), and its words to `Keywords.swift`.
+
+The Apple Intelligence prompts exist in English and German (`ColumnAI.Prompts`, plus one
+`@Generable` type per language because `@Guide` descriptions are static); they follow the
+UI language — other languages use the English prompts. With prompts in one language the
+small model answers in that language even when told otherwise, so a new UI language needs
+its own probed prompt set.
 
 ## App Sandbox
 
@@ -148,7 +178,7 @@ cached on disk. Apple Intelligence runs on device.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Planned features: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## License
 

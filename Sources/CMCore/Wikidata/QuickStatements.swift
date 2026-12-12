@@ -10,7 +10,7 @@ public struct QSSource: Codable, Equatable, Sendable {
     public var item: String?
     public var itemLabel: String?
     public var today: Bool?
-    /// language for monolingual text from a column (default “de”)
+    /// language for monolingual text from a column (nil = `QSGenerator.defaultLanguage`)
     public var lang: String?
     /// unit or currency (QID) for quantities without their own unit, e.g. Q4916 euro for donations
     /// (P8093)
@@ -566,6 +566,10 @@ public enum QSGenerator {
         public var error: String?
     }
 
+    /// Language of monolingual text when neither the cell nor the source names one (schemas saved
+    /// before the language field existed): the user's preferred language.
+    public static var defaultLanguage: String { UILanguage.preferredContentLanguage }
+
     /// Cell value → QuickStatements values for a datatype. `unit` applies to quantities without
     /// their own unit.
     public static func convert(_ raw: String, type: String?, lang: String?, unit: String? = nil,
@@ -624,9 +628,9 @@ public enum QSGenerator {
         case "monolingualtext":
             let pairs: [(String, String)]
             if let cell {
-                pairs = cell.values.map { ($0.lang ?? lang ?? "de", $0.text ?? $0.label ?? "") }
+                pairs = cell.values.map { ($0.lang ?? lang ?? defaultLanguage, $0.text ?? $0.label ?? "") }
             } else {
-                pairs = [(lang ?? "de", trimmed)]
+                pairs = [(lang ?? defaultLanguage, trimmed)]
             }
             var out: [String] = []
             for (l, s) in pairs where !s.isEmpty {

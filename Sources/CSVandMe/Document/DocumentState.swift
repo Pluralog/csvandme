@@ -10,6 +10,8 @@ final class DocumentState: ObservableObject {
     @Published var sheet = 0
     @Published var sheetNames: [String] = []
     @Published var isText = true
+    /// False for documents created in the app (⌘N): nothing was imported, so there are no options.
+    @Published var hasImportOptions = true
 
     @Published var stats: SelectionStats?
     @Published var statsPending = false
@@ -22,10 +24,18 @@ final class DocumentState: ObservableObject {
     @Published var hiddenColumns = 0
     /// Why only certain rows are shown (profile, file comparison).
     @Published var filterNote: String?
+    /// Structure check of a text file (nil while indexing and for other formats).
+    @Published var structure: StructureReport?
+
+    enum InspectorTab: String { case importOptions, history }
+    @Published var inspectorTab = InspectorTab.importOptions
 
     /// Set by the document: adopts a new dialect/sheet.
     var apply: ((Dialect, Int) -> Void)?
     var toggleInspector: (() -> Void)?
+    /// Opens the inspector if it is collapsed.
+    var revealInspector: (() -> Void)?
+    var showStructure: (() -> Void)?
     #if WIKIDATA
     /// Shows the Wikidata sidebar (first Wikidata column).
     var revealWikidataSidebar: (() -> Void)?

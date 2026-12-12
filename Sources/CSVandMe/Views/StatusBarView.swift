@@ -28,6 +28,16 @@ struct StatusBarView: View {
                 }
                 .foregroundStyle(.secondary)
             }
+            if let s = state.structure, s.hasIssues {
+                Button {
+                    state.showStructure?()
+                } label: {
+                    Label("Structure problems", systemImage: "exclamationmark.triangle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.orange)
+                .help("Rows with a different number of fields, an unclosed quote, mixed line endings or NUL bytes — click for details.")
+            }
             if let note = state.filterNote {
                 Text(note).foregroundStyle(Theme.accentSwiftUI).lineLimit(1)
             }
@@ -59,7 +69,7 @@ struct StatusBarView: View {
     }
 
     private var rowsText: String {
-        let f = { (n: Int) in n.formatted(.number.locale(Locale(identifier: "de_DE"))) }
+        let f = { (n: Int) in n.formatted(.number.locale(Locale.current)) }
         let cols = String(localized: "\(f(state.columns)) columns") + (state.hiddenColumns > 0 ? String(localized: " (\(f(state.hiddenColumns)) hidden)") : "")
         if state.visibleRows != state.totalRows {
             return String(localized: "\(f(state.visibleRows)) of \(f(state.totalRows)) rows · \(cols)")

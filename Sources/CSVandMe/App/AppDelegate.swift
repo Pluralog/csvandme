@@ -5,28 +5,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: NSWindow?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        UserDefaults.standard.register(defaults: Theme.defaults)
         UserDefaults.standard.register(defaults: [
-            "gridFontSize": 12.0,
             "fallbackEncoding": "windows1252",
             "statsCharacters": true,
             "statsWords": true,
             "statsSum": true,
             "statsMean": true,
             "statsMedian": true,
+            "launchAction": LaunchAction.openPanel.rawValue,
         ])
+        Theme.reload()
+        // One observer for all windows: reload once, then let every grid redraw.
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
+            if Theme.reload() { NotificationCenter.default.post(name: Theme.didChange, object: nil) }
+        }
         NSApp.mainMenu = MainMenu.build()
         DispatchQueue.global(qos: .utility).async { ExternalApp.removeOldExports() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         ExternalApp.removeOldExports()
+        AppLanguage.relaunchIfRequested()
     }
 
-    /// Show the open panel instead of an empty document (viewer app).
-    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { true }
+    /// What happens at launch (and on a Dock click without windows) — setting “At launch”.
+    enum LaunchAction: String, CaseIterable {
+        case openPanel = "open", newDocument = "new", nothing = "none"
+
+        static var current: LaunchAction {
+            UserDefaults.standard.string(forKey: "launchAction").flatMap(LaunchAction.init(rawValue:)) ?? .openPanel
+        }
+    }
+
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        LaunchAction.current != .nothing
+    }
 
     func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        NSDocumentController.shared.openDocument(nil)
+        switch LaunchAction.current {
+        case .openPanel:
+            NSDocumentController.shared.openDocument(nil)
+        case .newDocument:
+            NSDocumentController.shared.newDocument(nil)
+        case .nothing:
+            return false
+        }
         return true
     }
 
@@ -56,5 +80,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func csvShowHelp(_ sender: Any?) { AppHelpWindow.show() }
+    @MainActor @objc func csvApplyRecipeToFolder(_ sender: Any?) { BatchWindow.show(recipe: nil) }
     @objc func csvShowGRELHelp(_ sender: Any?) { AppHelpWindow.show(.grelBasics) }
 }

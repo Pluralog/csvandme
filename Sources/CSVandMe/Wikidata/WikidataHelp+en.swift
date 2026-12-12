@@ -6,7 +6,7 @@ extension HelpContent {
         .h("Reconcile column (⌥⌘W)"),
         .bullets([
             "**Type** (optional) narrows the search, e.g. city (Q515) or human (Q5). “Load Preview” queries 8 values and suggests the most frequent types.",
-            "**Conditions:** property = value from a column (e.g. country P17 = column “Country”, date of birth P569 = column “Born”) or a **fixed value** for all rows (e.g. P17 = Q183) — this separates places and persons with the same name.",
+            "**Conditions:** property = value from a column (e.g. country P17 = column “Country”, date of birth P569 = column “Born”) or a **fixed value** for all rows (e.g. P17 = Q183) — this separates places and persons with the same name. For properties whose value is an item (e.g. country P17), the fixed-value field searches Wikidata: type “Germany” and pick the hit to fill in Q183. Free text or a QID typed directly still work.",
             "**Several values per cell** (“Berlin; Hamburg”): every part is reconciled separately and collected in the same cell.",
             "**Confirm automatically:** only if the service is certain (default), additionally at score ≥ 90 with a gap ≥ 10, or never.",
             "Every different value is queried only once. Cancelling asks whether to keep the results so far; **“Continue Reconciliation”** on the Wikidata column fetches cells that were not queried (orange).",
@@ -49,7 +49,7 @@ extension HelpContent {
             "**Item properties** (e.g. P31, P17): values without a QID — text like “unknown”, candidates, “no match”, “New item” — are **silently ignored**: no statement, no message. Only confirmed Wikidata cells and texts with a QID (Q64, Wikidata URL) result in statements; this also applies to qualifiers and references.",
         ]),
         .h("Privacy"),
-        .p("When reconciling (and in the preview), the **values of the column** and of the hint columns are sent to the reconciliation service (default: wikidata-reconciliation.wmcloud.org, configurable under Settings → Wikidata). The dialog states the number beforehand. Responses containing cell values are not cached on the Mac. “Add Values”, “Use Column with QIDs” and the export only query QIDs and property numbers at www.wikidata.org. Only reconcile personal data if you are allowed to."),
+        .p("When reconciling (and in the preview), the **values of the column** and of the hint columns are sent to the reconciliation service (default: wikidata-reconciliation.wmcloud.org, configurable under Settings → Wikidata). Labels and the reconciliation language follow the **“Label language”** there — empty means your preferred system language, then English and “mul”. The dialog states the number beforehand. Responses containing cell values are not cached on the Mac. “Add Values”, “Use Column with QIDs” and the export only query QIDs and property numbers at www.wikidata.org. Only reconcile personal data if you are allowed to."),
         .example("Link places with Wikidata and add the country", [
             "Select the column “City”, **⌥⌘W**, “Load Preview”, choose the type “municipality of Germany”, column “Country” → country (P17) as a hint, “Reconcile”.",
             "Wikidata → “Show Unconfirmed” and check the yellow cells by double-click.",

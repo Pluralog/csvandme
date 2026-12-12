@@ -67,3 +67,18 @@ public enum ColumnMerge {
         return (skipEmpty ? t.filter { !$0.isEmpty } : t).joined(separator: separator)
     }
 }
+
+/// Spreadsheet-style column names: 0 → “A”, 25 → “Z”, 26 → “AA”. Titles for new, empty
+/// documents and for columns created by pasting past the last column.
+public enum ColumnLetters {
+    public static func name(_ index: Int) -> String {
+        var n = max(0, index) + 1
+        var s = ""
+        while n > 0 {
+            let r = (n - 1) % 26
+            s = String(UnicodeScalar(UInt8(65 + r))) + s
+            n = (n - 1) / 26
+        }
+        return s
+    }
+}

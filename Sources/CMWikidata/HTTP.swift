@@ -1,3 +1,4 @@
+import CMCore
 import Foundation
 
 /// Shared settings for all Wikidata requests.
@@ -13,9 +14,9 @@ public enum WikidataConfig {
     public static let defaultReconEndpoint = "https://wikidata-reconciliation.wmcloud.org"
     public static let apiURL = URL(string: "https://www.wikidata.org/w/api.php")!
 
-    /// Language from the settings: “de” → [de, en, mul].
+    /// Language from the settings: “de” → [de, en, mul]; empty = the user's preferred language.
     public static func languages(_ primary: String) -> [String] {
-        var out = [primary.isEmpty ? "de" : primary.lowercased()]
+        var out = [primary.isEmpty ? UILanguage.preferredContentLanguage : primary.lowercased()]
         for l in ["en", "mul"] where !out.contains(l) { out.append(l) }
         return out
     }

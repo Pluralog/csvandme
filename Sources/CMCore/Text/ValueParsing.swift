@@ -137,8 +137,12 @@ public struct DateParser: Sendable {
     public let dayFirst: Bool
 
     public init(localeIdentifier: String) {
-        // en_US schreibt MM/dd/yyyy, fast alle anderen dd/MM/yyyy.
+        // en_US writes MM/dd/yyyy, almost all others dd/MM/yyyy.
         dayFirst = !localeIdentifier.hasPrefix("en_US")
+    }
+
+    public init(dayFirst: Bool) {
+        self.dayFirst = dayFirst
     }
 
     public func parse(_ s: String) -> Double? {

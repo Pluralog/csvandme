@@ -234,7 +234,7 @@ struct QSSchemaView: View {
                                 ForEach(QSTerm.Kind.allCases, id: \.self) { Text($0.title).tag($0) }
                             }
                             .labelsHidden().frame(width: 130)
-                            TextField("de", text: $t.lang).frame(width: 50)
+                            TextField(WikidataPrefs.language, text: $t.lang).frame(width: 50)
                             QSSourcePicker(source: $t.source, columns: model.columns, allowToday: false, allowItem: false,
                                            samples: model.samples)
                             Button { model.schema.terms.removeAll { $0.id == t.id } } label: { Image(systemName: "minus.circle") }
@@ -546,7 +546,7 @@ struct QSSourcePicker: View {
         let valid = QSGenerator.isLanguageCode(source.lang ?? "")
         return HStack(spacing: 4) {
             Text("Language").foregroundStyle(.secondary)
-            TextField("de", text: Binding(get: { source.lang ?? "" },
+            TextField(WikidataPrefs.language, text: Binding(get: { source.lang ?? "" },
                                          set: { source.lang = $0.trimmingCharacters(in: .whitespaces).lowercased() }))
                 .frame(width: 50)
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(valid ? Color.clear : Color.red))

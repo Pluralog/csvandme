@@ -9,6 +9,7 @@ translations and pull requests are welcome.
   decisions (performance tricks, AppKit workarounds, user requirements). Please keep those
   constraints in mind; several look odd but fix real bugs.
 - Bigger changes: open an issue first so we can agree on the approach.
+- [docs/ROADMAP.md](docs/ROADMAP.md) lists the planned features and their priorities.
 
 ## Conventions
 
@@ -22,6 +23,10 @@ translations and pull requests are welcome.
 - **Both variants must build:** Wikidata UI/network code belongs in
   `Sources/CSVandMe/Wikidata/` or `Sources/CMWikidata/`; core files only get short
   `#if WIKIDATA` blocks. The base variant must never contain network code.
+- **New data-changing features should be repeatable:** describe them as a `Step`
+  (`Sources/CMCore/Steps/`, referencing columns by title), implement it in `StepRunner`, and
+  record it from the app via `CSVDocument.recordStep(_:)` — then history, recipes and batch
+  processing work automatically. Recipe JSON must stay readable: add only optional fields.
 - Swift 5 language mode is deliberate (AppKit + GCD without Sendable ceremony).
 
 ## User-visible text
@@ -35,8 +40,13 @@ translations and pull requests are welcome.
 - Every user-visible change also updates the **in-app help in both languages**
   (`Sources/CSVandMe/Views/Help/HelpContent+en.swift` and `+de.swift`, Wikidata pages in
   `Sources/CSVandMe/Wikidata/WikidataHelp+*.swift`). New GREL functions need a
-  description and an example in `GRELLibrary.swift` (English) and `GRELLibrary+de.swift`;
+  description and an example in `GRELLibrary.swift` (English, evaluated with en_US) and
+  `GRELLibrary+de.swift` (`germanDocs` + `germanExamples`, evaluated with de_DE);
   `GRELTests.testHelpExamples` evaluates every example.
+- Keep the app international: examples belong to their language (English names and
+  number formats in English texts, German ones in German texts); never hard-code a locale
+  such as `de_DE` as a default — use the file's dialect or `Dialect.systemLocale`; words that
+  heuristics look for in user text go per language into `CMCore/Text/Keywords.swift`.
 
 ## Checklist for a pull request
 
@@ -44,6 +54,7 @@ translations and pull requests are welcome.
 make check   # both variants build
 make test    # all tests pass
 make strings # catalog in sync, no untranslated keys
+make bench   # for changes in hot paths (parsing, indexing, sort, filter, writers): no regression > 10 %
 ```
 
 - Describe what changed and how you tested it (ideally with a sample file).

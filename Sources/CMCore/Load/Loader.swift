@@ -44,6 +44,14 @@ public final class TextSource: @unchecked Sendable {
         bufferEncoding = sniffed.encoding
     }
 
+    /// Text that is only in memory (e.g. pasted from the clipboard).
+    public init(data: Data, fallback: TextEncoding = .windows1252) {
+        raw = data as NSData
+        sniffed = DialectSniffer.sniff(raw: raw, fallbackEncoding: fallback)
+        buffer = TextBuffer.make(raw: raw, encoding: sniffed.encoding)
+        bufferEncoding = sniffed.encoding
+    }
+
     /// Provider for a dialect; `quickLimit` indexes only the beginning (immediate display), the
     /// rest follows via `completeIndex`.
     public func provider(for dialect: Dialect, quickLimit: Int? = nil) -> CSVRowProvider {
@@ -122,7 +130,7 @@ public enum Converter {
         }
         let wb = try WorkbookSource(url: url, kind: kind)
         var base = Dialect()
-        base.localeIdentifier = DialectSniffer.normalizedLocale(Locale.current.identifier)
+        base.localeIdentifier = Dialect.systemLocale
         let np = NumberParser(dialect: base)
         let s = sheet ?? wb.firstNonEmptySheet(numbers: np)
         let d = wb.dialect(sheet: s, base: base)

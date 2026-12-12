@@ -2,7 +2,7 @@ import Foundation
 
 /// Issue in a column; `rows` are source rows (to show them via the row filter).
 public struct ProfileIssue: Sendable, Identifiable {
-    public enum Kind: Int, CaseIterable, Sendable { case notNumber, notDate, edgeSpace, doubleSpace, lineBreak, email, url, plz, variant }
+    public enum Kind: Int, CaseIterable, Sendable { case notNumber, notDate, edgeSpace, doubleSpace, lineBreak, email, url, postalCode, variant }
     public var id: Kind { kind }
     public let kind: Kind
     public let title: String
@@ -10,6 +10,8 @@ public struct ProfileIssue: Sendable, Identifiable {
     public let rows: [Int32]
     /// Example values (at most 3).
     public let examples: [String]
+    /// `postalCode`: the usual number of digits in this column.
+    public var digits: Int? = nil
 }
 
 public struct ColumnProfile: Sendable {
@@ -48,7 +50,9 @@ public enum ColumnProfiler {
         var numbers: [Double] = []
         var dates = 0
         var lenMin = Int.max, lenMax = 0, lenSum = 0
-        var at = 0, http = 0, fourFiveDigits = 0
+        var at = 0, http = 0
+        /// Values of only ASCII digits, by length (index 0 = longer than 9).
+        var digitLengths = [Int](repeating: 0, count: 10)
     }
 
     public static func profile(_ input: PipelineInput, rows: [Int32], column: Int, title: String,
@@ -76,7 +80,7 @@ public enum ColumnProfiler {
                     if let d = np.parse(t) { p.numbers.append(d) } else if dp.parse(t) != nil { p.dates += 1 }
                     if t.contains("@") { p.at += 1 }
                     if t.hasPrefix("http://") || t.hasPrefix("https://") { p.http += 1 }
-                    if (t.count == 4 || t.count == 5), t.allSatisfy(\.isASCII), t.allSatisfy(\.isNumber) { p.fourFiveDigits += 1 }
+                    if t.utf8.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }) { p.digitLengths[t.utf8.count < 10 ? t.utf8.count : 0] += 1 }
                 }
                 (base + ci).pointee = p
             }
@@ -89,7 +93,8 @@ public enum ColumnProfiler {
             all.numbers += p.numbers
             all.dates += p.dates
             all.lenMin = Swift.min(all.lenMin, p.lenMin); all.lenMax = Swift.max(all.lenMax, p.lenMax); all.lenSum += p.lenSum
-            all.at += p.at; all.http += p.http; all.fourFiveDigits += p.fourFiveDigits
+            all.at += p.at; all.http += p.http
+            for i in all.digitLengths.indices { all.digitLengths[i] += p.digitLengths[i] }
         }
         let filled = n - all.empty
         let numberShare = filled > 0 ? Double(all.numbers.count) / Double(filled) : 0
@@ -99,10 +104,17 @@ public enum ColumnProfiler {
         let isEmail = filled > 0 && (lowerTitle.contains("mail") || Double(all.at) / Double(filled) >= 0.8)
         let isURL = filled > 0 && (lowerTitle == "url" || lowerTitle == "loc" || lowerTitle.contains("website")
                                    || Double(all.http) / Double(filled) >= 0.8)
-        let isPLZ = filled > 0 && (lowerTitle.contains("plz") || lowerTitle.contains("postleitzahl")
-                                   || (lowerTitle.contains("zip") && Double(all.fourFiveDigits) / Double(filled) >= 0.5))
-        // postal codes are identifiers, not quantities — no sum/mean
-        let kind: ColumnKind = isPLZ ? .text : numberShare >= 0.9 ? .number : (dateShare >= 0.9 ? .date : .text)
+        // Postal codes (title in one of the languages of `ColumnTitleWords.postalCode`) are
+        // identifiers, not quantities — no sum/mean. Their length differs by country (DE/US/FR 5,
+        // AT/CH/DK 4 digits, UK letters), so the check takes the usual length from the column:
+        // only if most values are digits of one length (3–9) do the others count as issues.
+        let isPostal = filled > 0 && ColumnTitleWords.contains(title, ColumnTitleWords.postalCode)
+        let postalDigits: Int? = {
+            guard isPostal, let best = (3...9).max(by: { all.digitLengths[$0] < all.digitLengths[$1] }),
+                  Double(all.digitLengths[best]) / Double(filled) >= 0.5 else { return nil }
+            return best
+        }()
+        let kind: ColumnKind = isPostal ? .text : numberShare >= 0.9 ? .number : (dateShare >= 0.9 ? .date : .text)
 
         // Schreibvarianten: gleicher Fingerprint, verschiedene Schreibung → Minderheiten
         var variants: [String: String] = [:] // minority value → most frequent spelling
@@ -139,7 +151,9 @@ public enum ColumnProfiler {
                     let range = NSRange(t.startIndex..., in: t)
                     if isEmail, emailRegex.firstMatch(in: t, range: range) == nil { h[Kind.email.rawValue].append(r) }
                     if isURL, urlRegex.firstMatch(in: t, range: range) == nil { h[Kind.url.rawValue].append(r) }
-                    if isPLZ, !(t.count == 5 && t.allSatisfy { $0.isASCII && $0.isNumber }) { h[Kind.plz.rawValue].append(r) }
+                    if let d = postalDigits, !(t.utf8.count == d && t.utf8.allSatisfy { $0 >= 0x30 && $0 <= 0x39 }) {
+                        h[Kind.postalCode.rawValue].append(r)
+                    }
                     if variants[v] != nil { h[Kind.variant.rawValue].append(r) }
                 }
                 (base + ci).pointee = h
@@ -158,16 +172,19 @@ public enum ColumnProfiler {
             return out
         }
         var issues: [ProfileIssue] = []
-        func add(_ k: Kind, _ title: String, _ explanation: String) {
+        func add(_ k: Kind, _ title: String, _ explanation: String, digits: Int? = nil) {
             let rs = rowsOf(k)
             guard !rs.isEmpty else { return }
-            issues.append(ProfileIssue(kind: k, title: title, explanation: explanation, rows: rs, examples: examples(rs)))
+            issues.append(ProfileIssue(kind: k, title: title, explanation: explanation, rows: rs, examples: examples(rs), digits: digits))
         }
         add(.notNumber, String(localized: "Not a number"), String(localized: "The column contains almost only numbers; these values cannot be read as a number."))
         add(.notDate, String(localized: "No readable date"), String(localized: "The column contains almost only dates; these are not readable."))
         add(.email, String(localized: "Invalid email address"), String(localized: "Expected: name@domain.tld"))
         add(.url, String(localized: "Invalid URL"), String(localized: "Expected: https://…"))
-        add(.plz, String(localized: "Not a 5-digit postal code"), String(localized: "German postal codes have 5 digits (leading zero missing?)."))
+        if let d = postalDigits {
+            add(.postalCode, String(localized: "Postal code not in the usual format"),
+                String(localized: "Most postal codes in this column have \(d) digits (leading zero missing?)."), digits: d)
+        }
         add(.variant, String(localized: "Different spelling"), String(localized: "Same value with different spelling, case or punctuation — most common spelling: ")
             + (variants.first.map { "“\($0.value)”" } ?? ""))
         add(.edgeSpace, String(localized: "Spaces at start/end"), String(localized: "Invisible, but disturbs filters, sorting and duplicate search."))

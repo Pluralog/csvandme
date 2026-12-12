@@ -27,7 +27,7 @@ public final class GRELEvaluator {
     var vars: [String: GValue] = [:]
     var ctx = GRELContext(value: "")
     private var formatters: [String: DateFormatter] = [:]
-    private var numberFormatters: [Int: NumberFormatter] = [:]
+    private var numberFormatters: [String: NumberFormatter] = [:]
     let calendar: Calendar
 
     public init(dialect: Dialect = Dialect()) {
@@ -98,14 +98,15 @@ public final class GRELEvaluator {
 
     /// For `formatNumber` — creating a NumberFormatter per cell costs seconds over millions of
     /// rows.
-    func numberFormatter(digits: Int, english: Bool) -> NumberFormatter {
-        let key = digits * 2 + (english ? 1 : 0)
+    /// `localeIdentifier` nil = the file's number format.
+    func numberFormatter(digits: Int, localeIdentifier: String?) -> NumberFormatter {
+        let key = "\(digits)|\(localeIdentifier ?? "")"
         if let f = numberFormatters[key] { return f }
         let f = NumberFormatter()
         f.numberStyle = .decimal
         f.minimumFractionDigits = digits
         f.maximumFractionDigits = digits
-        f.locale = Locale(identifier: english ? "en_US" : "de_DE")
+        f.locale = localeIdentifier.map { Locale(identifier: $0) } ?? locale
         numberFormatters[key] = f
         return f
     }

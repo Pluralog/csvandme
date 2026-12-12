@@ -53,8 +53,7 @@ final class JSONTests: XCTestCase {
     }
 
     func testRootArraysAndJSONLines() throws {
-        let np = NumberParser(dialect: Dialect())
-        // The default dialect is de_DE → decimal comma.
+        let np = NumberParser(localeIdentifier: "de_DE") // decimal comma
         let grid = try JSONWorkbook(data: Data("[[\"a\",\"b\"],[1,2.5]]".utf8))
         XCTAssertFalse(grid.hasFixedHeader(sheet: 0))
         XCTAssertEqual(try grid.loadSheet(0, numbers: np), [["a", "b"], ["1", "2,5"]])

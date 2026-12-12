@@ -59,7 +59,8 @@ public struct Dialect: Equatable, Codable, Sendable {
     /// 1-based as in LibreOffice.
     public var fromRow = 1
     public var hasHeader = true
-    public var localeIdentifier = "de_DE"
+    /// Number/date format (decimal separator, day before month). Default: the system region.
+    public var localeIdentifier = Dialect.systemLocale
 
     public var quotedAsText = false
     public var detectSpecialNumbers = true
@@ -73,14 +74,20 @@ public struct Dialect: Equatable, Codable, Sendable {
 
     public static var csv: Dialect { Dialect() }
 
-    /// What German Excel opens cleanly by double-click.
-    public static var excelGerman: Dialect {
+    /// `language_REGION` of the system's regional settings (en_US, de_DE, fr_CH …).
+    public static var systemLocale: String { DialectSniffer.normalizedLocale(Locale.current.identifier) }
+
+    /// What Excel in the given region opens cleanly by double-click: UTF-8 with BOM, CRLF and the
+    /// region's list separator — a semicolon where the decimal separator is a comma (de, fr, es,
+    /// it, nl, pl …), otherwise a comma.
+    public static func excel(localeIdentifier: String = Dialect.systemLocale) -> Dialect {
         var d = Dialect()
-        d.comma = false
-        d.semicolon = true
+        d.localeIdentifier = localeIdentifier
+        let semicolon = d.locale.decimalSeparator == ","
+        d.comma = !semicolon
+        d.semicolon = semicolon
         d.hasBOM = true
         d.lineEnding = .crlf
-        d.localeIdentifier = "de_DE"
         return d
     }
 

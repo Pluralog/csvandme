@@ -26,6 +26,13 @@ final class GridCellView: NSView {
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
 
+    // MARK: Accessibility (the cell draws its text itself, so VoiceOver needs it explicitly)
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .staticText }
+    override func accessibilityValue() -> Any? { WDCell.isCell(text) ? CellDisplay.text(text) : text }
+    override func isAccessibilitySelected() -> Bool { isSelected }
+
     static var attributes: [NSAttributedString.Key: Any] = makeAttributes(right: false)
     static var attributesRight: [NSAttributedString.Key: Any] = makeAttributes(right: true)
 
@@ -86,10 +93,11 @@ final class GridCellView: NSView {
             (display as NSString).draw(with: r, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
                                        attributes: alignRight ? Self.attributesRight : Self.attributes)
         }
-        if isCursor {
-            Theme.accent.setStroke()
-            let path = NSBezierPath(rect: bounds.insetBy(dx: 1, dy: 1))
-            path.lineWidth = 2
+        if isCursor && Theme.cursorWidth > 0 {
+            Theme.cursorColor.setStroke()
+            let w = Theme.cursorWidth
+            let path = NSBezierPath(rect: bounds.insetBy(dx: w / 2, dy: w / 2))
+            path.lineWidth = w
             path.stroke()
         }
     }
@@ -221,11 +229,19 @@ final class GridHeaderView: NSTableHeaderView {
 }
 
 /// Row numbers as the scroll view's vertical ruler: stays in place while scrolling horizontally; a
-/// click selects whole rows.
+/// click selects whole rows. With frozen columns the ruler is wider and also draws those columns'
+/// cells (the table hides them) — clicks there select, double-clicks edit.
 final class RowRulerView: NSRulerView {
     weak var table: NSTableView?
     weak var controller: GridViewController?
     private var dragAnchor: Int?
+    /// Dragging that started in a frozen cell (cell selection instead of row selection).
+    private var draggingCells = false
+    /// Widths of the frozen columns (view columns 0..<count).
+    var frozenWidths: [CGFloat] = [] { didSet { if frozenWidths != oldValue { needsDisplay = true } } }
+    /// Width of the row-number part.
+    private(set) var numberWidth: CGFloat = 44
+    private let scratch = GridCellView()
 
     init(scrollView: NSScrollView, table: NSTableView) {
         self.table = table
@@ -236,44 +252,106 @@ final class RowRulerView: NSRulerView {
 
     required init(coder: NSCoder) { fatalError() }
 
+    override var isFlipped: Bool { true }
     override var requiredThickness: CGFloat { ruleThickness }
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .ruler }
+    override func accessibilityLabel() -> String? { String(localized: "Row numbers") }
 
     func updateThickness(rowCount: Int) {
         let digits = max(3, String(rowCount).count)
-        let w = ceil(CGFloat(digits) * Theme.gridFontSize * 0.62) + 16
+        numberWidth = ceil(CGFloat(digits) * Theme.gridFontSize * 0.62) + 16
+        let w = numberWidth + frozenWidths.reduce(0, +)
         if abs(w - ruleThickness) > 0.5 { ruleThickness = w }
+    }
+
+    func frozenColumnX(_ i: Int) -> CGFloat { numberWidth + frozenWidths.prefix(i).reduce(0, +) }
+
+    func frozenCellRect(row: Int, col: Int) -> NSRect {
+        guard let table, col < frozenWidths.count else { return .zero }
+        let rr = convert(table.rect(ofRow: row), from: table)
+        return NSRect(x: frozenColumnX(col), y: rr.minY, width: frozenWidths[col], height: rr.height)
+    }
+
+    /// Frozen column at an x position in the ruler.
+    func frozenColumn(atX x: CGFloat) -> Int? {
+        guard x >= numberWidth else { return nil }
+        var left = numberWidth
+        for (i, w) in frozenWidths.enumerated() {
+            if x < left + w { return i }
+            left += w
+        }
+        return nil
     }
 
     override func drawHashMarksAndLabels(in rect: NSRect) {
         guard let table else { return }
         Theme.rulerBackground.setFill()
         bounds.fill()
-        NSColor.separatorColor.setFill()
-        NSRect(x: bounds.maxX - 1, y: bounds.minY, width: 1, height: bounds.height).fill()
 
         let visible = table.visibleRect
         let range = table.rows(in: visible)
-        guard range.length > 0 else { return }
         let p = NSMutableParagraphStyle()
         p.alignment = .right
         let font = NSFont.monospacedDigitSystemFont(ofSize: max(9, Theme.gridFontSize - 1.5), weight: .regular)
         let selected = controller?.selectedRowSet ?? IndexSet()
-        for row in range.location..<(range.location + range.length) {
-            let rr = convert(table.rect(ofRow: row), from: table)
-            if selected.contains(row) {
-                Theme.selectionFill.setFill()
-                NSRect(x: 0, y: rr.minY, width: bounds.width - 1, height: rr.height).fill()
+        let frozen = !frozenWidths.isEmpty
+        let backgrounds = NSColor.alternatingContentBackgroundColors
+        if range.length > 0 {
+            for row in range.location..<(range.location + range.length) {
+                let rr = convert(table.rect(ofRow: row), from: table)
+                if selected.contains(row) {
+                    Theme.selectionFill.setFill()
+                    NSRect(x: 0, y: rr.minY, width: numberWidth - 1, height: rr.height).fill()
+                }
+                let attrs: [NSAttributedString.Key: Any] = [
+                    .font: font,
+                    .foregroundColor: selected.contains(row) ? Theme.accent : Theme.rulerText,
+                    .paragraphStyle: p,
+                ]
+                let h = ceil(font.ascender - font.descender)
+                let r = NSRect(x: 2, y: rr.midY - h / 2, width: numberWidth - 8, height: h)
+                // empty row at the end: typing here creates a new row
+                let label = controller?.isNewRow(row) == true ? "＋" : "\(row + 1)"
+                (label as NSString).draw(with: r, options: .usesLineFragmentOrigin, attributes: attrs)
+                if frozen, let controller {
+                    let area = NSRect(x: numberWidth, y: rr.minY, width: bounds.width - numberWidth, height: rr.height)
+                    (Theme.zebra && backgrounds.count > 1 ? backgrounds[row % 2] : backgrounds[0]).setFill()
+                    area.fill()
+                    drawFrozenCells(row: row, rowRect: rr, controller: controller)
+                }
             }
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: font,
-                .foregroundColor: selected.contains(row) ? Theme.accent : Theme.rulerText,
-                .paragraphStyle: p,
-            ]
-            let h = ceil(font.ascender - font.descender)
-            let r = NSRect(x: 2, y: rr.midY - h / 2, width: bounds.width - 8, height: h)
-            // empty row at the end: typing here creates a new row
-            let label = controller?.isNewRow(row) == true ? "＋" : "\(row + 1)"
-            (label as NSString).draw(with: r, options: .usesLineFragmentOrigin, attributes: attrs)
+        }
+        NSColor.separatorColor.setFill()
+        NSRect(x: numberWidth - 1, y: bounds.minY, width: 1, height: bounds.height).fill()
+        if frozen {
+            // a stronger line marks the end of the frozen area
+            NSColor.separatorColor.setFill()
+            NSRect(x: bounds.maxX - 2, y: bounds.minY, width: 2, height: bounds.height).fill()
+        }
+    }
+
+    private func drawFrozenCells(row: Int, rowRect rr: NSRect, controller: GridViewController) {
+        let mask = Theme.gridLines.mask
+        for (i, w) in frozenWidths.enumerated() {
+            let r = NSRect(x: frozenColumnX(i), y: rr.minY, width: w, height: rr.height)
+            guard i < controller.model.columnCount else { break }
+            controller.configure(scratch, row: row, sourceColumn: controller.model.sourceColumn(i))
+            scratch.frame = NSRect(origin: .zero, size: r.size)
+            NSGraphicsContext.saveGraphicsState()
+            let t = NSAffineTransform()
+            t.translateX(by: r.minX, yBy: r.minY)
+            t.concat()
+            NSRect(origin: .zero, size: r.size).clip()
+            scratch.draw(scratch.bounds)
+            NSGraphicsContext.restoreGraphicsState()
+            Theme.gridLine.setFill()
+            if mask.contains(.solidVerticalGridLineMask) {
+                NSRect(x: r.maxX - 1, y: r.minY, width: 1, height: r.height).fill()
+            }
+            if mask.contains(.solidHorizontalGridLineMask) {
+                NSRect(x: r.minX, y: r.maxY - 1, width: r.width, height: 1).fill()
+            }
         }
     }
 
@@ -285,12 +363,27 @@ final class RowRulerView: NSRulerView {
         return table.row(at: NSPoint(x: max(0, table.visibleRect.minX) + 1, y: p.y))
     }
 
+    private func frozenColumn(at event: NSEvent) -> Int? {
+        frozenColumn(atX: convert(event.locationInWindow, from: nil).x)
+    }
+
     override func mouseDown(with event: NSEvent) {
         let r = row(at: event)
         guard r >= 0, let controller else { return }
         window?.makeFirstResponder(table)
         let shift = event.modifierFlags.contains(.shift)
         let cmd = event.modifierFlags.contains(.command)
+        if let c = frozenColumn(at: event) {
+            let p = CellPos(row: r, col: c)
+            if event.clickCount == 2 {
+                controller.beginEditing(at: p)
+                return
+            }
+            controller.mouseSelect(p, extend: shift, add: cmd)
+            draggingCells = true
+            return
+        }
+        draggingCells = false
         if shift, let a = controller.selection.anchor?.row {
             controller.selectRows(min(a, r)...max(a, r), adding: false, anchorRow: a)
             dragAnchor = a
@@ -301,23 +394,99 @@ final class RowRulerView: NSRulerView {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let a = dragAnchor, let table else { return }
+        guard let table else { return }
         table.autoscroll(with: event)
         var r = row(at: event)
         if r < 0 {
             let p = table.convert(event.locationInWindow, from: nil)
             r = p.y < table.visibleRect.minY ? max(0, table.rows(in: table.visibleRect).location) : table.numberOfRows - 1
         }
+        if draggingCells {
+            // inside the frozen area, or on into the table's columns
+            let tp = table.convert(event.locationInWindow, from: nil)
+            let c = frozenColumn(at: event) ?? max(table.column(at: tp), frozenWidths.count - 1)
+            controller?.dragSelect(to: CellPos(row: r, col: max(0, c)))
+            return
+        }
+        guard let a = dragAnchor else { return }
         controller?.selectRows(min(a, r)...max(a, r), adding: false, anchorRow: a)
     }
 
-    override func mouseUp(with event: NSEvent) { dragAnchor = nil }
+    override func mouseUp(with event: NSEvent) {
+        dragAnchor = nil
+        draggingCells = false
+    }
 
-    /// Right-click on a row number: row context menu.
+    /// Right-click on a row number: row context menu; on a frozen cell: cell context menu.
     override func menu(for event: NSEvent) -> NSMenu? {
         let r = row(at: event)
         guard r >= 0, let controller else { return nil }
         window?.makeFirstResponder(table)
+        if let c = frozenColumn(at: event) { return controller.cellContextMenu(at: CellPos(row: r, col: c)) }
         return controller.rowContextMenu(at: r)
+    }
+}
+
+/// Headers of the frozen columns, above the ruler (`GridScrollView` positions it).
+final class FrozenHeaderView: NSView {
+    weak var controller: GridViewController?
+
+    override var isFlipped: Bool { true }
+
+    private var ruler: RowRulerView? { controller?.ruler }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.windowBackgroundColor.setFill()
+        bounds.fill()
+        guard let controller, let ruler else { return }
+        // same appearance as the real header, so the semi-transparent chevrons match
+        let appearance = controller.table.headerView?.effectiveAppearance ?? effectiveAppearance
+        appearance.performAsCurrentDrawingAppearance {
+            for (i, w) in ruler.frozenWidths.enumerated() where i < controller.table.tableColumns.count {
+                let r = NSRect(x: ruler.frozenColumnX(i), y: 0, width: w, height: bounds.height)
+                controller.table.tableColumns[i].headerCell.draw(withFrame: r, in: self)
+            }
+        }
+        NSColor.separatorColor.setFill()
+        NSRect(x: bounds.minX, y: bounds.maxY - 1, width: bounds.width, height: 1).fill()
+        NSRect(x: bounds.maxX - 2, y: 0, width: 2, height: bounds.height).fill()
+    }
+
+    private func column(at event: NSEvent) -> (Int, NSRect)? {
+        guard let ruler else { return nil }
+        let p = convert(event.locationInWindow, from: nil)
+        guard let i = ruler.frozenColumn(atX: p.x) else { return nil }
+        return (i, NSRect(x: ruler.frozenColumnX(i), y: 0, width: ruler.frozenWidths[i], height: bounds.height))
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let controller, let (vc, rect) = column(at: event) else { return }
+        let p = convert(event.locationInWindow, from: nil)
+        if GridHeaderCell.buttonRect(in: rect).contains(p) {
+            controller.showColumnMenu(viewColumn: vc)
+            return
+        }
+        controller.frozenHeaderClicked(viewColumn: vc, event: event)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let controller, let (vc, _) = column(at: event) else { return nil }
+        return controller.headerContextMenu(viewColumn: vc)
+    }
+}
+
+/// Scroll view that places the frozen columns' header above the ruler.
+final class GridScrollView: NSScrollView {
+    weak var frozenHeader: FrozenHeaderView?
+
+    override func tile() {
+        super.tile()
+        guard let frozenHeader, let ruler = verticalRulerView, rulersVisible,
+              let headerClip = (documentView as? NSTableView)?.headerView?.superview else { return }
+        frozenHeader.frame = NSRect(x: ruler.frame.minX, y: headerClip.frame.minY,
+                                    width: ruler.frame.width, height: headerClip.frame.height)
+        // The header clip view extends under the ruler and is re-added by tiling — keep the
+        // frozen header on top so it gets the clicks.
+        if subviews.last !== frozenHeader { addSubview(frozenHeader, positioned: .above, relativeTo: nil) }
     }
 }
