@@ -1,7 +1,7 @@
 import Foundation
 
-/// Eine Datei mit (evtl. mehreren) Tabellenblättern. Geladen wird je Blatt;
-/// Zahlen werden mit dem Dezimaltrenner der Locale als Text dargestellt.
+/// A file with (possibly several) sheets. Loaded per sheet; numbers are rendered as text with the
+/// locale's decimal separator.
 public protocol Workbook: AnyObject {
     var sheetNames: [String] { get }
     func loadSheet(_ index: Int, numbers: NumberParser) throws -> [[String]]
@@ -17,7 +17,7 @@ public enum WorkbookError: Error, LocalizedError {
     }
 }
 
-/// Gemeinsamer SAX-Unterbau: Elementnamen ohne Präfix, Attribute per lokalem Namen.
+/// Shared SAX base: element names without prefix, attributes by local name.
 class SAXHandler: NSObject, XMLParserDelegate {
     func run(_ data: Data) throws {
         let p = XMLParser(data: data)
@@ -25,7 +25,7 @@ class SAXHandler: NSObject, XMLParserDelegate {
         p.shouldResolveExternalEntities = false
         p.delegate = self
         if !p.parse(), let e = p.parserError {
-            throw WorkbookError.unreadable("XML-Fehler: \(e.localizedDescription)")
+            throw WorkbookError.unreadable(String(localized: "XML error: \(e.localizedDescription)"))
         }
     }
 
@@ -37,7 +37,7 @@ class SAXHandler: NSObject, XMLParserDelegate {
 }
 
 extension Array where Element == [String] {
-    /// Leere Zeilen/Spalten am Ende entfernen.
+    /// Remove empty rows/columns at the end.
     func trimmedGrid() -> [[String]] {
         var rows = self.map { r -> [String] in
             var r = r
@@ -49,7 +49,7 @@ extension Array where Element == [String] {
     }
 }
 
-/// Spaltenbuchstaben eines Zellbezugs („BC12“ → 54) — 0-basiert.
+/// Column letters of a cell reference (“BC12” → 54) — 0-based.
 func columnIndex(fromReference ref: String) -> Int? {
     var n = 0
     var any = false

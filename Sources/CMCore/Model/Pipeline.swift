@@ -4,7 +4,7 @@ public enum ColumnKind: Sendable { case number, date, text }
 
 public struct PipelineInput: @unchecked Sendable {
     public let source: SourceTable
-    /// Datenzeilen inkl. neu angelegter.
+    /// Data rows including newly added ones.
     public let rowCount: Int
     public let dialect: Dialect
     public let columns: [Int]
@@ -13,19 +13,19 @@ public struct PipelineInput: @unchecked Sendable {
     public let sortKeys: [SortKey]
     public let filters: [Int: ColumnFilter]
     public let search: SearchSpec?
-    /// Nur diese Quellzeilen zeigen (Profil-Auffälligkeiten, Datei-Unterschiede).
+    /// Show only these source rows (profile issues, file differences).
     public var rowSubset: Set<Int32>? = nil
-    /// Grundreihenfolge nach eingefügten Zeilen (`RowState.manual`), ohne Gelöschte.
+    /// Base order after inserted rows (`RowState.manual`), without deleted ones.
     public var manualOrder: [Int32]? = nil
-    /// Wikidata-Facetten (Quellspalte → Facette), UND-verknüpft.
+    /// Wikidata facets (source column → facet), combined with AND.
     public var wdFacets: [Int: WDFacet] = [:]
 }
 
-/// Sortieren und Filtern im Hintergrund — parallel über Zeilenblöcke.
+/// Sorting and filtering in the background — parallel over row chunks.
 public enum Pipeline {
     static let chunk = 1 << 15
 
-    /// Liefert (Sortierreihenfolge, gefilterte Sicht); nil = Identität.
+    /// Returns (sort order, filtered view); nil = identity.
     public static func run(_ input: PipelineInput, cancel: CancelToken? = nil) -> (order: [Int32]?, visible: [Int32]?)? {
         let reader = ValueReader(input)
         let n = input.rowCount
@@ -51,7 +51,7 @@ public enum Pipeline {
 
         let rows = order ?? TableModel.identity(n, minus: input.deleted)
         let matchers = activeFilters.map { ($0.key, FilterMatcher($0.value, dialect: input.dialect)) }
-        // Rohbytes-Vorfilter nur für die einfache Suche über alle Spalten.
+        // Raw-byte pre-filter only for the simple search across all columns.
         let raw = spec.flatMap { sp in
             !sp.regex && !sp.caseSensitive && sp.columns == nil ? RawSearch(input: input, needle: sp.text) : nil
         }
@@ -61,8 +61,8 @@ public enum Pipeline {
             for (c, m) in matchers where !m.matches(reader.display(r, c)) { return false }
             for (c, f) in facets where !f.matches(reader.value(r, c)) { return false }
             if let matcher {
-                // Schnell: ASCII-Suche in den Rohbytes; nur bei Umlauten o. ä.
-                // im Datensatz oder bearbeiteten Zeilen genau prüfen.
+                // Fast: ASCII search in the raw bytes; check exactly only for records with umlauts
+                // etc. or edited rows.
                 if let raw, !editedRows.contains(r) {
                     let m = raw.match(r)
                     if m == .yes { return true }
@@ -82,7 +82,7 @@ public enum Pipeline {
     // MARK: Sortieren
 
     static func sort(_ rows: [Int32], n: Int, keys: [SortKey], reader: ValueReader, cancel: CancelToken?) -> [Int32]? {
-        // Schlüssel je Sortierspalte, indiziert über die Quellzeile.
+        // Key per sort column, indexed by source row.
         var numKeys: [[Double]?] = []
         var textKeys: [[String]?] = []
         for k in keys {
@@ -111,7 +111,7 @@ public enum Pipeline {
             return sortSingle(rows, numbers: numKeys[0], texts: textKeys[0], ascending: keys[0].ascending, cancel: cancel)
         }
 
-        // Vergleich: Leeres/Nicht-Zahlen immer ans Ende, Gleichstand → Originalreihenfolge.
+        // Comparison: empty/non-numbers always at the end, ties → original order.
         func cmp(_ a: Int32, _ b: Int32) -> Bool {
             for (i, k) in keys.enumerated() {
                 if let nk = numKeys[i] {
@@ -134,8 +134,8 @@ public enum Pipeline {
         return cancel?.isCancelled == true ? nil : out
     }
 
-    /// Schneller Pfad für eine Sortierspalte: Paare (Schlüssel, Zeile) direkt
-    /// sortieren; Leeres/Nicht-Zahlen stabil ans Ende.
+    /// Fast path for one sort column: sort (key, row) pairs directly; empty/non-numbers stably at
+    /// the end.
     static func sortSingle(_ rows: [Int32], numbers: [Double]?, texts: [String]?, ascending: Bool, cancel: CancelToken?) -> [Int32]? {
         var tail: [Int32] = []
         if let nk = numbers {
@@ -165,12 +165,11 @@ public enum Pipeline {
         return pairs.map(\.1) + tail
     }
 
-    /// Sortierschlüssel: Groß/Klein ignorieren; Umlaute und Akzente sind
-    /// eigene Buchstaben direkt nach ihrem Grundbuchstaben (A < Ä < B,
-    /// O < Ö < P, U < Ü < V); ß zählt wie „ss“. Umsetzung: Zeichen zerlegen
-    /// (ä → a + ¨) und das Akzentzeichen durch einen Marker ersetzen, der nach
-    /// allen Buchstaben sortiert — so gewinnt „az“ gegen „äa“, aber „ä“ < „b“.
-    /// Reines ASCII ohne Foundation — das ist der Normalfall und schneller.
+    /// Sort key: ignore case; umlauts and accented letters are letters of their own directly after
+    /// their base letter (A < Ä < B, O < Ö < P, U < Ü < V); ß counts as “ss”. Implementation:
+    /// decompose characters (ä → a + ¨) and replace the accent by a marker that sorts after all
+    /// letters — so “az” wins against “äa”, but “ä” < “b”. Pure ASCII without Foundation — that's
+    /// the normal case and faster.
     @inline(__always)
     static func foldKey(_ s: String, locale: Locale) -> String {
         var ascii = true
@@ -196,7 +195,7 @@ public enum Pipeline {
         return String(out)
     }
 
-    /// Wert pro Quellzeile, parallel berechnet.
+    /// Value per source row, computed in parallel.
     static func extract<T>(_ n: Int, cancel: CancelToken?, empty: T, _ f: (Int) -> T) -> [T]? {
         var out = [T](repeating: empty, count: n)
         let chunks = (n + chunk - 1) / chunk
@@ -231,15 +230,14 @@ public enum Pipeline {
         return parts.flatMap { $0 }
     }
 
-    // MARK: Werteliste für den AutoFilter
+    // MARK: Value list for the AutoFilter
 
     public struct DistinctValues: Sendable {
         public var values: [(value: String, count: Int)]
         public var truncated: Bool
     }
 
-    /// Verschiedene Werte einer Spalte (über alle nicht gelöschten Zeilen),
-    /// natürlich sortiert, höchstens `limit`.
+    /// Distinct values of a column (over all non-deleted rows), naturally sorted, at most `limit`.
     public static func distinctValues(_ input: PipelineInput, column: Int, limit: Int = 20_000, cancel: CancelToken? = nil) -> DistinctValues? {
         let reader = ValueReader(input)
         let n = input.rowCount
@@ -271,7 +269,7 @@ public enum Pipeline {
     }
 }
 
-/// Zellwerte für Hintergrundläufe: Bearbeitung vor Quelle, CSV ohne Cache.
+/// Cell values for background runs: edits before source, CSV without cache.
 struct ValueReader: @unchecked Sendable {
     let source: SourceTable
     let dialect: Dialect
@@ -300,19 +298,19 @@ struct ValueReader: @unchecked Sendable {
         return source.field(r, c)
     }
 
-    /// Wert für Sortierung/Filter/Werteliste: Wikidata-Zellen als Labels.
+    /// Value for sorting/filtering/value list: Wikidata cells as labels.
     @inline(__always)
     func display(_ r: Int, _ c: Int) -> String { CellDisplay.text(value(r, c)) }
 }
 
 public enum ColumnTyper {
-    /// Typ einer Quellspalte (Stichprobe) — z. B. für die Sortierrichtung
-    /// beim Doppelklick auf den Spaltenkopf.
+    /// Type of a source column (sample) — e.g. for the sort direction on double-clicking the column
+    /// header.
     public static func kind(_ input: PipelineInput, column: Int) -> ColumnKind {
         kind(reader: ValueReader(input), column: column)
     }
 
-    /// Typ aus einer gleichmäßig verteilten Stichprobe nicht-leerer Werte.
+    /// Type from an evenly distributed sample of non-empty values.
     static func kind(reader: ValueReader, column: Int) -> ColumnKind {
         let n = reader.source.rowCount
         let step = max(1, n / 2000)
@@ -379,7 +377,7 @@ struct FilterMatcher: @unchecked Sendable {
 }
 
 
-/// Groß/klein-unabhängige ASCII-Suche direkt im CSV-Puffer.
+/// Case-insensitive ASCII search directly in the CSV buffer.
 struct RawSearch: @unchecked Sendable {
     enum Result { case yes, no, unsure }
     let csv: CSVRowProvider
@@ -433,8 +431,8 @@ struct RawSearch: @unchecked Sendable {
 }
 
 extension Pipeline {
-    /// Status-Zählung einer Wikidata-Spalte über alle nicht gelöschten Zeilen;
-    /// nil = keine Wikidata-Spalte (erste nicht leere Zellen sind keine) oder abgebrochen.
+    /// Status counts of a Wikidata column over all non-deleted rows; nil = not a Wikidata column
+    /// (the first non-empty cells aren't) or cancelled.
     public static func wikidataStats(_ input: PipelineInput, column: Int, cancel: CancelToken? = nil) -> WDColumnStats? {
         let reader = ValueReader(input)
         let n = input.rowCount
@@ -457,7 +455,7 @@ extension Pipeline {
         return parts.reduce(WDColumnStats(), +)
     }
 
-    /// Sind die ersten nicht leeren Zellen (bis 20) überwiegend Wikidata-Zellen?
+    /// Are the first non-empty cells (up to 20) mostly Wikidata cells?
     public static func isWikidataColumn(_ input: PipelineInput, column: Int) -> Bool {
         isWikidataColumn(reader: ValueReader(input), column: column, rows: input.rowCount)
     }

@@ -1,11 +1,9 @@
 import Foundation
 
-/// JSON als Tabelle (vereinfacht, wie generisches XML): Jedes Array von
-/// Objekten, das über Objektschlüssel erreichbar ist, wird ein Blatt — das
-/// größte zuerst. Verschachtelte Objekte werden zu Spalten „a.b.c“, Arrays
-/// innerhalb eines Datensatzes mit „; “ zusammengefasst. Restliche Felder
-/// des Wurzelobjekts landen im Blatt „Übrige Felder“ (eine Zeile).
-/// JSON Lines (ein Wert pro Zeile) wird wie ein Wurzel-Array behandelt.
+/// JSON as a table (simplified, like generic XML): every array of objects reachable via object keys
+/// becomes a sheet — the largest first. Nested objects become columns “a.b.c”, arrays inside a
+/// record are joined with “; ”. Remaining fields of the root object go into the sheet “Other
+/// fields” (one row). JSON Lines (one value per line) is treated like a root array.
 public final class JSONWorkbook: Workbook {
     private let root: JSONValue
     private let sheets: [Sheet]
@@ -13,8 +11,8 @@ public final class JSONWorkbook: Workbook {
 
     struct Sheet {
         let name: String
-        let path: [String]      // Objektschlüssel ab Wurzel
-        let isRest: Bool        // „Übrige Felder“
+        let path: [String]      // object keys from the root
+        let isRest: Bool        // “Other fields”
     }
 
     public convenience init(url: URL) throws {
@@ -33,15 +31,15 @@ public final class JSONWorkbook: Workbook {
         if case .object(let fields) = root {
             let sheetPaths = Set(s.map(\.path))
             if fields.contains(where: { !sheetPaths.contains([$0.key]) }) {
-                s.append(Sheet(name: s.isEmpty ? "Objekt" : "Übrige Felder", path: [], isRest: true))
+                s.append(Sheet(name: s.isEmpty ? String(localized: "Object") : String(localized: "Other fields"), path: [], isRest: true))
             }
         }
         if s.isEmpty { s = [Sheet(name: "JSON", path: [], isRest: true)] }
         sheets = s
     }
 
-    /// Hat das Blatt immer eine Kopfzeile (Spaltennamen aus den Schlüsseln)?
-    /// Nur Arrays von Arrays liefern Rohzeilen — dort entscheidet die Erkennung.
+    /// Does the sheet always have a header row (column names from the keys)? Only arrays of arrays
+    /// yield raw rows — there the detection decides.
     public func hasFixedHeader(sheet index: Int) -> Bool {
         guard sheets.indices.contains(index), !sheets[index].isRest,
               case .array(let items)? = value(at: sheets[index].path) else { return true }
@@ -62,7 +60,7 @@ public final class JSONWorkbook: Workbook {
             return [rec.columns, rec.row(count: rec.columns.count)]
         }
         guard case .array(let items)? = value(at: sheet.path) else { return [] }
-        // Array von Arrays: Zeilen direkt übernehmen.
+        // Array of arrays: take the rows directly.
         if !items.isEmpty, items.allSatisfy({ if case .array = $0 { true } else { false } }) {
             return items.map { item -> [String] in
                 guard case .array(let cells) = item else { return [] }
@@ -98,14 +96,13 @@ public final class JSONWorkbook: Workbook {
         return v
     }
 
-    /// Arrays über Objektschlüssel suchen (nicht in Arrays hinein — deren
-    /// Inhalt gehört zum Datensatz).
+    /// Look for arrays via object keys (not into arrays — their content belongs to the record).
     private static func collectArrays(_ v: JSONValue, path: [String], into found: inout [(sheet: Sheet, count: Int, records: Bool)]) {
         switch v {
         case .array(let items):
             guard !items.isEmpty else { return }
             let records = items.contains { if case .object = $0 { true } else { false } }
-            let name = path.isEmpty ? "Daten" : path.joined(separator: ".")
+            let name = path.isEmpty ? String(localized: "Data") : path.joined(separator: ".")
             found.append((Sheet(name: name, path: path, isRest: false), items.count, records))
         case .object(let fields):
             for (k, child) in fields { collectArrays(child, path: path + [k], into: &found) }
@@ -124,7 +121,7 @@ public final class JSONWorkbook: Workbook {
         }
     }
 
-    /// Ein flachgeklopfter Datensatz in Schlüsselreihenfolge.
+    /// A flattened record in key order.
     struct Record {
         let numbers: NumberParser
         var columns: [String] = []
@@ -147,7 +144,7 @@ public final class JSONWorkbook: Workbook {
         }
 
         mutating func flatten(_ v: JSONValue, prefix: String) {
-            let name = prefix.isEmpty ? "Wert" : prefix
+            let name = prefix.isEmpty ? String(localized: "Value") : prefix
             switch v {
             case .null: put(name, "")
             case .bool(let b): put(name, b ? "true" : "false")
@@ -161,7 +158,7 @@ public final class JSONWorkbook: Workbook {
             }
         }
 
-        /// `pathPrefix` != nil: Pfade ab Wurzel mitführen, um Blatt-Arrays auszulassen.
+        /// `pathPrefix` != nil: carry paths from the root to skip sheet arrays.
         mutating func flattenObject(_ fields: [(key: String, value: JSONValue)], prefix: String,
                                     pathPrefix: [String]?, excluding: Set<[String]>) {
             for (k, child) in fields {
@@ -176,8 +173,7 @@ public final class JSONWorkbook: Workbook {
             }
         }
 
-        /// Ganzzahlen unverändert (auch jenseits von 2^53), Dezimalzahlen im
-        /// Dezimaltrenner der Locale.
+        /// Integers unchanged (also beyond 2^53), decimals with the locale's decimal separator.
         static func render(_ raw: String, _ numbers: NumberParser) -> String {
             if !raw.contains(where: { $0 == "." || $0 == "e" || $0 == "E" }) { return raw }
             guard let d = Double(raw) else { return raw }
@@ -186,8 +182,7 @@ public final class JSONWorkbook: Workbook {
     }
 }
 
-/// Minimaler JSON-Baum, der — anders als `JSONSerialization` — die
-/// Schlüsselreihenfolge und Zahlen als Text behält.
+/// Minimal JSON tree that — unlike `JSONSerialization` — keeps key order and numbers as text.
 enum JSONValue {
     case null
     case bool(Bool)
@@ -198,13 +193,13 @@ enum JSONValue {
 
     static let maxDepth = 256
 
-    /// Ein Dokument oder JSON Lines (mehrere Werte hintereinander → Array).
+    /// One document or JSON Lines (several values in a row → array).
     static func parseDocument(_ data: Data) throws -> JSONValue {
         try data.withUnsafeBytes { raw -> JSONValue in
             var p = Parser(bytes: raw.bindMemory(to: UInt8.self))
             if p.bytes.count >= 3, p.bytes[0] == 0xEF, p.bytes[1] == 0xBB, p.bytes[2] == 0xBF { p.i = 3 }
             p.skipWS()
-            guard p.i < p.bytes.count else { throw p.error("Die Datei ist leer.") }
+            guard p.i < p.bytes.count else { throw p.error(String(localized: "The file is empty.")) }
             var values = [try p.value(depth: 0)]
             p.skipWS()
             while p.i < p.bytes.count {
@@ -220,7 +215,7 @@ enum JSONValue {
         var i = 0
 
         func error(_ msg: String) -> WorkbookError {
-            .unreadable("JSON-Fehler bei Byte \(i): \(msg)")
+            .unreadable(String(localized: "JSON error at byte \(i): \(msg)"))
         }
 
         mutating func skipWS() {
@@ -228,9 +223,9 @@ enum JSONValue {
         }
 
         mutating func value(depth: Int) throws -> JSONValue {
-            guard depth < JSONValue.maxDepth else { throw error("zu tief verschachtelt") }
+            guard depth < JSONValue.maxDepth else { throw error(String(localized: "nested too deeply")) }
             skipWS()
-            guard i < bytes.count else { throw error("unerwartetes Dateiende") }
+            guard i < bytes.count else { throw error(String(localized: "unexpected end of file")) }
             switch bytes[i] {
             case UInt8(ascii: "{"):
                 i += 1
@@ -239,17 +234,17 @@ enum JSONValue {
                 if i < bytes.count, bytes[i] == UInt8(ascii: "}") { i += 1; return .object(fields) }
                 while true {
                     skipWS()
-                    guard i < bytes.count, bytes[i] == UInt8(ascii: "\"") else { throw error("Schlüssel erwartet") }
+                    guard i < bytes.count, bytes[i] == UInt8(ascii: "\"") else { throw error(String(localized: "key expected")) }
                     let key = try string()
                     skipWS()
-                    guard i < bytes.count, bytes[i] == UInt8(ascii: ":") else { throw error("„:“ erwartet") }
+                    guard i < bytes.count, bytes[i] == UInt8(ascii: ":") else { throw error(String(localized: "“:” expected")) }
                     i += 1
                     fields.append((key, try value(depth: depth + 1)))
                     skipWS()
-                    guard i < bytes.count else { throw error("unerwartetes Dateiende") }
+                    guard i < bytes.count else { throw error(String(localized: "unexpected end of file")) }
                     if bytes[i] == UInt8(ascii: ",") { i += 1; continue }
                     if bytes[i] == UInt8(ascii: "}") { i += 1; return .object(fields) }
-                    throw error("„,“ oder „}“ erwartet")
+                    throw error(String(localized: "“,” or “}” expected"))
                 }
             case UInt8(ascii: "["):
                 i += 1
@@ -259,10 +254,10 @@ enum JSONValue {
                 while true {
                     items.append(try value(depth: depth + 1))
                     skipWS()
-                    guard i < bytes.count else { throw error("unerwartetes Dateiende") }
+                    guard i < bytes.count else { throw error(String(localized: "unexpected end of file")) }
                     if bytes[i] == UInt8(ascii: ",") { i += 1; continue }
                     if bytes[i] == UInt8(ascii: "]") { i += 1; return .array(items) }
-                    throw error("„,“ oder „]“ erwartet")
+                    throw error(String(localized: "“,” or “]” expected"))
                 }
             case UInt8(ascii: "\""):
                 return .string(try string())
@@ -276,24 +271,24 @@ enum JSONValue {
                     if (b >= 0x30 && b <= 0x39) || b == UInt8(ascii: "-") || b == UInt8(ascii: "+")
                         || b == UInt8(ascii: ".") || b == UInt8(ascii: "e") || b == UInt8(ascii: "E") { i += 1 } else { break }
                 }
-                guard i > start else { throw error("unerwartetes Zeichen") }
+                guard i > start else { throw error(String(localized: "unexpected character")) }
                 return .number(String(decoding: UnsafeBufferPointer(rebasing: bytes[start..<i]), as: UTF8.self))
             }
         }
 
         mutating func literal(_ word: String) throws {
             for u in word.utf8 {
-                guard i < bytes.count, bytes[i] == u else { throw error("„\(word)“ erwartet") }
+                guard i < bytes.count, bytes[i] == u else { throw error(String(localized: "“\(word)” expected")) }
                 i += 1
             }
         }
 
-        /// Steht auf dem öffnenden Anführungszeichen.
+        /// Positioned on the opening quote.
         mutating func string() throws -> String {
             i += 1
             let start = i
             while i < bytes.count, bytes[i] != UInt8(ascii: "\""), bytes[i] != UInt8(ascii: "\\") { i += 1 }
-            guard i < bytes.count else { throw error("Zeichenkette nicht beendet") }
+            guard i < bytes.count else { throw error(String(localized: "unterminated string")) }
             if bytes[i] == UInt8(ascii: "\"") {
                 defer { i += 1 }
                 return String(decoding: UnsafeBufferPointer(rebasing: bytes[start..<i]), as: UTF8.self)
@@ -328,11 +323,11 @@ enum JSONValue {
                 default: out.append(e)   // \" \\ \/
                 }
             }
-            throw error("Zeichenkette nicht beendet")
+            throw error(String(localized: "unterminated string"))
         }
 
         mutating func hex4() throws -> UInt32 {
-            guard i + 4 <= bytes.count else { throw error("\\u-Escape unvollständig") }
+            guard i + 4 <= bytes.count else { throw error(String(localized: "incomplete \\u escape")) }
             var v: UInt32 = 0
             for _ in 0..<4 {
                 let b = bytes[i]
@@ -341,7 +336,7 @@ enum JSONValue {
                 case 0x30...0x39: d = b - 0x30
                 case 0x41...0x46: d = b - 0x37
                 case 0x61...0x66: d = b - 0x57
-                default: throw error("ungültiges \\u-Escape")
+                default: throw error(String(localized: "invalid \\u escape"))
                 }
                 v = v << 4 | UInt32(d)
                 i += 1

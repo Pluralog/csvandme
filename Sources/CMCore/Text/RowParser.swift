@@ -18,11 +18,11 @@ public struct RowParser: Sendable {
         merge = dialect.mergeDelimiters
     }
 
-    /// Lage eines Felds im Puffer — ohne Allokation, dekodiert wird erst bei Bedarf.
+    /// Position of a field in the buffer — without allocation, decoded only when needed.
     struct Span {
         var start = 0
         var end = 0
-        /// Bytes nach dem schließenden Anführungszeichen bis zum Trenner.
+        /// bytes after the closing quote up to the separator
         var tailStart = 0
         var tailEnd = 0
         var quoted = false
@@ -37,8 +37,7 @@ public struct RowParser: Sendable {
         return e
     }
 
-    /// Alle Felder eines Datensatzes; `quoted` (falls übergeben) markiert
-    /// Felder, die in Anführungszeichen standen.
+    /// All fields of a record; `quoted` (if given) marks fields that were quoted.
     public func parse(_ buffer: TextBuffer, _ start: Int, _ end: Int, quoted: inout [Bool]) -> [String] {
         let p = buffer.base
         let e = Self.trimLineEnd(p, start, end)
@@ -66,8 +65,8 @@ public struct RowParser: Sendable {
         return parse(buffer, start, end, quoted: &q)
     }
 
-    /// Nur ein Feld — für Sortier-/Filterschlüssel über Millionen Zeilen,
-    /// ohne die übrigen Felder zu dekodieren.
+    /// Only one field — for sort/filter keys over millions of rows, without decoding the other
+    /// fields.
     public func field(_ buffer: TextBuffer, _ start: Int, _ end: Int, column: Int) -> (String, Bool) {
         let p = buffer.base
         let e = Self.trimLineEnd(p, start, end)
@@ -87,12 +86,11 @@ public struct RowParser: Sendable {
         }
     }
 
-    /// Liest ein Feld ab `i`; liefert den Anfang des nächsten Felds oder nil,
-    /// wenn dies das letzte war.
+    /// Reads a field from `i`; returns the start of the next field or nil if this was the last one.
     @inline(__always)
     func nextField(_ p: UnsafePointer<UInt8>, _ i: Int, _ e: Int, _ span: inout Span) -> Int? {
         var k = i
-        // Leerzeichen vor einem öffnenden Anführungszeichen tolerieren.
+        // tolerate spaces before an opening quote
         while k < e && p[k] == 0x20 && !sep[0x20] { k += 1 }
         var j: Int
         if k < e && Int(p[k]) == q {
@@ -158,7 +156,7 @@ public struct RowParser: Sendable {
         return s
     }
 
-    /// Feste Breite: Grenzen sind Zeichenpositionen; Felder werden getrimmt.
+    /// Fixed width: boundaries are character positions; fields are trimmed.
     func parseFixed(_ line: String) -> [String] {
         let chars = Array(line)
         var out: [String] = []

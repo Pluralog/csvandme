@@ -2,7 +2,7 @@ import XCTest
 import CMCore
 @testable import CMWikidata
 
-/// Gegen die echten Dienste — nur mit CSVANDME_LIVE=1 (sonst übersprungen).
+/// Against the real services — only with CSVANDME_LIVE=1 (skipped otherwise).
 final class LiveTests: XCTestCase {
     override func setUpWithError() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["CSVANDME_LIVE"] == "1", "nur mit CSVANDME_LIVE=1")
@@ -47,10 +47,29 @@ extension LiveTests {
 }
 
 extension LiveTests {
+    func testPropertyConstraints() async throws {
+        let c = try await WikidataAPI.constraints(["P8093", "P227", "P31"])
+        let donations = try XCTUnwrap(c["P8093"])
+        XCTAssertTrue(donations.isCurrency)
+        XCTAssertTrue(donations.requiresUnit)
+        XCTAssertTrue(donations.requiredQualifiers.contains("P585"))
+        XCTAssertTrue(donations.singleValue)
+        XCTAssertFalse(try XCTUnwrap(c["P227"]).formats.isEmpty)
+    }
+
     func testExistingValues() async throws {
         let ex = try await WDExisting.fetch(items: ["Q64", "Q1055"], properties: ["P17", "P1"])
         XCTAssertEqual(ex["Q64"], ["P17"])
         XCTAssertEqual(ex["Q1055"], ["P17"])
+    }
+
+    /// Q100151628 has donations (P8093) with point in time (P585) for several years at year
+    /// precision.
+    func testExistingQualifiedValues() async throws {
+        let ex = try await WDExisting.fetchQualified(items: ["Q100151628"], qualified: ["P8093": ["P585"]])
+        let sts = try XCTUnwrap(ex["Q100151628"]?["P8093"])
+        let y2022 = QSMatchValue.fromQS("+2022-00-00T00:00:00Z/9")
+        XCTAssertTrue(sts.contains { $0["P585"]?.contains { $0.matches(y2022) } == true })
     }
 }
 

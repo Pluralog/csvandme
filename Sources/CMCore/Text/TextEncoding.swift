@@ -1,7 +1,7 @@
 import Foundation
 
-/// Zeichensätze, die das Import-Panel anbietet. Intern arbeitet CMCore immer
-/// auf UTF-8 — alles andere wird beim Laden einmal umkodiert.
+/// Character sets offered by the import panel. Internally CMCore always works on UTF-8 — everything
+/// else is transcoded once when loading.
 public enum TextEncoding: String, CaseIterable, Codable, Sendable {
     case utf8
     case utf16LE
@@ -14,18 +14,18 @@ public enum TextEncoding: String, CaseIterable, Codable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .utf8: "Unicode (UTF-8)"
-        case .utf16LE: "Unicode (UTF-16 LE)"
-        case .utf16BE: "Unicode (UTF-16 BE)"
-        case .windows1252: "Westeuropäisch (Windows-1252)"
-        case .isoLatin1: "Westeuropäisch (ISO-8859-1)"
-        case .isoLatin9: "Westeuropäisch (ISO-8859-15)"
-        case .macRoman: "Westeuropäisch (Mac Roman)"
-        case .dos850: "Westeuropäisch (DOS 850)"
+        case .utf8: String(localized: "Unicode (UTF-8)")
+        case .utf16LE: String(localized: "Unicode (UTF-16 LE)")
+        case .utf16BE: String(localized: "Unicode (UTF-16 BE)")
+        case .windows1252: String(localized: "Western European (Windows-1252)")
+        case .isoLatin1: String(localized: "Western European (ISO-8859-1)")
+        case .isoLatin9: String(localized: "Western European (ISO-8859-15)")
+        case .macRoman: String(localized: "Western European (Mac Roman)")
+        case .dos850: String(localized: "Western European (DOS 850)")
         }
     }
 
-    /// Kurzform für die Statusleiste.
+    /// Short form for the status bar.
     public var shortName: String {
         switch self {
         case .utf8: "UTF-8"
@@ -57,7 +57,7 @@ public enum TextEncoding: String, CaseIterable, Codable, Sendable {
 
     public var isUTF16: Bool { self == .utf16LE || self == .utf16BE }
 
-    /// Byte Order Mark, die beim Schreiben vorangestellt wird (falls gewünscht).
+    /// Byte order mark written in front when saving (if wanted).
     public var bom: [UInt8] {
         switch self {
         case .utf8: [0xEF, 0xBB, 0xBF]

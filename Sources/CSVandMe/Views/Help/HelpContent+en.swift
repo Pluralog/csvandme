@@ -1,0 +1,267 @@
+// English help texts (source language). The German translation is in
+// HelpContent+de.swift — keep both in sync.
+extension HelpContent {
+    static let englishCommon: [HelpSection: [HelpBlock]] = [
+        .overview: [
+            .p(AppVariant.hasWikidata
+                ? "csv|and|me+ is a fast viewer and editor for tables — including very large CSV files (10 million rows open in a few seconds). Everything stays on your Mac — only when you start a Wikidata reconciliation are the values of that column sent to the reconciliation service."
+                : "csv|and|me is a fast viewer and editor for tables — including very large CSV files (10 million rows open in a few seconds). Everything stays on your Mac: the app never connects to the internet."),
+            .h("What the app can do"),
+            .bullets([
+                "**Open:** CSV, TSV, TXT (any separator, fixed width), XLSX, ODS, XML, JSON — character set, separator and header row are detected.",
+                "**View:** sort, filter like in Excel (AutoFilter), find and replace with regular expressions.",
+                "**Edit:** cells, rows and columns; split, merge and hide columns.",
+                "**Check:** column profile with issues, duplicates (also fuzzy), comparison with a second file.",
+                "**Transform:** GREL expressions as in OpenRefine, or an AI instruction in your own words (Apple Intelligence, on device).",
+            ] + (AppVariant.hasWikidata ? [
+                "**Wikidata:** reconcile columns with Wikidata (as in OpenRefine), fetch values such as “instance of” or population, and export statements for QuickStatements.",
+            ] : []) + [
+                "**Save:** CSV, “CSV (Excel, German)”, TSV, XLSX, ODS.",
+            ]),
+            .h("Basic principle"),
+            .p("The original file stays unchanged until you save. Every change can be undone with **⌘Z**; changed cells have a red corner. Filters and search only hide rows — saving always writes the whole table in the current sort order."),
+            .example("First steps", [
+                "Open a file by double-clicking it or with **⌘O**.",
+                "If the detection is wrong (e.g. everything in one column), click “UTF-8 · Comma · Header row” at the bottom right and change the separator/character set.",
+                "Double-clicking a column header sorts, clicking the arrow in the header filters.",
+                "Save with **⌘S**.",
+            ]),
+        ],
+        .open: [
+            .p("When opening, the app detects the character set (including UTF-16), separator, string delimiter, fixed width, header row and number format (1,234.56 or 1.234,56). The window appears immediately; very large files finish loading in the background (progress at the bottom right)."),
+            .h("Import options (⌥⌘I)"),
+            .p("The side panel corresponds to LibreOffice's import dialog; every change takes effect immediately:"),
+            .bullets([
+                "**Character set** and **language** (number and date format).",
+                "**From row** — rows before it are skipped (e.g. title rows above the table).",
+                "**First row is header.**",
+                "**Separated** (tab, comma, semicolon, space, custom character) or **fixed width**.",
+                "**Quoted fields as text** — “00123” stays text instead of becoming a number.",
+                "For XLSX/ODS/JSON with several sheets, the **sheet** is chosen here.",
+            ]),
+            .example("Web analytics export with garbled umlauts", [
+                "Open the file — UTF-16 is detected automatically.",
+                "If it still looks wrong: ⌥⌘I → set the character set to “UTF-16” or “Windows-1252”.",
+            ]),
+            .h("XML and JSON"),
+            .p("Both are shown as a simplified table. In **XML**, the most frequent repeated element becomes the row, child elements and attributes (`@name`) become columns; Excel 2003 XML is read sheet by sheet."),
+            .p("In **JSON**, every list of objects becomes its own **sheet** — the largest first, choose under ⌥⌘I. Remaining top-level fields (e.g. source, date, count) are in the sheet “Other fields”."),
+            .bullets([
+                "Nested fields become columns with a dot: `lobbyistIdentity.name`, `donators.totalDonationsEuro.from`.",
+                "Lists inside a record are combined in one cell with “; ”, e.g. “Culture; Digitization; Copyright”.",
+                "Columns appear in file order. Integers stay exact (even very long IDs), decimals get the language's decimal separator, booleans appear as `true`/`false`.",
+                "**JSON Lines** (.jsonl/.ndjson, one record per line) and lists of lists (rows directly) are read as well.",
+                "XML and JSON are never overwritten — ⌘S asks for a new name, e.g. as CSV or XLSX.",
+            ]),
+            .example("Export from a lobby register", [
+                "Open the .json file — the sheet “results” shows one row per entry.",
+                "The column `activitiesAndInterests.fieldsOfInterest.de` contains all fields of interest; use the filter “contains” to search e.g. for “climate”.",
+                "Export with **⇧⌘E** as “CSV (Excel, German)” or XLSX.",
+            ]),
+        ],
+        .view: [
+            .bullets([
+                "**Double-click a column header** to sort: text A–Z, numbers and dates descending. Again: reversed.",
+                "**Several sort keys:** sort in the column menu (arrow in the header) while holding ⇧.",
+                "Text is sorted case-insensitively, umlauts directly after their base letter (A < Ä < B), ß like “ss”.",
+                "**Double-click the divider between two headers:** the column becomes as wide as its longest text.",
+                "**Font:** ⌘+ / ⌘− / ⌘0. **Fit Column Widths** in the View menu.",
+                "**Select rows:** click the row number, ⇧-click for a range, ⌘-click for individual rows. **Columns:** click the header. **Everything:** ⌘A.",
+            ]),
+            .h("Status bar"),
+            .p("At the bottom left you see count, characters, words, sum, average and median of the selection (configurable under **⌘,**). An orange warning sign before Σ, Ø and median means: not all filled selected cells are numbers, so some are missing from the calculation (the tooltip shows how many). If a wrongly detected language is the cause (decimal comma vs. decimal point), change it in the inspector (⌥⌘I). On the right: rows (with a filter “x of y”), columns and hidden columns, file format."),
+            .p("Sorting changes the order when saving and can be undone; “Clear Sort” restores the original order."),
+            .h("Settings (⌘,)"),
+            .bullets([
+                "**Font size** of the table for all windows (⌘+ / ⌘− change it as well).",
+                "**Character set if not UTF-8:** applies to files without recognizable UTF-8 or UTF-16 — usually Windows-1252 (older Excel exports), otherwise e.g. ISO-8859-1 or Mac Roman. UTF-8 and UTF-16 are always detected automatically.",
+                "**Statistics in the status bar:** which values (characters, words, sum, average, median) are shown for the selection.",
+            ]),
+        ],
+        .filter: [
+            .p("Clicking the small arrow in the column header (or **⇧⌘L**) opens the column's AutoFilter. Filtered columns show a red funnel symbol."),
+            .bullets([
+                "**Value list:** check marks on/off. “None” hides everything, then check specific values — this also works for columns with very many different values.",
+                "**Conditions:** contains, begins with, equals, greater/less than, is empty, regular expression …",
+                "**Right-click a cell:** “Show Only …” or “Hide …”.",
+                "**Remove filter:** in the column menu or by right-clicking the header; **all filters:** ⇧⌥⌘L or the funnel button in the toolbar.",
+            ]),
+            .p("Column profile and file comparison can also “show only certain rows” — the reason is then shown in the status bar, “Remove All Filters” lifts it."),
+            .example("Only organizations in Cologne without geodata", [
+                "Filter of the column “City”: “None”, then check “Köln”, “Apply”.",
+                "Filter of the column “lat”: condition “is empty”.",
+            ]),
+        ],
+        .find: [
+            .p("**⌘F** opens the find bar above the table, **⌥⌘F** with replace. Matches are yellow, on the right it says “12 matches in 9 cells”. **⌘G / ⇧⌘G** jumps to the next/previous match."),
+            .keys([("Regex", "regular expression; when replacing $1, $2 … for groups"),
+                   ("Aa", "match case (otherwise a also finds ä)"),
+                   ("Only Selection", "only in the selected cells"),
+                   ("Funnel", "show only rows with matches")]),
+            .p("“Replace All” (**⌘↩**) affects all displayed rows or the selection and is a single undo step."),
+            .example("Date 2024-03-12 → 12.03.2024 with replace", [
+                "⌥⌘F, turn on “Regex”.",
+                "Find: `(\\d{4})-(\\d{2})-(\\d{2})` — Replace: `$3.$2.$1`",
+                "“Replace All”. (Alternatively: GREL template “Date → 12.03.2024”.)",
+            ]),
+        ],
+        .edit: [
+            .bullets([
+                "**Edit a cell:** double-click, ↩ or just start typing. ↩ / ⇥ commits and moves on, Esc cancels.",
+                "**⌫** clears selected cells; **⌘C / ⌘X / ⌘V** copy and paste as a table — compatible with Excel and Numbers. Longer pastes create new rows.",
+                "**New row:** type into the last row marked “＋”.",
+                "**Delete rows:** ⌘⌫, **delete columns:** ⌥⌘⌫.",
+                "**Right-click a row number** (or several selected): cut, copy (also with column titles, e.g. for emails), paste, clear contents; **insert rows above/below** (as many as selected), **duplicate**, delete; **show only these rows** or **export**. Inserting and duplicating rows is also available in the Edit menu.",
+                "Inserted rows stay in place — even after filtering and “Clear Sort”. A new sort orders them like all others.",
+                "**Change a column title:** right-click the header.",
+                "Everything can be undone with **⌘Z**; changed cells have a red corner.",
+            ]),
+        ],
+        .columns: [
+            .h("Insert, move, delete"),
+            .bullets([
+                "**Insert column left/right:** right-click the header or the Edit menu — then enter the title right away.",
+                "**Move:** drag the column header.",
+                "**Delete:** ⌥⌘⌫ — the column is then also missing when saving.",
+            ]),
+            .h("Hide and show"),
+            .p("Right-click the header → **“Hide Column”** (also for several selected). Hidden columns are kept when saving — they are just out of the way. Show again: right-click a header → “Hidden Columns” or View → “Show All Columns”. The status bar shows how many are hidden."),
+            .h("Split column"),
+            .p("Data → **“Split Column…”**: at comma, semicolon, space, tab, |, custom text or a regular expression. Optionally at most n parts (the rest stays in the last one), trim spaces around the parts, remove the original afterwards. The new columns are called “Title 1”, “Title 2” …"),
+            .example("“Max Muster” into first and last name", [
+                "Select the column “Name”, Data → Split Column.",
+                "Split at: space, “At most 2 parts” (otherwise “Anna Maria Muster” is split into three).",
+                "Title e.g. “Name” → results in “Name 1” and “Name 2”; then rename via right-click.",
+            ]),
+            .h("Merge columns"),
+            .p("Data → **“Merge Columns…”**: check the columns (preselected: the selected ones), order with ↑ ↓, separator (e.g. space or “, ”). “Omit empty values” avoids double separators. The result goes into a new column right of the last chosen one."),
+            .example("Address from street, house number and suffix", [
+                "Select the headers “Street”, “Number”, “Suffix” with ⌘-click.",
+                "Data → Merge Columns, separator: space, title: “Address”.",
+            ]),
+            .p("Split and merge affect **all** rows (including filtered-out ones) and are one undo step. For more complex cases: GREL, e.g. `[Street] + \" \" + [Number]`."),
+        ],
+        .profile: [
+            .p("Data → **“Column Profile…”** (⌥⌘P) or right-clicking the header shows for one column (switchable at the top):"),
+            .bullets([
+                "**Type** (number, date, text), **filled/empty**, **distinct values** and whether all are unique.",
+                "For numbers **minimum, maximum, sum, mean, median**; the text length.",
+                "**Most frequent values** with bars — a click filters the table by that value.",
+                "**Issues:** not a number/date in a number/date column, invalid email addresses and URLs, postal codes without 5 digits, different spellings (“KÖLN” next to “Köln”), surrounding spaces, double spaces, line breaks.",
+            ]),
+            .p("For every issue, **“Show Rows”** shows exactly the affected rows. Where there is a clear fix, **“Fix with GREL…”** opens the GREL editor with a matching expression (e.g. clean up spaces, postal code with leading zero)."),
+            .p("If a filter is active, the profile describes the displayed rows."),
+            .example("Repair postal codes without leading zero", [
+                "Right-click “Postal code” → Column Profile.",
+                "“Not a 5-digit postal code — rows: 1,234”: “Show Rows” to look at them, then open the profile again and choose “Fix with GREL…”.",
+                "Check the expression `if(isNumeric(value.trim()), value.trim().padLeft(5), value)`, “Apply”.",
+            ]),
+        ],
+        .duplicates: [
+            .p("Data → **“Find Duplicates…”** (⇧⌘D). Rows count as equal if they match in all checked columns (preselected: selected whole columns, otherwise all)."),
+            .keys([("Exact", "same text (optionally ignore case and spaces)"),
+                   ("Fuzzy", "fingerprint as in OpenRefine: case, accents, punctuation and word order don't matter — “Müller, Anna” = “anna MÜLLER”"),
+                   ("Same sound", "Cologne phonetics (for German names): “Meier” = “Mayr”, “Schmidt” = “Schmitt”")]),
+            .p("The result shows the largest groups. **“Delete Repetitions”** keeps the first occurrence of each (⌘Z undoes); **“Export…”** writes all affected rows or only the repetitions into a new file."),
+            .example("Duplicate organizations in the same city", [
+                "⇧⌘D, check only “Organization” and “City”, comparison “Fuzzy”.",
+                "“Search” — the list shows e.g. “7× AWO KV Essen e.V. · Essen”.",
+                "Export and check first, then “Delete Repetitions”.",
+            ]),
+        ],
+        .pseudonyms: [
+            .p("Data → **“Replace with IDs…”** replaces one or more columns (e.g. name, first name, email) with an ID column. This way the table can be passed on for processing without handing over the personal data."),
+            .bullets([
+                "Every **value combination** of the chosen columns gets a random ID like `ID-7K3QX9AB` — the same person has the same ID in all rows. Rows in which all chosen columns are empty get no ID.",
+                "The mapping is saved as a **key file** (CSV: ID and original columns), by default next to the original. Only then is the table changed (⌘Z undoes).",
+                "**“Continue Existing…”**: when passing on data repeatedly, choose the same key file — known persons keep their ID, new ones are added.",
+                "**Never** pass on the key file. Legally this is pseudonymization; other columns (postal code, date of birth …) can also make persons identifiable.",
+            ]),
+            .p("When the file comes back: Data → **“Resolve IDs…”** and choose the key file. The ID column is found by its title (or by its content if it was renamed) and replaced by the original columns again. Sorting, new columns and changes made by the recipient are kept."),
+            .p("Rows with an ID that is not in the key file (e.g. newly added ones) stay empty; the ID column is then kept and the rows can be shown."),
+        ],
+        .compare: [
+            .p("Data → **“Compare with File…”** compares the open table with a second file (CSV, XLSX, ODS, XML, JSON) — e.g. two exports of the same system."),
+            .bullets([
+                "**Columns with the same name** are compared; columns that exist on only one side are listed.",
+                "**Key:** column(s) by which rows are matched (e.g. “ID”, often guessed). Without a key, rows are compared by position.",
+                "Options: ignore surrounding spaces and case.",
+            ]),
+            .p("Result: unchanged, changed (rows and cells), only here, only in the other file — with examples. Duplicate keys are reported and matched in order."),
+            .bullets([
+                "**“Mark Differences”** colors changed cells blue (the tooltip shows the value in the other file) and shows only changed rows and rows present only here. Remove: Data → “Remove Comparison Marks”.",
+                "**“Export Report…”**: one row per difference (status, key, column, value here, value there).",
+                "**“Export New Rows…”**: rows that exist only in the other file.",
+            ]),
+            .example("What changed since the last export?", [
+                "Open the new export, Data → Compare with File, choose the old export.",
+                "Check the key “ID”, “Compare”.",
+                "“Mark Differences” and go through the blue cells — or export the report.",
+            ]),
+        ],
+        .ai: [
+            .p("Data → **“AI Instruction…”** (⌥⌘K): an instruction in your own words for the selected cells. Runs with Apple Intelligence **on your Mac** (macOS 26, Apple Intelligence turned on) — no data leaves the device. The on-device model has been tuned with German instructions; English works too, German results are the most reliable."),
+            .bullets([
+                "**Anonymize:** names → “Person 1, 2 …”, emails → user1@example.com, phone/IBAN → digits replaced. Equal values get the same result; the style can be changed in the preview.",
+                "**Fill:** “Fill with random animal names” — the AI generates a list, the app distributes it.",
+                "**Transform by rules:** the AI writes a GREL expression, checks it on the first value and shows it — “Edit in GREL Editor” to refine it.",
+                "**Translate, correct, categorize:** every different value individually (up to 10,000, about 1 s per 12 values, the remaining time is shown).",
+                "**Use other columns:** name them — “Create a page title from the URL in column loc”. If the named column is itself selected, the result goes into a new column.",
+            ]),
+            .p("First you get a preview, then “Apply” (one undo step). The on-device model is small — check the preview, especially with numbers."),
+        ],
+        .save: [
+            .bullets([
+                "**CSV/TSV/TXT:** ⌘S overwrites in the detected format (same character set, separator, line endings). Unchanged rows are written byte for byte.",
+                "**XLSX/ODS/XML/JSON** are never overwritten: ⌘S asks for a new name.",
+                "**Export (⇧⌘E):** choose the format, for CSV also separator, character set, line ending, BOM. “CSV (Excel, German)” opens cleanly in German Excel by double-click. Optionally “Only filtered rows”.",
+                "**Open in LibreOffice (⌥⌘L) / Open in Excel (⌥⌘X).** For changed tables a copy (XLSX/ODS) is placed in the app's cache folder; the app deletes copies older than one hour at launch and quit.",
+            ]),
+            .h("Formulas in CSV files"),
+            .p("Excel and LibreOffice evaluate cells starting with **=**, **+**, **−** or **@** as formulas when opening a CSV file. If the data comes from an untrusted source (web form, export), such a formula may be executed unintentionally. csv|and|me saves the values unchanged; if you pass the file on to Excel users, better export as **XLSX** — there all cells are text or numbers, never formulas."),
+            .p("Saving writes the current sort order and all columns — including hidden ones. Filters only hide rows. Rows above “From row” are not saved."),
+            .h("Command line"),
+            .code("CSVANDME_CONVERT=input.xlsx CSVANDME_CONVERT_OUT=output.csv \\\n  /Applications/CSVandMe.app/Contents/MacOS/CSVandMe\n\nCSVANDME_CONVERT_FORMAT=csvExcelGerman   (csv, csvExcelGerman, tsv, xlsx, ods)"),
+        ],
+        .shortcuts: [
+            .keys([
+                ("⌘O / ⌘S", "Open / Save"), ("⇧⌘S / ⌥⇧⌘S", "Duplicate / Save As"),
+                ("⇧⌘E", "Export"), ("⌥⌘L / ⌥⌘X", "Open in LibreOffice / Excel"), ("⌥⌘I", "Import options"),
+                ("⌘F / ⌥⌘F", "Find / Find and replace"), ("⌘G / ⇧⌘G", "Next / previous match"),
+                ("⌘A", "Select all"), ("⌘C ⌘X ⌘V", "Copy, cut, paste"),
+                ("⌫", "Clear cells"), ("⌘⌫ / ⌥⌘⌫", "Delete rows / columns"), ("⌘Z / ⇧⌘Z", "Undo / Redo"),
+                ("⌥⌘< / ⌥⌘>", "Sort ascending / descending"), ("⇧⌘L", "Filter of the column"), ("⇧⌥⌘L", "Remove all filters"),
+                ("⌥⌘P", "Column profile"), ("⇧⌘D", "Find duplicates"), ("⌥⌘U", "Transform column (GREL)"),
+                ("⌥⌘K", "AI instruction"),
+            ] + (AppVariant.hasWikidata ? [("⌥⌘W", "Wikidata: reconcile column"), ("⌃⌘S", "Wikidata sidebar")] : []) + [
+                ("⌘+ ⌘− ⌘0", "Font size"), ("⌥⌘T", "Show/hide toolbar"),
+                ("⌃⌘F", "Full screen"), ("⌘,", "Settings"), ("⌘?", "This help"),
+            ]),
+        ],
+        .grelBasics: [
+            .p("GREL (General Refine Expression Language) is the expression language of OpenRefine. An expression is evaluated for every selected cell; the result replaces the value or goes into a new column. Data → **“Transform Column (GREL)…”** (⌥⌘U) — with live preview and counters for changes and errors."),
+            .h("Values of the row"),
+            .code("value                     value of the current cell (text)\ncells[\"City\"].value       value of the column “City” in the same row\ncells.City.value          the same if the title has no spaces/special characters\n[City]                    short form (csv|and|me), also with spaces\nrow.index, rowIndex       row number from 0 · columnName  title of the column"),
+            .h("Notation"),
+            .p("Functions can be called in two ways — both are equivalent:"),
+            .code("value.trim().toUppercase()\ntoUppercase(trim(value))"),
+            .code("\"Text\" or 'Text'        \\n line break, \\\" quote\n/[0-9]+/   /köln/i       regular expression (i = ignore case)\n[1, 2, 3]                list · list[0] first, list[-1] last element\nvalue[0, 3]              characters 0 up to before 3 · true, false, null"),
+            .h("Calculating and comparing"),
+            .code("+ - * / %                 \"a\" + \"b\" joins text, 2 + 3 calculates\n== != < <= > >=          comparisons (\"5\" == 5 is true)\n&& || !                  and, or, not"),
+            .p("Note: `value` is always text. `value + 1` appends “1”; to calculate, use `value.toNumber()` first."),
+            .h("Result and errors"),
+            .p("Numbers are written in the file's number format (German: 3,5), dates as 2024-03-12 (custom format with `toString(\"dd.MM.yyyy\")`), lists joined with “, ”. Errors (e.g. `toNumber()` on text) are handled by the setting “On error”: keep the original, clear, or enter the error message."),
+            .h("Examples"),
+            .code("[Street] + \" \" + [Number]\nround([population].toNumber() / 1000, 1)\nif(isBlank([lat]), \"no geo\", \"ok\")\nvalue.toDate().toString(\"dd.MM.yyyy\")\nforEach(value.split(\",\"), x, x.trim()).uniques().join(\"; \")"),
+            .h("Differences from OpenRefine"),
+            .bullets([
+                "Empty cells are \"\" instead of null (`isBlank()` recognizes both).",
+                "All numbers are floating point: 7 / 2 = 3.5.",
+                "`toNumber()` reads the file's number format (1.234,56 in German files); output likewise.",
+                "Extensions are marked “csv|and|me” (e.g. `[Column]`, `padLeft`, `formatNumber`).",
+                "Not available: Jython/Clojure, cross(), recon, record, facetCount, web requests.",
+                "Limits to protect against hangs: expressions up to 200 levels deep (parentheses, function chains, chains with + etc.), `padLeft`/`padRight` up to 100,000 characters, `forRange` up to 100,000 steps.",
+            ]),
+        ],
+    ]
+}

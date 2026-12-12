@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Fenster: Raster links, Importoptionen als natives Inspektor-Panel rechts,
-/// einheitliche Symbolleiste mit Suche.
+/// Window: grid on the left, import options as a native inspector panel on the right, unified
+/// toolbar with search.
 final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
     private let split = NSSplitViewController()
     private var grid: GridViewController!
@@ -24,6 +24,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         document.grid = grid
         let main = NSSplitViewItem(viewController: grid)
         main.canCollapse = false
+        #if WIKIDATA
         // Wikidata-Seitenleiste links (Funktionen, Facetten)
         let sidebar = NSHostingController(rootView: WikidataSidebarView(model: grid.wikidataPanel))
         sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
@@ -32,6 +33,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         sidebarItem.isCollapsed = true
         sidebarItem.canCollapse = true
         split.addSplitViewItem(sidebarItem)
+        #endif
         let inspector = NSHostingController(rootView: InspectorView(state: document.state))
         inspectorItem = NSSplitViewItem(inspectorWithViewController: inspector)
         inspectorItem.minimumThickness = 280
@@ -44,10 +46,12 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         window.setContentSize(NSSize(width: 1100, height: 700))
         windowFrameAutosaveName = "csvandme.document"
 
+        #if WIKIDATA
         document.state.revealWikidataSidebar = { [weak self] in
             guard let self, self.sidebarItem.isCollapsed else { return }
             self.sidebarItem.animator().isCollapsed = false
         }
+        #endif
         document.state.toggleInspector = { [weak self] in
             guard let self else { return }
             self.split.toggleInspector(nil)
@@ -77,30 +81,37 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         static let export = NSToolbarItem.Identifier("export")
     }
 
+    /// Sidebar button only with the Wikidata sidebar (CSVandME+).
+    #if WIKIDATA
+    private static let sidebarItems: [NSToolbarItem.Identifier] = [.toggleSidebar, .sidebarTrackingSeparator]
+    #else
+    private static let sidebarItems: [NSToolbarItem.Identifier] = []
+    #endif
+
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, ID.search, ID.resetFilter, .flexibleSpace, ID.libre, ID.excel, ID.export,
-         .inspectorTrackingSeparator, .flexibleSpace, .toggleInspector]
+        Self.sidebarItems + [ID.search, ID.resetFilter, .flexibleSpace, ID.libre, ID.excel, ID.export,
+                             .inspectorTrackingSeparator, .flexibleSpace, .toggleInspector]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, ID.search, ID.resetFilter, ID.libre, ID.excel, ID.export, .toggleInspector,
-         .inspectorTrackingSeparator, .flexibleSpace, .space]
+        Self.sidebarItems + [ID.search, ID.resetFilter, ID.libre, ID.excel, ID.export, .toggleInspector,
+                             .inspectorTrackingSeparator, .flexibleSpace, .space]
     }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
                  willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         switch id {
         case ID.search:
-            return button(id, "Suchen & Ersetzen", "magnifyingglass", #selector(GridViewController.csvShowFind(_:)))
+            return button(id, String(localized: "Find & Replace"), "magnifyingglass", #selector(GridViewController.csvShowFind(_:)))
         case ID.resetFilter:
-            return button(id, "Filter zurücksetzen", "line.3.horizontal.decrease.circle",
+            return button(id, String(localized: "Reset Filters"), "line.3.horizontal.decrease.circle",
                           #selector(GridViewController.clearFilters(_:)))
         case ID.libre:
             return appButton(id, .libreOffice, #selector(CSVDocument.openInLibreOffice(_:)))
         case ID.excel:
             return appButton(id, .excel, #selector(CSVDocument.openInExcel(_:)))
         case ID.export:
-            return button(id, "Exportieren", "square.and.arrow.up", #selector(NSDocument.saveTo(_:)))
+            return button(id, String(localized: "Export"), "square.and.arrow.up", #selector(NSDocument.saveTo(_:)))
         default:
             return nil
         }
@@ -117,9 +128,9 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         return item
     }
 
-    /// Knopf mit dem echten App-Symbol von LibreOffice/Excel.
+    /// Button with the real app icon of LibreOffice/Excel.
     private func appButton(_ id: NSToolbarItem.Identifier, _ app: ExternalApp, _ action: Selector) -> NSToolbarItem {
-        let label = "In \(app.name) öffnen"
+        let label = String(localized: "Open in \(app.name)")
         let item = NSToolbarItem(itemIdentifier: id)
         item.label = label
         item.paletteLabel = label

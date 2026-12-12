@@ -1,7 +1,7 @@
 import CMCore
 import SwiftUI
 
-/// Statusleiste: links Auswahl-Statistik, rechts Zeilen/Fortschritt/Format.
+/// Status bar: selection statistics on the left, rows/progress/format on the right.
 struct StatusBarView: View {
     @ObservedObject var state: DocumentState
     @AppStorage("statsCharacters") private var showChars = true
@@ -41,7 +41,7 @@ struct StatusBarView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .help("Importoptionen anzeigen (⌥⌘I)")
+            .help("Show import options (⌥⌘I)")
         }
         .font(.system(size: 11))
         .padding(.horizontal, 10)
@@ -52,24 +52,24 @@ struct StatusBarView: View {
 
     private var formatText: String {
         if !state.isText, state.sheetNames.count > 1, state.sheet < state.sheetNames.count {
-            return state.sheetNames[state.sheet] + " · " + (state.dialect.hasHeader ? "Kopfzeile" : "ohne Kopfzeile")
+            return state.sheetNames[state.sheet] + " · " + (state.dialect.hasHeader ? String(localized: "Header row") : String(localized: "no header row"))
         }
-        if !state.isText { return state.dialect.hasHeader ? "Kopfzeile" : "ohne Kopfzeile" }
+        if !state.isText { return state.dialect.hasHeader ? String(localized: "Header row") : String(localized: "no header row") }
         return state.dialect.summary
     }
 
     private var rowsText: String {
         let f = { (n: Int) in n.formatted(.number.locale(Locale(identifier: "de_DE"))) }
-        let cols = "\(f(state.columns)) Spalten" + (state.hiddenColumns > 0 ? " (\(f(state.hiddenColumns)) ausgeblendet)" : "")
+        let cols = String(localized: "\(f(state.columns)) columns") + (state.hiddenColumns > 0 ? String(localized: " (\(f(state.hiddenColumns)) hidden)") : "")
         if state.visibleRows != state.totalRows {
-            return "\(f(state.visibleRows)) von \(f(state.totalRows)) Zeilen · \(cols)"
+            return String(localized: "\(f(state.visibleRows)) of \(f(state.totalRows)) rows · \(cols)")
         }
-        return "\(f(state.totalRows)) Zeilen · \(cols)"
+        return String(localized: "\(f(state.totalRows)) rows · \(cols)")
     }
 
     @ViewBuilder private var statsText: some View {
         if state.statsPending {
-            Text("Berechne …").foregroundStyle(.secondary)
+            Text("Calculating…").foregroundStyle(.secondary)
         } else if let s = state.stats {
             statsLine(s)
                 .foregroundStyle(.primary)
@@ -79,15 +79,15 @@ struct StatusBarView: View {
         }
     }
 
-    /// Gefüllte Zellen, die keine Zahl sind, fehlen in Σ/Ø/Median — dann steht
-    /// vor jeder Berechnung ein oranges Warnzeichen (leere Zellen ändern nichts).
+    /// Filled cells that are not numbers are missing from Σ/Ø/median — then an orange warning sign
+    /// precedes each calculation (empty cells change nothing).
     private func isIncomplete(_ s: SelectionStats) -> Bool { s.numbers > 0 && s.numbers < s.filled }
 
     private func incompleteHelp(_ s: SelectionStats) -> String? {
         guard isIncomplete(s) else { return nil }
         let n = s.filled - s.numbers
-        let cells = n == 1 ? "1 gefüllte Zelle ist" : "\(n.formatted(.number.locale(Locale.current))) gefüllte Zellen sind"
-        return "\(cells) keine Zahl und fehlt in Summe, Durchschnitt und Median. Ist die Sprache im Inspektor (⌥⌘I) richtig?"
+        let cells = n == 1 ? String(localized: "1 filled cell is") : String(localized: "\(n.formatted(.number.locale(Locale.current))) filled cells are")
+        return String(localized: "\(cells) not a number and missing from sum, average and median. Is the language in the inspector (⌥⌘I) correct?")
     }
 
     private func statsLine(_ s: SelectionStats) -> Text {
@@ -98,15 +98,15 @@ struct StatusBarView: View {
             ? Text("\(Image(systemName: "exclamationmark.triangle.fill")) ").foregroundStyle(.orange)
             : Text("")
         let calc = { (label: String) in Text("\(warn)\(label)") }
-        var parts = [Text("Zellen \(int(s.cells))")]
-        if s.filled != s.cells { parts.append(Text("gefüllt \(int(s.filled))")) }
-        if showChars { parts.append(Text("Zeichen \(int(s.characters))")) }
-        if showWords { parts.append(Text("Wörter \(int(s.words))")) }
+        var parts = [Text("Cells \(int(s.cells))")]
+        if s.filled != s.cells { parts.append(Text("filled \(int(s.filled))")) }
+        if showChars { parts.append(Text("Characters \(int(s.characters))")) }
+        if showWords { parts.append(Text("Words \(int(s.words))")) }
         if s.numbers > 0 {
-            if s.numbers != s.filled { parts.append(Text("Zahlen \(int(s.numbers))")) }
+            if s.numbers != s.filled { parts.append(Text("Numbers \(int(s.numbers))")) }
             if showSum { parts.append(calc("Σ \(dbl(s.sum))")) }
             if showMean, let m = s.mean { parts.append(calc("Ø \(dbl(m))")) }
-            if showMedian, let m = s.median { parts.append(calc("Median \(dbl(m))")) }
+            if showMedian, let m = s.median { parts.append(calc(String(localized: "Median \(dbl(m))"))) }
         }
         return parts.dropFirst().reduce(parts[0]) { Text("\($0)  ·  \($1)") }
     }

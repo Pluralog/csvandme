@@ -1,13 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// Pluralog-Farben (wie tada/markdeck); sonst Systemfarben für Hell/Dunkel.
+/// Pluralog colors; otherwise system colors for light/dark.
 enum Theme {
     static let accent = NSColor(hex: 0xD14D49)
     static let accentSwiftUI = Color(nsColor: accent)
     static let selectionFill = accent.withAlphaComponent(0.16)
     static let editedMarker = accent.withAlphaComponent(0.85)
-    /// Zelle unterscheidet sich von der verglichenen Datei.
+    /// Cell differs from the compared file.
     static let diffFill = NSColor.systemBlue.withAlphaComponent(0.18)
     static let rulerBackground = NSColor.windowBackgroundColor
     static let rulerText = NSColor.secondaryLabelColor

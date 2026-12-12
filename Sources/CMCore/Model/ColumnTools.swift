@@ -1,17 +1,17 @@
 import Foundation
 
-/// Trenner zum Teilen einer Spalte.
+/// Separator for splitting a column.
 public enum SplitSeparator: Equatable, Sendable {
     case text(String)
     case regex(String)
-    /// Ein oder mehrere Leerzeichen/Tabs.
+    /// one or more spaces/tabs
     case whitespace
 }
 
-/// Teilt Zellwerte in Teile (für „Spalte teilen“).
+/// Splits cell values into parts (for “Split Column”).
 public struct ColumnSplitter: @unchecked Sendable {
     public let separator: SplitSeparator
-    /// Höchstens so viele Teile; der Rest bleibt im letzten (nil = beliebig).
+    /// At most this many parts; the rest stays in the last one (nil = any).
     public let maxParts: Int?
     public let trim: Bool
     private let regex: NSRegularExpression?
@@ -60,8 +60,8 @@ public struct ColumnSplitter: @unchecked Sendable {
 }
 
 public enum ColumnMerge {
-    /// Verbindet Werte (ohne Leerzeichen am Rand, sonst entstehen doppelte);
-    /// `skipEmpty` lässt leere weg (keine doppelten Trenner).
+    /// Joins values (without surrounding spaces, otherwise doubles appear); `skipEmpty` omits empty
+    /// ones (no double separators).
     public static func join(_ values: [String], separator: String, skipEmpty: Bool = true) -> String {
         let t = values.map { $0.trimmingCharacters(in: .whitespaces) }
         return (skipEmpty ? t.filter { !$0.isEmpty } : t).joined(separator: separator)

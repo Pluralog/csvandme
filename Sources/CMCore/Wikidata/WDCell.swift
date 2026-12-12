@@ -1,23 +1,22 @@
 import Foundation
 
-/// Ein Wikidata-Wert in einer Zelle: Item, Text, Zeitpunkt, Menge, Koordinate
-/// oder einsprachiger Text — optional mit Rang und Qualifikatoren.
-/// JSON-Schlüssel siehe docs/Konzept-Wikidata.md.
+/// A Wikidata value in a cell: item, text, point in time, quantity, coordinate or monolingual text
+/// — optionally with rank and qualifiers. JSON keys: see the Wikidata section in CLAUDE.md.
 public struct WDValue: Equatable, Sendable {
-    /// Item (Q…) oder Property (P…)
+    /// item (Q…) or property (P…)
     public var id: String?
     /// Label (`l`)
     public var label: String?
-    /// Beschreibung (`d`) — nur bei Kandidaten
+    /// description (`d`) — candidates only
     public var desc: String?
-    /// Score 0–100 (`sc`) — nur bei Kandidaten
+    /// score 0–100 (`sc`) — candidates only
     public var score: Double?
-    /// Text, externe ID, URL; mit `lang` einsprachiger Text (`v`)
+    /// text, external ID, URL; with `lang` monolingual text (`v`)
     public var text: String?
     public var lang: String?
     /// Zeitpunkt im QuickStatements-Format `+1990-10-03T00:00:00Z/11` (`t`)
     public var time: String?
-    /// Menge (`n`, ohne „+“, Punkt als Dezimalzeichen), Einheit (`u`, Q-ID) und deren Label (`ul`)
+    /// quantity (`n`, without “+”, dot as decimal separator), unit (`u`, QID) and its label (`ul`)
     public var amount: String?
     public var unit: String?
     public var unitLabel: String?
@@ -42,7 +41,7 @@ public struct WDValue: Equatable, Sendable {
 
     public var isItem: Bool { id != nil }
 
-    /// Anzeige ohne QID (die zeichnet das Raster getrennt).
+    /// Display without QID (the grid draws it separately).
     public var displayText: String {
         if let id { return label.map { $0.isEmpty ? id : $0 } ?? id }
         if let time { return WDTime.display(time) }
@@ -64,33 +63,33 @@ public struct WDQualifier: Equatable, Sendable {
     }
 }
 
-/// Inhalt einer Wikidata-Zelle (Abgleich oder Erweiterung).
+/// Content of a Wikidata cell (reconciliation or extension).
 public struct WDCell: Equatable, Sendable {
     public enum Status: String, Sendable, CaseIterable {
-        /// bestätigt
+        /// confirmed
         case matched = "m"
-        /// Kandidaten, unbestätigt
+        /// candidates, unconfirmed
         case candidates = "c"
-        /// kein Kandidat
+        /// no candidate
         case none = "n"
-        /// als neues Item markiert
+        /// marked as new item
         case new = "new"
-        /// noch nicht abgefragt (Fehler oder abgebrochen) — „Fortsetzen“ fragt sie neu ab
+        /// not queried yet (error or cancelled) — “Continue” queries them again
         case pending = "e"
 
         public var title: String {
             switch self {
-            case .matched: "Bestätigt"
-            case .candidates: "Kandidaten"
-            case .none: "Kein Treffer"
-            case .new: "Neues Item"
-            case .pending: "Nicht abgefragt"
+            case .matched: String(localized: "Confirmed")
+            case .candidates: String(localized: "Candidates")
+            case .none: String(localized: "No match")
+            case .new: String(localized: "New item")
+            case .pending: String(localized: "Not queried")
             }
         }
     }
 
     public static let version = 1
-    /// Höchstens so viele Kandidaten werden in der Zelle gespeichert.
+    /// At most this many candidates are stored in the cell.
     public static let maxCandidates = 3
 
     public var query: String?
@@ -114,17 +113,17 @@ public struct WDCell: Equatable, Sendable {
 
     private static let prefix: [UInt8] = Array("{\"wd\":".utf8)
 
-    /// Beginnt der Text wie eine Wikidata-Zelle? Ein Byte-Vergleich, damit
-    /// gewöhnliche Spalten in Sortierung/Filter nicht langsamer werden.
+    /// Does the text start like a Wikidata cell? A byte comparison, so ordinary columns don't get
+    /// slower in sorting/filtering.
     @inline(__always)
     public static func isCell(_ s: String) -> Bool {
         var it = s.utf8.makeIterator()
-        guard it.next() == 0x7B else { return false } // „{“
+        guard it.next() == 0x7B else { return false } // “{”
         for b in prefix.dropFirst() where it.next() != b { return false }
         return true
     }
 
-    /// Tolerant lesen (auch von Hand bearbeitetes JSON); nil = keine gültige Zelle.
+    /// Read tolerantly (also hand-edited JSON); nil = not a valid cell.
     public static func parse(_ s: String) -> WDCell? {
         guard isCell(s), s.utf8.count <= maxBytes,
               let obj = try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any],
@@ -139,7 +138,7 @@ public struct WDCell: Equatable, Sendable {
                       more: obj["more"] as? Bool ?? false)
     }
 
-    /// Größere Zellen gelten nicht als Wikidata-Zellen (Schutz vor Riesen-JSON).
+    /// Larger cells don't count as Wikidata cells (protection against huge JSON).
     public static let maxBytes = 1 << 20
 
     private static func values(_ any: Any?, depth: Int) -> [WDValue] {
@@ -161,7 +160,7 @@ public struct WDCell: Equatable, Sendable {
         }
         var quals: [WDQualifier] = []
         if let q = o["q"] as? [String: Any] {
-            // JSONSerialization verliert die Reihenfolge → nach P-Nummer sortieren
+            // JSONSerialization loses the order → sort by P number
             for k in q.keys.sorted(by: WDCell.propertyOrder) {
                 let vs = values(q[k], depth: depth + 1)
                 if !vs.isEmpty { quals.append(WDQualifier(property: k, values: vs)) }
@@ -184,8 +183,8 @@ public struct WDCell: Equatable, Sendable {
 
     // MARK: Schreiben
 
-    /// Kompaktes JSON mit fester Schlüsselreihenfolge, Nicht-ASCII unescaped —
-    /// gleicher Inhalt ergibt gleiche Bytes (Duplikate, Filter, „alle gleichen“).
+    /// Compact JSON with fixed key order, non-ASCII unescaped — equal content yields equal bytes
+    /// (duplicates, filters, “all identical”).
     public func encoded() -> String {
         var o = "{\"wd\":\(Self.version)"
         if let query { o += ",\"q\":"; JSONOut.string(query, into: &o) }
@@ -243,8 +242,8 @@ public struct WDCell: Equatable, Sendable {
 
     // MARK: Anzeige
 
-    /// Text für Sortierung, AutoFilter, Statistik: Labels durch „ · “ getrennt;
-    /// unbestätigt der beste Kandidat mit „?“, ohne Treffer die Anfrage.
+    /// Text for sorting, AutoFilter, statistics: labels separated by “ · ”; unconfirmed the best
+    /// candidate with “?”, without a match the query.
     public var displayText: String {
         switch status {
         case .matched, .new:
@@ -259,11 +258,11 @@ public struct WDCell: Equatable, Sendable {
         }
     }
 
-    /// QIDs der Werte (für Dateivergleich, Erweiterung, QuickStatements).
+    /// QIDs of the values (for file comparison, extension, QuickStatements).
     public var ids: [String] { values.compactMap(\.id) }
 
-    /// Status ohne JSON-Parser: sucht `"s":"` (unser Encoder schreibt `s` vor
-    /// `m`/`c`, Werte haben keinen Schlüssel `s`). Fällt auf `parse` zurück.
+    /// Status without a JSON parser: looks for `"s":"` (our encoder writes `s` before `m`/`c`,
+    /// values have no key `s`). Falls back to `parse`.
     public static func quickStatus(_ s: String) -> Status? {
         guard isCell(s) else { return nil }
         let u = Array(s.utf8.prefix(4096))
@@ -285,8 +284,8 @@ public struct WDCell: Equatable, Sendable {
     }
 }
 
-/// Anzeige einer Zelle für Sortierung, Filter und Statistik — gewöhnlicher
-/// Text bleibt unverändert, Wikidata-Zellen werden zu ihren Labels.
+/// Display of a cell for sorting, filtering and statistics — ordinary text stays unchanged,
+/// Wikidata cells become their labels.
 public enum CellDisplay {
     @inline(__always)
     public static func text(_ raw: String) -> String {
@@ -294,7 +293,7 @@ public enum CellDisplay {
         return WDCell.parse(raw)?.displayText ?? raw
     }
 
-    /// Vergleichsschlüssel für den Dateivergleich: bei Wikidata-Zellen die QID-Menge.
+    /// Comparison key for the file comparison: for Wikidata cells the set of QIDs.
     public static func compareKey(_ raw: String) -> String {
         guard WDCell.isCell(raw), let c = WDCell.parse(raw) else { return raw }
         let ids = c.ids
@@ -306,7 +305,7 @@ public enum CellDisplay {
 // MARK: Hilfen
 
 enum JSONOut {
-    /// JSON-String mit minimalem Escaping (Nicht-ASCII bleibt UTF-8).
+    /// JSON string with minimal escaping (non-ASCII stays UTF-8).
     static func string(_ s: String, into o: inout String) {
         o += "\""
         for u in s.unicodeScalars {
@@ -329,19 +328,20 @@ enum JSONOut {
 }
 
 public enum WDNumber {
-    /// 100 statt 100.0; sonst kürzeste Darstellung mit Punkt.
+    /// 100 instead of 100.0; otherwise the shortest representation with a dot.
     public static func format(_ d: Double) -> String {
         if d.isFinite, d == d.rounded(), abs(d) < 1e15 { return String(Int64(d)) }
         return "\(d)"
     }
 }
 
-/// Zeitpunkte im Wikidata-/QuickStatements-Format `+YYYY-MM-DDT00:00:00Z/Präzision`.
+/// Points in time in the Wikidata/QuickStatements format `+YYYY-MM-DDT00:00:00Z/precision`.
 public enum WDTime {
-    /// Lesbar: Präzision 11 → 03.10.1990, 10 → 10.1990, sonst Jahr (v. Chr. bei negativem Jahr).
+    /// Readable: precision 11 → 03.10.1990, 10 → 10.1990, otherwise the year (BCE for negative
+    /// years).
     public static func display(_ t: String) -> String {
         guard let p = parts(t) else { return t }
-        let year = p.year < 0 ? "\(-p.year) v. Chr." : "\(p.year)"
+        let year = p.year < 0 ? String(localized: "\(-p.year) BCE") : "\(p.year)"
         switch p.precision {
         case 11 where p.month > 0 && p.day > 0:
             return String(format: "%02d.%02d.", p.day, p.month) + year
@@ -352,7 +352,12 @@ public enum WDTime {
         }
     }
 
-    public struct Parts: Equatable { public var year: Int, month: Int, day: Int, precision: Int }
+    public struct Parts: Equatable, Sendable {
+        public var year: Int, month: Int, day: Int, precision: Int
+        public init(year: Int, month: Int, day: Int, precision: Int) {
+            self.year = year; self.month = month; self.day = day; self.precision = precision
+        }
+    }
 
     public static func parts(_ t: String) -> Parts? {
         // +1990-10-03T00:00:00Z/11
@@ -372,8 +377,8 @@ public enum WDTime {
         return Parts(year: neg ? -y : y, month: m, day: d, precision: precision)
     }
 
-    /// Aus Zellentext: ISO (1990-10-03, 1990-10, 1990), deutsch (03.10.1990, 10.1990)
-    /// oder schon im QS-Format. nil = nicht lesbar.
+    /// From cell text: ISO (1990-10-03, 1990-10, 1990), German (03.10.1990, 10.1990) or already in
+    /// QS format. nil = not readable.
     public static func fromText(_ raw: String) -> String? {
         let s = raw.trimmingCharacters(in: .whitespaces)
         if s.isEmpty { return nil }
@@ -413,7 +418,7 @@ public enum WDTime {
         return nil
     }
 
-    /// Heute (UTC-Kalendertag) mit Tagespräzision.
+    /// Today (UTC calendar day) with day precision.
     public static func today(_ date: Date = Date()) -> String {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
@@ -422,8 +427,8 @@ public enum WDTime {
     }
 }
 
-/// QIDs in beliebigem Text finden: „Q64“, „https://www.wikidata.org/wiki/Q64“,
-/// „wd:Q64“ — auch mehrere, getrennt durch beliebige Zeichen.
+/// Find QIDs in any text: “Q64”, “https://www.wikidata.org/wiki/Q64”, “wd:Q64” — also several,
+/// separated by any characters.
 public enum WDIDs {
     public static func items(in s: String) -> [String] {
         var out: [String] = []
@@ -461,7 +466,7 @@ public enum WDIDs {
     }
 }
 
-/// Zählung der Status einer Wikidata-Spalte (Fortschrittsbalken im Kopf).
+/// Status counts of a Wikidata column (progress bar in the header).
 public struct WDColumnStats: Equatable, Sendable {
     public var matched = 0, candidates = 0, none = 0, new = 0, pending = 0
     public var total: Int { matched + candidates + none + new + pending }

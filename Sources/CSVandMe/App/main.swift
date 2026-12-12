@@ -1,7 +1,7 @@
 import AppKit
 
-// Headless-Konvertierung (Tests/Automatisierung) — Umgebungsvariablen statt
-// Argumenten, weil NSApplication Argumente als Dokumente/Defaults deutet.
+// Headless conversion (tests/automation) — environment variables instead of arguments because
+// NSApplication interprets arguments as documents/defaults.
 ConvertCLI.runIfRequested()
 
 _ = DocumentController()

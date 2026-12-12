@@ -1,12 +1,12 @@
 import Foundation
 
-/// Byte-Offsets aller Datensätze einer Textdatei. `starts` hat einen Eintrag
-/// mehr als Datensätze (das Ende des letzten), Zeilenenden gehören zum Satz.
+/// Byte offsets of all records of a text file. `starts` has one entry more than there are records
+/// (the end of the last one); line endings belong to the record.
 public struct RecordIndex: Sendable {
     public var starts: [Int]
-    /// Größte gesehene Feldanzahl (bei „Trennzeichen zusammenfassen“ eine Obergrenze).
+    /// Largest field count seen (an upper bound with “Merge delimiters”).
     public var maxFields: Int
-    /// false, solange nur der Anfang der Datei indiziert ist.
+    /// false as long as only the beginning of the file is indexed.
     public var isComplete: Bool
 
     public var count: Int { max(0, starts.count - 1) }
@@ -14,7 +14,7 @@ public struct RecordIndex: Sendable {
     public static let empty = RecordIndex(starts: [0], maxFields: 0, isComplete: true)
 }
 
-/// Kooperativer Abbruch für Hintergrundarbeit.
+/// Cooperative cancellation for background work.
 public final class CancelToken: @unchecked Sendable {
     private let lock = NSLock()
     private var cancelled = false
@@ -32,9 +32,9 @@ public final class CancelToken: @unchecked Sendable {
 }
 
 public enum RecordIndexer {
-    /// Ein Durchlauf über die Bytes. Anführungszeichen öffnen nur am Feldanfang
-    /// (wie Excel/LibreOffice) — ein `5"`-Zoll-Wert mitten im Feld bricht nichts.
-    /// `limit` begrenzt die Anzahl Datensätze (für die sofortige erste Anzeige).
+    /// One pass over the bytes. Quotes open only at the start of a field (like Excel/LibreOffice) —
+    /// a `5"` inch value in the middle of a field breaks nothing. `limit` caps the number of
+    /// records (for the immediate first display).
     public static func index(
         _ buffer: TextBuffer,
         dialect: Dialect,

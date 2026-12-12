@@ -2,14 +2,13 @@ import CMCore
 import CMWikidata
 import SwiftUI
 
-/// „Über Identifier abgleichen …“: Treffer nur bei gleichem Identifier
-/// (Domain, Registernummer …). Ein Item → bestätigt, keins → kein Treffer,
-/// mehrere → Kandidaten zur Auswahl.
+/// “Reconcile via Identifier…”: match only on an equal identifier (domain, register number …). One
+/// item → confirmed, none → no match, several → candidates to choose from.
 @MainActor
 final class QuickReconModel: ObservableObject {
-    /// Häufige Identifier (sicher belegte P-Nummern); weitere über die Suche.
+    /// Common identifiers (reliably verified P numbers); more via search.
     static let presets: [WDEntityRef] = [
-        WDEntityRef(id: "P856", name: "Offizielle Website", description: "Abgleich über die Domain"),
+        WDEntityRef(id: "P856", name: String(localized: "official website"), description: String(localized: "reconciliation via the domain")),
         WDEntityRef(id: "P2657", name: "EU-Transparenzregister-ID"),
         WDEntityRef(id: "P1278", name: "Legal Entity Identifier (LEI)"),
         WDEntityRef(id: "P1320", name: "OpenCorporates-ID"),
@@ -22,12 +21,12 @@ final class QuickReconModel: ObservableObject {
     let sourceCol: Int
     let snapshot: TableSnapshot
     let rows: [Int32]
-    /// andere Spalten (für die Namensspalte)
+    /// other columns (for the name column)
     let columns: [ReconcileModel.Column]
 
-    /// Spalte mit dem Namen: Anzeige in der Zelle, Grundlage für „Neues Item“/Suche
+    /// Column with the name: display in the cell, basis for “New item”/search
     @Published var nameColumn: Int?
-    /// Ohne Identifier-Treffer über den Namen suchen (nur Kandidaten, nie bestätigt)
+    /// Search by name without an identifier match (candidates only, never confirmed)
     @Published var fallbackByName = true
     @Published private(set) var phase = ""
 
@@ -55,14 +54,14 @@ final class QuickReconModel: ObservableObject {
         self.snapshot = snapshot
         self.rows = rows
         self.columns = columns
-        // Namensspalte erraten: Titel mit „name“/„bezeichnung“/„titel“, keine Wikidata-Spalte
+        // guess the name column: title with “name”/“bezeichnung”/“titel”, not a Wikidata column
         let lower = { (s: String) in s.lowercased() }
         nameColumn = columns.first { c in
             let t = lower(c.title)
             guard t.hasSuffix("name") || t.contains(".name") || t == "name" || t.contains("bezeichnung") || t.contains("titel") || t == "title" else { return false }
             return !rows.prefix(20).contains { WDCell.isCell(snapshot.value(Int($0), c.id)) }
         }?.id
-        // Vorschlag: Webseite, wenn die Spalte wie URLs aussieht
+        // suggestion: website if the column looks like URLs
         let sample = rows.prefix(50).map { snapshot.value(Int($0), sourceCol) }.filter { !$0.isEmpty }
         if !sample.isEmpty, sample.filter({ $0.contains("://") || $0.hasPrefix("www.") }).count * 2 >= sample.count {
             property = Self.presets[0]
@@ -112,10 +111,10 @@ final class QuickReconModel: ObservableObject {
     var canStart: Bool { !running && property != nil && datatype != nil && (keyCount ?? 0) > 0 }
 
     var privacyNote: String {
-        let n = keyCount.map { "\($0.formatted()) verschiedene Werte" } ?? "Die Werte"
-        var t = "\(n) der Spalte „\(title)“ werden an query.wikidata.org gesendet (SPARQL)."
+        let n = keyCount.map { String(localized: "\($0.formatted()) different values") } ?? String(localized: "The values")
+        var t = String(localized: "\(n) of the column “\(title)” are sent to query.wikidata.org (SPARQL).")
         if fallbackByName, let c = nameColumn, let name = columns.first(where: { $0.id == c })?.title {
-            t += " Namen ohne Identifier-Treffer („\(name)“) gehen an \(WikidataPrefs.serviceHost)."
+            t += String(localized: " Names without identifier match (“\(name)”) go to \(WikidataPrefs.serviceHost).")
         }
         return t
     }
@@ -138,7 +137,7 @@ final class QuickReconModel: ObservableObject {
         let snap = snapshot, rows = self.rows, col = sourceCol, mode = self.mode, langs = WikidataPrefs.languages
         let ui = WeakRef(self)
         nameResults = [:]
-        phase = "Identifier"
+        phase = String(localized: "Identifiers")
         let nameCol = fallbackByName ? nameColumn : nil
         let service = WikidataPrefs.service, parallel = WikidataPrefs.parallel
         task = Task { [weak self] in
@@ -168,7 +167,7 @@ final class QuickReconModel: ObservableObject {
                     }
                 }
                 self.results = box.with { $0 }
-                // Schritt 2: ohne Identifier-Treffer über den Namen suchen
+                // Step 2: search by name without an identifier match
                 if let nameCol {
                     let found = self.results
                     var names = Set<String>()
@@ -179,7 +178,7 @@ final class QuickReconModel: ObservableObject {
                         if !n.isEmpty { names.insert(n) }
                     }
                     let queries = names.sorted().map { ReconQuery(query: $0) }
-                    self.phase = "Namen"
+                    self.phase = String(localized: "Names")
                     self.done = 0
                     self.total = queries.count
                     let nbox = LockedBox([String: [ReconCandidate]]())
@@ -212,12 +211,12 @@ final class QuickReconModel: ObservableObject {
             let raw = CellDisplay.text(snapshot.value(Int(r), sourceCol)).trimmingCharacters(in: .whitespacesAndNewlines)
             let label = name(r)
             guard !raw.isEmpty || label != nil else { return [""] }
-            // In der Zelle steht der Name (Anzeige, „Neues Item“, Suche), sonst der Identifier
+            // The cell shows the name (display, “New item”, search), otherwise the identifier
             let query = label ?? raw
             if let k = QuickRecon.key(raw, mode: mode), let items = results[k], !items.isEmpty {
                 return [QuickRecon.cell(query: query, items: items).encoded()]
             }
-            // Treffer über den Namen: nur Kandidaten — der Identifier hat sie nicht bestätigt
+            // match via the name: candidates only — the identifier didn't confirm them
             if let label, let cands = nameResults[label], !cands.isEmpty {
                 return [WDCell(query: query, status: .candidates,
                                candidates: Array(cands.prefix(WDCell.maxCandidates)).map(\.value)).encoded()]
@@ -228,7 +227,7 @@ final class QuickReconModel: ObservableObject {
         }
         let pid = property?.id ?? ""
         onApply?(ColumnBuild(afterViewCol: viewCol, titles: ["\(title) (Wikidata)"], rows: rows, values: values,
-                             removeSourceColumns: [], actionName: "Über \(pid) mit Wikidata abgleichen"))
+                             removeSourceColumns: [], actionName: String(localized: "Reconcile with Wikidata via \(pid)")))
         onClose?()
     }
 
@@ -243,9 +242,9 @@ struct QuickReconView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            header("number", "Über Identifier abgleichen",
-                   "Treffer nur bei gleichem Wert — Ergebnis in neuer Spalte „\(model.title) (Wikidata)“")
-            Text("Genau ein Item mit diesem Identifier wird bestätigt (QID und Name). Haben mehrere Items denselben Wert, stehen sie zur Auswahl. Ohne Treffer wird auf Wunsch über den Namen gesucht — das ergibt nur Vorschläge, nie eine Zuordnung.")
+            header("number", String(localized: "Reconcile via Identifier"),
+                   String(localized: "Match only on equal value — result in new column “\(model.title) (Wikidata)”"))
+            Text("Exactly one item with this identifier is confirmed (QID and name). If several items have the same value, they are offered as a choice. Without a match the name can optionally be searched — that only yields suggestions, never an assignment.")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -265,33 +264,33 @@ struct QuickReconView: View {
                                 Button(p.name) { model.property = p }.controlSize(.small)
                             }
                         }
-                        EntitySearchField(kind: .property, placeholder: "Andere Property, z. B. Lobbyregister, Steuernummer …") {
+                        EntitySearchField(kind: .property, placeholder: String(localized: "Other property, e.g. lobby register, tax number …")) {
                             model.property = $0
                         }
                     }
                 }
-                LabeledContent("Namensspalte") {
+                LabeledContent("Name column") {
                     VStack(alignment: .leading, spacing: 4) {
                         Picker("", selection: $model.nameColumn) {
-                            Text("keine").tag(Int?.none)
+                            Text("none").tag(Int?.none)
                             Divider()
                             ForEach(model.columns.filter { $0.id != model.sourceCol }) { Text($0.title).tag(Int?.some($0.id)) }
                         }
                         .labelsHidden()
                         .frame(maxWidth: 320)
-                        Text("Steht als Name in der Zelle und dient für „Neues Item“ und die Suche.")
+                        Text("Used as the name in the cell and for “New item” and search.")
                             .font(.caption).foregroundStyle(.secondary)
-                        Toggle("Ohne Identifier-Treffer über den Namen suchen (nur Vorschläge)", isOn: $model.fallbackByName)
+                        Toggle("Search by name if there is no identifier match (suggestions only)", isOn: $model.fallbackByName)
                             .disabled(model.nameColumn == nil)
                     }
                 }
                 if model.property != nil {
-                    LabeledContent("Vergleich") {
+                    LabeledContent("Comparison") {
                         if model.datatype == nil {
                             ProgressView().controlSize(.small)
                         } else {
-                            Text(model.mode == .domain ? "Domain (ohne http(s), www. und Pfad; Websites auf Wikidata müssen auf die Startseite zeigen)"
-                                                       : "Genauer Wert (ohne Leerzeichen am Rand)")
+                            Text(model.mode == .domain ? "Domain (without http(s), www. and path; websites on Wikidata must point to the home page)"
+                                                       : "Exact value (without surrounding spaces)")
                                 .font(.callout)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -301,34 +300,34 @@ struct QuickReconView: View {
             .formStyle(.grouped)
 
             if let e = model.typeError {
-                Text("Datentyp nicht geladen: \(e)").font(.caption).foregroundStyle(.orange)
+                Text("Datatype not loaded: \(e)").font(.caption).foregroundStyle(.orange)
             }
             Label(model.privacyNote, systemImage: "hand.raised").font(.callout).foregroundStyle(.secondary)
 
             if model.running {
-                WDProgressRow(text: "\(model.phase): \(model.done.formatted()) von \(model.total.formatted())" + (model.failed > 0 ? " · \(model.failed) Fehler" : ""),
+                WDProgressRow(text: String(localized: "\(model.phase): \(model.done.formatted()) of \(model.total.formatted())") + (model.failed > 0 ? String(localized: " · \(model.failed) errors") : ""),
                               fraction: model.total > 0 ? Double(model.done) / Double(model.total) : nil,
                               cancel: model.cancel)
             }
             if let e = model.lastError {
-                Text("Letzter Fehler: \(e)").font(.caption).foregroundStyle(.red)
+                Text("Last error: \(e)").font(.caption).foregroundStyle(.red)
             }
             if model.cancelled {
                 HStack {
-                    Text("Abgebrochen nach \(model.done.formatted()) von \(model.total.formatted()) Werten.")
+                    Text("Cancelled after \(model.done.formatted()) of \(model.total.formatted()) values.")
                     Spacer()
-                    Button("Verwerfen") { model.close() }
-                    Button("Bisherige übernehmen") { model.finish() }.keyboardShortcut(.defaultAction)
+                    Button("Discard") { model.close() }
+                    Button("Keep Results So Far") { model.finish() }.keyboardShortcut(.defaultAction)
                 }
             } else {
                 HStack {
                     if let n = model.keyCount {
-                        Text("\(n.formatted()) verschiedene Werte" + (model.unusable > 0 ? " · \(model.unusable.formatted()) unbrauchbar" : ""))
+                        Text(String(localized: "\(n.formatted()) different values") + (model.unusable > 0 ? String(localized: " · \(model.unusable.formatted()) unusable") : ""))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Abbrechen") { model.close() }.keyboardShortcut(.cancelAction)
-                    Button("Abgleichen") { model.start() }.keyboardShortcut(.defaultAction).disabled(!model.canStart)
+                    Button("Cancel") { model.close() }.keyboardShortcut(.cancelAction)
+                    Button("Reconcile") { model.start() }.keyboardShortcut(.defaultAction).disabled(!model.canStart)
                 }
             }
         }

@@ -1,7 +1,7 @@
 import AppKit
 
-/// NSTableView ohne eigene Zeilenauswahl: Maus und Tastatur gehen an den
-/// Controller, der eine zellbasierte Auswahl führt.
+/// NSTableView without its own row selection: mouse and keyboard go to the controller, which keeps
+/// a cell-based selection.
 final class GridTableView: NSTableView {
     weak var controller: GridViewController?
 
@@ -28,19 +28,23 @@ final class GridTableView: NSTableView {
         }
         let shift = event.modifierFlags.contains(.shift)
         let cmd = event.modifierFlags.contains(.command)
-        // Klick auf QID, ✓/✓✓ oder „Suchen …“ (Wikidata-Zelle) — nur ohne Ziehen.
+        #if WIKIDATA
+        // Click on a QID, ✓/✓✓ or “Search…” (Wikidata cell) — only without dragging.
         var cellAction: WDCellAction?
         if !shift && !cmd, let v = view(atColumn: pos.col, row: pos.row, makeIfNecessary: false) as? GridCellView {
             cellAction = v.action(at: v.convert(event.locationInWindow, from: nil))
         }
+        #endif
         controller.mouseSelect(pos, extend: shift, add: cmd)
 
-        // Ziehen erweitert die Auswahl (mit Autoscroll).
+        // Dragging extends the selection (with autoscroll).
         let start = event.locationInWindow
         var dragged = false
         while let e = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
             if e.type == .leftMouseUp {
+                #if WIKIDATA
                 if !dragged, let cellAction { controller.performWikidataAction(cellAction, at: pos) }
+                #endif
                 break
             }
             if !dragged && hypot(e.locationInWindow.x - start.x, e.locationInWindow.y - start.y) < 4 { continue }
@@ -62,13 +66,13 @@ final class GridTableView: NSTableView {
 
     override func selectAll(_ sender: Any?) { controller?.selectAllCells(sender) }
 
-    // NSTableView sperrt „Alles auswählen“ ohne allowsMultipleSelection —
-    // die Auswahl führt hier aber der Controller.
+    // NSTableView disables “Select All” without allowsMultipleSelection — but here the controller
+    // owns the selection.
     override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
         if item.action == #selector(selectAll(_:)) { return controller != nil && numberOfColumns > 0 }
         return super.validateUserInterfaceItem(item)
     }
 
-    // Keine eingebaute Typeahead-Suche (würde Zeilen „auswählen“).
+    // No built-in typeahead search (it would “select” rows).
     override func validateProposedFirstResponder(_ responder: NSResponder, for event: NSEvent?) -> Bool { true }
 }

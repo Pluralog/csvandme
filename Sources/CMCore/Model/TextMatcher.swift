@@ -1,11 +1,11 @@
 import Foundation
 
-/// Suchauftrag für Suchen/Ersetzen und die Trefferzeilen-Filterung.
+/// Search request for find/replace and filtering rows with matches.
 public struct SearchSpec: Equatable, Sendable {
     public var text: String
     public var regex = false
     public var caseSensitive = false
-    /// Auf diese Quellspalten beschränken (nil = alle sichtbaren).
+    /// restrict to these source columns (nil = all visible)
     public var columns: Set<Int>? = nil
 
     public init(text: String, regex: Bool = false, caseSensitive: Bool = false, columns: Set<Int>? = nil) {
@@ -21,14 +21,13 @@ public enum TextMatcherError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .invalidRegex(let m): "Ungültiger regulärer Ausdruck: \(m)"
+        case .invalidRegex(let m): String(localized: "Invalid regular expression: \(m)")
         }
     }
 }
 
-/// Vorkompilierter Suchbegriff. Ohne Regex: Teilstring, bei „Groß/Klein
-/// ignorieren“ auch akzentunabhängig (ä findet a). Mit Regex: NSRegularExpression,
-/// Ersetzungen dürfen $1 … $9 verwenden.
+/// Precompiled search term. Without regex: substring; with “ignore case” also accent-insensitive (ä
+/// finds a). With regex: NSRegularExpression, replacements may use $1 … $9.
 public struct TextMatcher: @unchecked Sendable {
     public let spec: SearchSpec
     private let regex: NSRegularExpression?
@@ -56,7 +55,7 @@ public struct TextMatcher: @unchecked Sendable {
         return s.range(of: spec.text, options: options) != nil
     }
 
-    /// Anzahl der Vorkommen im Zellwert.
+    /// Number of occurrences in the cell value.
     public func count(in s: String) -> Int {
         if s.isEmpty { return 0 }
         if let regex {
@@ -73,7 +72,7 @@ public struct TextMatcher: @unchecked Sendable {
         return n
     }
 
-    /// Ersetzt alle Vorkommen im Zellwert; nil, wenn nichts passt.
+    /// Replaces all occurrences in the cell value; nil if nothing matches.
     public func replace(_ s: String, with template: String) -> String? {
         if let regex {
             let range = NSRange(s.startIndex..., in: s)

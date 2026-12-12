@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ExternalApp.removeOldExports()
     }
 
-    /// Statt eines leeren Dokuments den Öffnen-Dialog zeigen (Viewer-App).
+    /// Show the open panel instead of an empty document (viewer app).
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { true }
 
     func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
@@ -35,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showSettings(_ sender: Any?) {
         if settingsWindow == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
-            w.title = "Einstellungen"
+            w.title = String(localized: "Settings")
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()
@@ -46,10 +46,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showAbout(_ sender: Any?) {
         let credits = NSAttributedString(
-            string: "Schneller CSV-Viewer und -Editor.\nCSV, TSV, XLSX, ODS, XML und JSON.",
+            string: String(localized: "Fast CSV viewer and editor.\nCSV, TSV, XLSX, ODS, XML and JSON.")
+                + (AppVariant.hasWikidata ? String(localized: "\nWith Wikidata reconciliation and QuickStatements.") : ""),
             attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "csv|and|me",
+            .applicationName: AppVariant.name,
             .credits: credits,
         ])
     }

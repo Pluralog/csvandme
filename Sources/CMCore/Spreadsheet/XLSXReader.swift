@@ -1,7 +1,6 @@
 import Foundation
 
-/// Office Open XML (.xlsx). Liest Werte (keine Formeln/Formate); Datumszellen
-/// werden als ISO-Datum ausgegeben.
+/// Office Open XML (.xlsx). Reads values (no formulas/formats); date cells are output as ISO dates.
 public final class XLSXWorkbook: Workbook {
     private let zip: ZipReader
     public private(set) var sheetNames: [String] = []
@@ -30,7 +29,7 @@ public final class XLSXWorkbook: Workbook {
             sheetPaths.append(path)
         }
         if sheetNames.isEmpty {
-            throw WorkbookError.unreadable("Die Arbeitsmappe enthält keine Tabellenblätter.")
+            throw WorkbookError.unreadable(String(localized: "The workbook contains no sheets."))
         }
     }
 
@@ -128,7 +127,7 @@ public final class XLSXWorkbook: Workbook {
         }
 
         static func isDateFormat(_ code: String) -> Bool {
-            // Teile in "…" und […] ignorieren, dann nach Datums-/Zeitbuchstaben suchen.
+            // Ignore parts in "…" and […], then look for date/time letters.
             var plain = ""
             var inQuote = false, inBracket = false
             for ch in code {
@@ -223,7 +222,7 @@ public final class XLSXWorkbook: Workbook {
             }
         }
 
-        /// Excel-Seriennummer → „2024-03-12“ bzw. „2024-03-12 14:30:00“.
+        /// Excel serial number → “2024-03-12” or “2024-03-12 14:30:00”.
         static func formatDate(serial: Double, date1904: Bool) -> String {
             var days = Int(serial.rounded(.down))
             let frac = serial - Double(days)

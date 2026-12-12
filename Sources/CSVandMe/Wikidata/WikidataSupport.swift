@@ -44,7 +44,7 @@ extension WDEntityRef {
     var display: String { name == id ? id : "\(name) (\(id))" }
 }
 
-// MARK: Suchfeld mit Vorschlägen
+// MARK: Search field with suggestions
 
 @MainActor
 final class EntitySearchModel: ObservableObject {
@@ -99,7 +99,7 @@ final class EntitySearchModel: ObservableObject {
     }
 }
 
-/// Textfeld mit Trefferliste (Typ, Property oder Item). Gesucht wird nur, was getippt wird.
+/// Text field with a result list (type, property or item). Only what is typed is searched.
 struct EntitySearchField: View {
     @StateObject private var model: EntitySearchModel
     let placeholder: String
@@ -155,7 +155,7 @@ struct EntitySearchField: View {
     }
 }
 
-/// „Stadt (Q515)“ als Kapsel mit Link und Entfernen-Knopf.
+/// “city (Q515)” as a capsule with link and remove button.
 struct EntityChip: View {
     let ref: WDEntityRef
     var onRemove: (() -> Void)?
@@ -179,7 +179,7 @@ struct EntityChip: View {
     }
 }
 
-/// Fortschritt + Abbrechen für die Hintergrundläufe.
+/// Progress + cancel for the background runs.
 struct WDProgressRow: View {
     let text: String
     let fraction: Double?
@@ -194,18 +194,18 @@ struct WDProgressRow: View {
                 Spacer()
             }
             Text(text).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            Button("Abbrechen", action: cancel)
+            Button("Cancel", action: cancel)
         }
     }
 }
 
-/// Schwache Referenz, die sich in @Sendable-Closures fangen lässt.
+/// Weak reference that can be captured in @Sendable closures.
 final class WeakRef<T: AnyObject>: @unchecked Sendable {
     weak var value: T?
     init(_ v: T) { value = v }
 }
 
-/// Thread-sicherer Sammler für Ergebnisse aus parallelen Paketen.
+/// Thread-safe collector for results from parallel batches.
 final class LockedBox<T>: @unchecked Sendable {
     private let lock = NSLock()
     private var value: T

@@ -24,8 +24,8 @@ struct CellRect: Equatable {
     var count: Int { rows.count * cols.count }
 }
 
-/// Zellbasierte Mehrfachauswahl wie in Tabellenkalkulationen: Anker + Cursor
-/// bestimmen das aktuelle Rechteck, ⌘ fügt weitere hinzu.
+/// Cell-based multiple selection as in spreadsheets: anchor + cursor define the current rectangle,
+/// ⌘ adds more.
 struct GridSelection: Equatable {
     private(set) var ranges: [CellRect] = []
     private(set) var anchor: CellPos?
@@ -52,7 +52,7 @@ struct GridSelection: Equatable {
         return s
     }
 
-    /// Ganze Zeilen bzw. Spalten markiert?
+    /// Whole rows or columns selected?
     func coversFullColumns(rowCount: Int) -> Bool {
         !ranges.isEmpty && ranges.allSatisfy { $0.rows == 0...max(0, rowCount - 1) }
     }
@@ -106,7 +106,7 @@ struct GridSelection: Equatable {
         cursor = anchor
     }
 
-    /// Nach Strukturänderungen in gültige Grenzen bringen.
+    /// Bring into valid bounds after structural changes.
     mutating func clamp(rowCount: Int, columnCount: Int) {
         guard rowCount > 0, columnCount > 0 else { clear(); return }
         let rMax = rowCount - 1, cMax = columnCount - 1

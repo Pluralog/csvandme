@@ -2,7 +2,7 @@ import AppKit
 import CMCore
 import UniformTypeIdentifiers
 
-/// Zubehör im Sichern-/Export-Dialog: Format + CSV-Optionen.
+/// Accessory in the save/export panel: format + CSV options.
 final class SaveAccessory: NSObject {
     private weak var panel: NSSavePanel?
     private let sourceDialect: Dialect
@@ -15,12 +15,12 @@ final class SaveAccessory: NSObject {
     private let separatorPopup = NSPopUpButton()
     private let encodingPopup = NSPopUpButton()
     private let lineEndingPopup = NSPopUpButton()
-    private let bomCheck = NSButton(checkboxWithTitle: "Byte Order Mark (BOM)", target: nil, action: nil)
-    private let filteredCheck = NSButton(checkboxWithTitle: "Nur gefilterte Zeilen", target: nil, action: nil)
+    private let bomCheck = NSButton(checkboxWithTitle: String(localized: "Byte Order Mark (BOM)"), target: nil, action: nil)
+    private let filteredCheck = NSButton(checkboxWithTitle: String(localized: "Only filtered rows"), target: nil, action: nil)
     private var csvRows: [NSGridRow] = []
 
     private static let separators: [(String, UInt8)] = [
-        ("Komma ( , )", 0x2C), ("Semikolon ( ; )", 0x3B), ("Tabulator", 0x09), ("Senkrechter Strich ( | )", 0x7C),
+        (String(localized: "Comma ( , )"), 0x2C), (String(localized: "Semicolon ( ; )"), 0x3B), (String(localized: "Tab"), 0x09), (String(localized: "Vertical bar ( | )"), 0x7C),
     ]
 
     init(panel: NSSavePanel, format: OutputFormat, sourceDialect: Dialect, isFiltered: Bool) {
@@ -83,7 +83,7 @@ final class SaveAccessory: NSObject {
         ])
     }
 
-    /// Steuerelemente aus Format/Dialekt setzen.
+    /// Set the controls from format/dialect.
     private func sync() {
         formatPopup.selectItem(at: OutputFormat.allCases.firstIndex(of: format) ?? 0)
         let sep = dialect.primarySeparator

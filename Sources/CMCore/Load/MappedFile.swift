@@ -1,14 +1,11 @@
 import Darwin
 import Foundation
 
-/// Blendet eine Datei per mmap ein, ohne bei fremden Änderungen abzustürzen.
-///
-/// Eine eingeblendete Datei, die ein anderes Programm kürzt, beendet den
-/// Prozess beim nächsten Zugriff mit SIGBUS. Deshalb wird nach Möglichkeit ein
-/// APFS-Klon eingeblendet (sofort, belegt keinen Platz, copy-on-write) und
-/// gleich wieder gelöscht — die Einblendung bleibt gültig, Änderungen am
-/// Original erreichen sie nicht. Ohne APFS (Netzlaufwerk, FAT-Stick) wird
-/// das Original direkt eingeblendet.
+/// Maps a file via mmap without crashing on changes by others. A mapped file that another program
+/// truncates terminates the process with SIGBUS on the next access. Therefore, where possible, an
+/// APFS clone is mapped (instant, takes no space, copy-on-write) and deleted right away — the
+/// mapping stays valid and changes to the original don't reach it. Without APFS (network drive, FAT
+/// stick) the original is mapped directly.
 public enum MappedFile {
     public static func data(_ url: URL) throws -> NSData {
         if let d = mapClone(of: url) { return d }

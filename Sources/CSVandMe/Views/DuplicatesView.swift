@@ -15,8 +15,8 @@ final class DuplicatesModel: ObservableObject {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .members: "Alle betroffenen Zeilen (mit erstem Vorkommen)"
-            case .repeats: "Nur Wiederholungen"
+            case .members: String(localized: "All affected rows (with first occurrence)")
+            case .repeats: String(localized: "Only repetitions")
             }
         }
     }
@@ -28,7 +28,7 @@ final class DuplicatesModel: ObservableObject {
     @Published private(set) var result: DuplicateResult?
     @Published private(set) var searching = false
     @Published private(set) var message: String?
-    /// Rückmeldung nach dem Export.
+    /// Feedback after the export.
     @Published var note: String?
 
     let isFiltered: Bool
@@ -37,7 +37,7 @@ final class DuplicatesModel: ObservableObject {
     private let visibleRows: [Int32]?
     private var token: CancelToken?
 
-    /// Löschen (Quellzeilen) bzw. Exportieren (Quellzeilen in Tabellenreihenfolge).
+    /// Delete (source rows) or export (source rows in table order).
     var onDelete: ((IndexSet) -> Void)?
     var onExport: (([Int32]) -> Void)?
     var onClose: (() -> Void)?
@@ -66,7 +66,7 @@ final class DuplicatesModel: ObservableObject {
     func search() {
         invalidate()
         let cols = selectedColumns
-        guard !cols.isEmpty else { message = "Bitte mindestens eine Spalte wählen."; return }
+        guard !cols.isEmpty else { message = String(localized: "Please choose at least one column."); return }
         let input = self.input, opts = options
         let rows = onlyVisible ? (visibleRows ?? allRows) : allRows
         let token = CancelToken()
@@ -78,7 +78,7 @@ final class DuplicatesModel: ObservableObject {
                 guard let self, self.token === token, let r else { return }
                 self.searching = false
                 self.result = r
-                if r.groupCount == 0 { self.message = "Keine Duplikate gefunden." }
+                if r.groupCount == 0 { self.message = String(localized: "No duplicates found.") }
             }
         }
     }
@@ -86,9 +86,7 @@ final class DuplicatesModel: ObservableObject {
     var summary: String? {
         guard let r = result, r.groupCount > 0 else { return nil }
         let rows = r.repeats.count
-        return "\(rows.formatted()) \(rows == 1 ? "Zeile wiederholt" : "Zeilen wiederholen") eine frühere Zeile — "
-            + "\(r.groupCount.formatted()) \(r.groupCount == 1 ? "Gruppe" : "Gruppen"), "
-            + "\(r.members.count.formatted()) Zeilen betroffen."
+        return String(localized: "Repeated rows: \(rows.formatted()) · groups: \(r.groupCount.formatted()) · rows affected: \(r.members.count.formatted())")
     }
 
     func deleteRepeats() {
@@ -120,8 +118,8 @@ struct DuplicatesView: View {
                     .font(.title2)
                     .foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Duplikate suchen").font(.headline)
-                    Text("Zeilen gelten als gleich, wenn sie in allen gewählten Spalten übereinstimmen.")
+                    Text("Find Duplicates").font(.headline)
+                    Text("Rows count as equal if they match in all chosen columns.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
@@ -129,10 +127,10 @@ struct DuplicatesView: View {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text("Spalten").font(.subheadline.bold())
+                        Text("Columns").font(.subheadline.bold())
                         Spacer()
-                        Button("Alle") { model.setAll(true) }
-                        Button("Keine") { model.setAll(false) }
+                        Button("All") { model.setAll(true) }
+                        Button("None") { model.setAll(false) }
                     }
                     .controlSize(.small)
                     ScrollView {
@@ -153,22 +151,22 @@ struct DuplicatesView: View {
                 .frame(width: 240)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Vergleich").font(.subheadline.bold())
+                    Text("Comparison").font(.subheadline.bold())
                     Picker("", selection: $model.options.match) {
                         ForEach(DuplicateMatch.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .labelsHidden()
                     .fixedSize()
-                    .help("Unscharf: „Müller, Anna“ = „anna MÜLLER“. Gleicher Klang: „Meier“ = „Mayr“.")
-                    Toggle("Groß-/Kleinschreibung ignorieren", isOn: $model.options.ignoreCase)
+                    .help("Fuzzy: “Müller, Anna” = “anna MÜLLER”. Same sound: “Meier” = “Mayr”.")
+                    Toggle("Ignore case", isOn: $model.options.ignoreCase)
                         .disabled(model.options.match != .exact)
-                    Toggle("Leerzeichen ignorieren", isOn: $model.options.trim)
-                        .help("Leerzeichen am Rand und doppelte Leerzeichen zählen nicht")
+                    Toggle("Ignore spaces", isOn: $model.options.trim)
+                        .help("Surrounding and double spaces don't count")
                         .disabled(model.options.match != .exact)
-                    Toggle("Leere Zeilen nicht als Duplikat", isOn: $model.options.skipEmpty)
-                        .help("Zeilen, die in allen gewählten Spalten leer sind")
+                    Toggle("Empty rows are not duplicates", isOn: $model.options.skipEmpty)
+                        .help("Rows that are empty in all chosen columns")
                     if model.isFiltered {
-                        Toggle("Nur angezeigte Zeilen (Filter)", isOn: $model.onlyVisible)
+                        Toggle("Only displayed rows (filter)", isOn: $model.onlyVisible)
                     }
                 }
                 .toggleStyle(.checkbox)
@@ -182,16 +180,16 @@ struct DuplicatesView: View {
                         ForEach(DuplicatesModel.ExportScope.allCases) { Text($0.title).tag($0) }
                     }
                     .fixedSize()
-                    Button("Exportieren …") { model.export() }
+                    Button("Export…") { model.export() }
                 }
                 Spacer()
-                Button("Schließen") { model.close() }
+                Button("Close") { model.close() }
                     .keyboardShortcut(.cancelAction)
                 if model.result?.groupCount ?? 0 > 0 {
-                    Button("Wiederholungen löschen") { model.deleteRepeats() }
-                        .help("Löscht jede Wiederholung, das erste Vorkommen bleibt (widerrufbar mit ⌘Z)")
+                    Button("Delete Repetitions") { model.deleteRepeats() }
+                        .help("Deletes every repetition, the first occurrence stays (undo with ⌘Z)")
                 } else {
-                    Button("Suchen") { model.search() }
+                    Button("Search") { model.search() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(model.searching || model.selectedColumns.isEmpty)
                 }
@@ -208,7 +206,7 @@ struct DuplicatesView: View {
         if model.searching {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Suche …").foregroundStyle(.secondary)
+                Text("Searching…").foregroundStyle(.secondary)
             }
         } else if let message = model.message {
             Text(message).foregroundStyle(.secondary)
@@ -218,8 +216,8 @@ struct DuplicatesView: View {
                 ScrollView {
                     Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
                         GridRow {
-                            Text("Anzahl").font(.caption.bold()).foregroundStyle(.secondary)
-                            Text("Werte").font(.caption.bold()).foregroundStyle(.secondary)
+                            Text("Count").font(.caption.bold()).foregroundStyle(.secondary)
+                            Text("Values").font(.caption.bold()).foregroundStyle(.secondary)
                         }
                         ForEach(Array(r.largest.enumerated()), id: \.offset) { _, g in
                             GridRow {
@@ -236,7 +234,7 @@ struct DuplicatesView: View {
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .textBackgroundColor)))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor)))
                 if r.groupCount > r.largest.count {
-                    Text("Die \(r.largest.count) größten Gruppen.").font(.caption).foregroundStyle(.secondary)
+                    Text("The \(r.largest.count) largest groups.").font(.caption).foregroundStyle(.secondary)
                 }
             }
         }

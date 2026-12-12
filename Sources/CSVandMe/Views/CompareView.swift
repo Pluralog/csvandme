@@ -45,7 +45,7 @@ final class CompareModel: ObservableObject {
                 cols.append(Column(title: t, a: a.columns[i], b: bc, isKey: false, compare: true))
             }
         }
-        // Schlüssel erraten: Titel wie „ID“, „Nr“, „Schlüssel“, sonst keiner (Zeilenposition)
+        // guess the key: titles like “ID”, “Nr”, “Schlüssel”, otherwise none (row position)
         let keyWords = ["id", "nr", "nummer", "schlüssel", "key", "kennung", "ags", "code"]
         if let k = cols.firstIndex(where: { c in
             let t = c.title.lowercased()
@@ -80,14 +80,14 @@ final class CompareModel: ObservableObject {
         }
     }
 
-    /// Beispiele geänderter Zellen (Schlüssel, Spalte, hier, dort).
+    /// Examples of changed cells (key, column, here, there).
     var samples: [(String, String, String, String)] {
         guard let r = result else { return [] }
         let cols = compared
         var out: [(String, String, String, String)] = []
         for c in r.changed {
             for j in c.columns {
-                let key = keys.isEmpty ? "Zeile \(c.a + 1)" : keys.map { a.value(Int(c.a), $0.a) }.joined(separator: " | ")
+                let key = keys.isEmpty ? String(localized: "Row \(c.a + 1)") : keys.map { a.value(Int(c.a), $0.a) }.joined(separator: " | ")
                 out.append((key, cols[j].title, a.value(Int(c.a), cols[j].a), b.value(Int(c.b), cols[j].b)))
                 if out.count == 40 { return out }
             }
@@ -103,7 +103,7 @@ final class CompareModel: ObservableObject {
 
     func exportReport() {
         guard let r = result else { return }
-        onExport?(TableDiff.report(r, a: a, b: b, keys: keys, columns: compared), "Vergleich")
+        onExport?(TableDiff.report(r, a: a, b: b, keys: keys, columns: compared), String(localized: "Comparison"))
     }
 
     func exportAdded() {
@@ -122,19 +122,19 @@ struct CompareView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            header("arrow.left.arrow.right.square", "Mit Datei vergleichen",
-                   "Diese Tabelle (\(model.aRows.count.formatted()) Zeilen) ↔ „\(model.otherName)“ (\(model.bRows.count.formatted()) Zeilen)")
+            header("arrow.left.arrow.right.square", String(localized: "Compare with File"),
+                   String(localized: "This table (\(model.aRows.count.formatted()) rows) ↔ “\(model.otherName)” (\(model.bRows.count.formatted()) rows)"))
             if model.columns.isEmpty {
-                Label("Keine gemeinsamen Spaltentitel — ein Vergleich ist nur über gleich benannte Spalten möglich.",
+                Label("No common column titles — a comparison is only possible via columns with the same name.",
                       systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             }
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 3) {
                         GridRow {
-                            Text("Gemeinsame Spalte").font(.caption.bold())
-                            Text("Schlüssel").font(.caption.bold())
-                            Text("Vergleichen").font(.caption.bold())
+                            Text("Common column").font(.caption.bold())
+                            Text("Key").font(.caption.bold())
+                            Text("Compare").font(.caption.bold())
                         }
                     }
                     ScrollView {
@@ -153,26 +153,26 @@ struct CompareView: View {
                     .frame(height: 190)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .textBackgroundColor)))
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor)))
-                    Text(model.keys.isEmpty ? "Ohne Schlüssel: Zeilen werden nach Position verglichen."
-                         : "Zeilen werden über „\(model.keys.map(\.title).joined(separator: " + "))“ zugeordnet.")
+                    Text(model.keys.isEmpty ? "Without key: rows are compared by position."
+                         : "Rows are matched via “\(model.keys.map(\.title).joined(separator: " + "))”.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .frame(width: 330)
                 VStack(alignment: .leading, spacing: 6) {
-                    Toggle("Leerzeichen am Rand ignorieren", isOn: $model.options.trim)
-                    Toggle("Groß-/Kleinschreibung ignorieren", isOn: $model.options.ignoreCase)
+                    Toggle("Ignore surrounding spaces", isOn: $model.options.trim)
+                    Toggle("Ignore case", isOn: $model.options.ignoreCase)
                     if !model.onlyHere.isEmpty {
-                        Text("Nur hier: " + model.onlyHere.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                        Text(String(localized: "Only here: ") + model.onlyHere.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
                     }
                     if !model.onlyThere.isEmpty {
-                        Text("Nur dort: " + model.onlyThere.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                        Text(String(localized: "Only there: ") + model.onlyThere.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .toggleStyle(.checkbox)
             }
 
             if model.running {
-                HStack { ProgressView().controlSize(.small); Text("Vergleiche …").foregroundStyle(.secondary) }
+                HStack { ProgressView().controlSize(.small); Text("Comparing…").foregroundStyle(.secondary) }
             } else if let r = model.result {
                 resultView(r)
             }
@@ -180,15 +180,15 @@ struct CompareView: View {
 
             HStack {
                 if let r = model.result, !r.isEqual {
-                    Button("Bericht exportieren …") { model.exportReport() }
-                    if !r.added.isEmpty { Button("Neue Zeilen exportieren …") { model.exportAdded() } }
+                    Button("Export Report…") { model.exportReport() }
+                    if !r.added.isEmpty { Button("Export New Rows…") { model.exportAdded() } }
                 }
                 Spacer()
-                Button("Schließen") { model.close() }.keyboardShortcut(.cancelAction)
+                Button("Close") { model.close() }.keyboardShortcut(.cancelAction)
                 if let r = model.result, !r.isEqual {
-                    Button("Unterschiede markieren") { model.mark() }.keyboardShortcut(.defaultAction)
+                    Button("Mark Differences") { model.mark() }.keyboardShortcut(.defaultAction)
                 } else {
-                    Button("Vergleichen") { model.run() }
+                    Button("Compare") { model.run() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(model.running || model.columns.isEmpty)
                 }
@@ -201,16 +201,16 @@ struct CompareView: View {
     @ViewBuilder private func resultView(_ r: TableDiffResult) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if r.isEqual {
-                Label("Keine Unterschiede in den verglichenen Spalten.", systemImage: "checkmark.seal").foregroundStyle(.green)
+                Label("No differences in the compared columns.", systemImage: "checkmark.seal").foregroundStyle(.green)
             }
             HStack(spacing: 20) {
-                count("Unverändert", r.unchanged, .secondary)
-                count("Geändert", r.changed.count, .blue, detail: "\(r.changedCells.formatted()) Zellen")
-                count("Nur hier", r.removed.count, .orange)
-                count("Nur in „\(model.otherName)“", r.added.count, .green)
+                count(String(localized: "Unchanged"), r.unchanged, .secondary)
+                count(String(localized: "Changed"), r.changed.count, .blue, detail: String(localized: "\(r.changedCells.formatted()) cells"))
+                count(String(localized: "Only here"), r.removed.count, .orange)
+                count(String(localized: "Only in “\(model.otherName)”"), r.added.count, .green)
             }
             if r.duplicateKeysA + r.duplicateKeysB > 0 {
-                Label("Schlüssel nicht eindeutig: \(r.duplicateKeysA) doppelte hier, \(r.duplicateKeysB) dort — in Reihenfolge zugeordnet.",
+                Label("Key not unique: \(r.duplicateKeysA) duplicates here, \(r.duplicateKeysB) there — matched in order.",
                       systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
             }
             let samples = model.samples
@@ -218,10 +218,10 @@ struct CompareView: View {
                 ScrollView {
                     Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 3) {
                         GridRow {
-                            Text("Schlüssel").font(.caption.bold())
-                            Text("Spalte").font(.caption.bold())
-                            Text("Hier").font(.caption.bold())
-                            Text("Dort").font(.caption.bold())
+                            Text("Key").font(.caption.bold())
+                            Text("Column").font(.caption.bold())
+                            Text("Here").font(.caption.bold())
+                            Text("There").font(.caption.bold())
                         }
                         ForEach(Array(samples.enumerated()), id: \.offset) { _, s in
                             GridRow {
@@ -237,7 +237,7 @@ struct CompareView: View {
                 .frame(height: 150)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .textBackgroundColor)))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor)))
-                Text("„Unterschiede markieren“ färbt geänderte Zellen blau (Tooltip zeigt den Wert dort) und zeigt nur geänderte und nur hier vorhandene Zeilen.")
+                Text("“Mark Differences” colors changed cells blue (the tooltip shows the value there) and shows only changed rows and rows present only here.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

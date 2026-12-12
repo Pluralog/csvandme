@@ -19,9 +19,10 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>de</string>
+	<string>en</string>
 	<key>CFBundleLocalizations</key>
 	<array>
+		<string>en</string>
 		<string>de</string>
 	</array>
 	<key>LSMinimumSystemVersion</key>
@@ -37,7 +38,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>csv|and|me — Pluralog</string>
+	<string>© 2026 Pluralog · Apache License 2.0</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -84,7 +85,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Excel-Arbeitsmappe</string>
+			<string>Excel workbook</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
@@ -98,7 +99,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>OpenDocument-Tabelle</string>
+			<string>OpenDocument spreadsheet</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
@@ -145,7 +146,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>org.oasis-open.opendocument.spreadsheet</string>
 			<key>UTTypeDescription</key>
-			<string>OpenDocument-Tabelle</string>
+			<string>OpenDocument spreadsheet</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>
@@ -165,7 +166,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>org.openxmlformats.spreadsheetml.sheet</string>
 			<key>UTTypeDescription</key>
-			<string>Excel-Arbeitsmappe</string>
+			<string>Excel workbook</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>

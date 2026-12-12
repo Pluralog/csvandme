@@ -2,9 +2,8 @@ import AppKit
 import CMCore
 import UniformTypeIdentifiers
 
-/// Ein geöffnetes Dokument. CSV/TSV/TXT werden beim Sichern überschrieben;
-/// XLSX/ODS/XML gelten als importiert (fileURL = nil), ⌘S führt dort zu
-/// „Sichern unter …“ und die Originaldatei bleibt unberührt.
+/// An open document. CSV/TSV/TXT are overwritten when saving; XLSX/ODS/XML count as imported
+/// (fileURL = nil), so ⌘S leads to “Save As…” and the original file stays untouched.
 @objc(CSVDocument)
 final class CSVDocument: NSDocument {
     enum Source {
@@ -18,13 +17,13 @@ final class CSVDocument: NSDocument {
     private(set) var sheetIndex = 0
     private(set) var model: TableModel!
 
-    /// Dialekt für das nächste Überschreiben (nach „Sichern unter“ ggf. anders).
+    /// Dialect for the next overwrite (may differ after “Save As”).
     private var saveDialect: Dialect?
     private var saveFormat: OutputFormat = .csv
-    /// Bei importierten Dateien: Name/Ort des Originals.
+    /// For imported files: name/location of the original.
     private(set) var importedName: String?
     private(set) var originalURL: URL?
-    /// QuickStatements-Schema — liegt als `‹Datei›.wikidata.json` neben der Tabelle.
+    /// QuickStatements schema — stored as `‹file›.wikidata.json` next to the table.
     private(set) var qsSchema: QSSchema?
 
     var state: DocumentState!
@@ -43,8 +42,8 @@ final class CSVDocument: NSDocument {
 
     override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool { true }
 
-    /// Vom DocumentController direkt nach dem Öffnen aufgerufen (der
-    /// Initializer ist in Swift nicht überschreibbar).
+    /// Called by DocumentController right after opening (the initializer cannot be overridden in
+    /// Swift).
     func didOpen(from url: URL) {
         if !inputKind.isOverwritable {
             importedName = url.deletingPathExtension().lastPathComponent
@@ -67,7 +66,10 @@ final class CSVDocument: NSDocument {
     override func read(from url: URL, ofType typeName: String) throws {
         let kind = InputKind.detect(url)
         inputKind = kind
-        qsSchema = (try? Data(contentsOf: QSSchema.sidecarURL(for: url))).flatMap { try? QSSchema.decode($0) }
+        // The sandbox only grants access to the chosen file, not to the sidecar next to it.
+        if !Sandbox.isActive {
+            qsSchema = (try? Data(contentsOf: QSSchema.sidecarURL(for: url))).flatMap { try? QSSchema.decode($0) }
+        }
         if kind == .text {
             let ts = try TextSource(url: url, fallback: Self.fallbackEncoding)
             source = .text(ts)
@@ -110,6 +112,54 @@ final class CSVDocument: NSDocument {
         UserDefaults.standard.string(forKey: "fallbackEncoding").flatMap(TextEncoding.init(rawValue:)) ?? .windows1252
     }
 
+    // MARK: Fensterwiederherstellung
+
+    private static let restoredOriginalKey = "csvOriginalURL"
+    private static let restoredBookmarkKey = "csvOriginalBookmark"
+    /// Original re-opened from a bookmark during window restoration — its security scope stays
+    /// open until the document closes (re-reading with other import options needs it).
+    private var restoredScope: URL?
+
+    /// Imported files have no fileURL; without changes there is no autosave copy either. After a
+    /// relaunch AppKit restores such windows as an empty untitled document (`init()`, no `model`) —
+    /// that crashed in `numberOfRows`. Hence we remember the original.
+    override func encodeRestorableState(with coder: NSCoder) {
+        super.encodeRestorableState(with: coder)
+        if fileURL == nil, let url = originalURL {
+            coder.encode(url as NSURL, forKey: Self.restoredOriginalKey)
+            // In the sandbox the URL alone grants no access after a relaunch.
+            if let bookmark = Sandbox.bookmark(for: url) {
+                coder.encode(bookmark as NSData, forKey: Self.restoredBookmarkKey)
+            }
+        }
+    }
+
+    override func restoreWindow(withIdentifier identifier: NSUserInterfaceItemIdentifier, state: NSCoder,
+                                        completionHandler: @escaping (NSWindow?, Error?) -> Void) {
+        if model == nil {
+            // Re-import the original, otherwise don't restore the window.
+            let bookmarked = (state.decodeObject(of: NSData.self, forKey: Self.restoredBookmarkKey) as Data?)
+                .flatMap(Sandbox.resolve)
+            restoredScope = bookmarked
+            if let url = bookmarked ?? state.decodeObject(of: NSURL.self, forKey: Self.restoredOriginalKey) as URL?,
+               let type = try? NSDocumentController.shared.typeForContents(of: url),
+               (try? read(from: url, ofType: type)) != nil {
+                didOpen(from: url)
+            } else {
+                completionHandler(nil, NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
+                close()
+                return
+            }
+        }
+        super.restoreWindow(withIdentifier: identifier, state: state, completionHandler: completionHandler)
+    }
+
+    override func close() {
+        restoredScope?.stopAccessingSecurityScopedResource()
+        restoredScope = nil
+        super.close()
+    }
+
     override func makeWindowControllers() {
         state = DocumentState()
         state.isText = inputKind == .text
@@ -138,7 +188,7 @@ final class CSVDocument: NSDocument {
         indexToken?.cancel()
         let token = CancelToken()
         indexToken = token
-        state.busy = "Indiziere …"
+        state.busy = String(localized: "Indexing…")
         state.progress = 0
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let idx = TextSource.completeIndex(p, cancel: token) { f in
@@ -158,16 +208,15 @@ final class CSVDocument: NSDocument {
 
     // MARK: Importoptionen live
 
-    /// Neuer Dialekt/neues Blatt aus dem Inspektor. Bearbeitungen gehen
-    /// dabei verloren — nach Rückfrage.
+    /// New dialect/sheet from the inspector. Edits are lost — after asking.
     func reinterpret(dialect d: Dialect, sheet s: Int) {
         let hasEdits = !model.edits.isEmpty || model.hasStructuralChanges || !model.headerEdits.isEmpty
         if hasEdits, let window = windowControllers.first?.window {
             let alert = NSAlert()
-            alert.messageText = "Importoptionen ändern?"
-            alert.informativeText = "Die Datei wird neu eingelesen. Deine Änderungen an Zellen, Zeilen und Spalten gehen dabei verloren."
-            alert.addButton(withTitle: "Neu einlesen")
-            alert.addButton(withTitle: "Abbrechen")
+            alert.messageText = String(localized: "Change import options?")
+            alert.informativeText = String(localized: "The file will be read again. Your changes to cells, rows and columns will be lost.")
+            alert.addButton(withTitle: String(localized: "Read Again"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             alert.beginSheetModal(for: window) { [weak self] resp in
                 guard let self else { return }
                 if resp == .alertFirstButtonReturn {
@@ -195,11 +244,11 @@ final class CSVDocument: NSDocument {
             case .text(let ts):
                 let p = ts.provider(for: d, quickLimit: 5000)
                 model = TableModel(source: SourceTable(provider: p, fromRow: d.fromRow, hasHeader: d.hasHeader), dialect: d)
-                // Speichern folgt der neuen Interpretation (Trenner/Kodierung).
+                // saving follows the new interpretation (separator/encoding)
                 saveDialect = nil
             case .workbook(let wb):
                 if s != sheetIndex && d == dialect {
-                    // Blattwechsel: Kopfzeile neu erkennen
+                    // sheet change: detect the header row again
                     d = wb.dialect(sheet: s, base: d)
                 }
                 model = try makeWorkbookModel(wb, sheet: s, dialect: d)
@@ -225,9 +274,9 @@ final class CSVDocument: NSDocument {
         reinterpret(dialect: d, sheet: sheetIndex)
     }
 
-    // MARK: Bearbeiten mit Undo
+    // MARK: Editing with undo
 
-    /// Setzt Zellen (Quellkoordinaten); nil = Originalwert.
+    /// Sets cells (source coordinates); nil = original value.
     func setCells(_ changes: [(row: Int, col: Int, value: String?)], actionName: String) {
         guard !changes.isEmpty else { return }
         var undo: [(row: Int, col: Int, value: String?)] = []
@@ -244,7 +293,7 @@ final class CSVDocument: NSDocument {
     func setHeader(sourceColumn c: Int, to value: String?) {
         let old = model.setHeader(c, value)
         undoManager?.registerUndo(withTarget: self) { $0.setHeader(sourceColumn: c, to: old) }
-        undoManager?.setActionName("Spaltentitel ändern")
+        undoManager?.setActionName("Change Column Title")
         grid?.headersDidChange()
     }
 
@@ -260,7 +309,7 @@ final class CSVDocument: NSDocument {
         grid?.modelDidChange(resetColumns: false)
     }
 
-    /// Hängt leere Zeilen an (widerrufbar); liefert ihre Quellindizes.
+    /// Appends empty rows (undoable); returns their source indices.
     @discardableResult
     func appendRows(_ n: Int) -> [Int] {
         guard n > 0 else { return [] }
@@ -268,12 +317,11 @@ final class CSVDocument: NSDocument {
         let added = (0..<n).map { _ in model.appendRow() }
         let new = model.rows
         model.restoreRows(old)
-        setRowState(new, actionName: n == 1 ? "Zeile hinzufügen" : "Zeilen hinzufügen")
+        setRowState(new, actionName: n == 1 ? String(localized: "Add Row") : String(localized: "Add Rows"))
         return added
     }
 
-    /// Fügt leere Zeilen über/unter einer Ansichtszeile ein (widerrufbar);
-    /// liefert ihre Quellindizes.
+    /// Inserts empty rows above/below a view row (undoable); returns their source indices.
     @discardableResult
     func insertRows(_ n: Int, at viewRow: Int, below: Bool, actionName: String? = nil) -> [Int] {
         guard n > 0 else { return [] }
@@ -281,11 +329,11 @@ final class CSVDocument: NSDocument {
         let added = model.insertRows(n, at: viewRow, below: below)
         let new = model.rows
         model.restoreRows(old)
-        setRowState(new, actionName: actionName ?? (n == 1 ? "Zeile einfügen" : "Zeilen einfügen"))
+        setRowState(new, actionName: actionName ?? (n == 1 ? String(localized: "Insert Row") : String(localized: "Insert Rows")))
         return added
     }
 
-    /// Mehrere Änderungen als ein Widerrufen-Schritt.
+    /// Several changes as one undo step.
     func undoGroup(_ name: String, _ body: () -> Void) {
         undoManager?.beginUndoGrouping()
         body()
@@ -298,7 +346,7 @@ final class CSVDocument: NSDocument {
         let old = model.deleteRows(viewRows)
         let new = model.rows
         model.restoreRows(old)
-        setRowState(new, actionName: viewRows.count == 1 ? "Zeile löschen" : "Zeilen löschen")
+        setRowState(new, actionName: viewRows.count == 1 ? String(localized: "Delete Row") : String(localized: "Delete Rows"))
     }
 
     func deleteSourceRows(_ rows: IndexSet, actionName: String) {
@@ -317,13 +365,13 @@ final class CSVDocument: NSDocument {
         grid?.modelDidChange(resetColumns: true)
     }
 
-    /// Leere Spalte rechts neben `viewCol`; liefert ihren Quellindex.
+    /// Empty column right of `viewCol`; returns its source index.
     @discardableResult
     func insertColumn(after viewCol: Int, title: String) -> Int {
         insertColumns(at: viewCol + 1, titles: [title])[0]
     }
 
-    /// Leere Spalten ab Ansichtsposition `index`; liefert ihre Quellindizes.
+    /// Empty columns from view position `index`; returns their source indices.
     @discardableResult
     func insertColumns(at index: Int, titles: [String]) -> [Int] {
         let new = titles.map { t -> Int in
@@ -333,7 +381,7 @@ final class CSVDocument: NSDocument {
         }
         var cols = model.columns
         cols.insert(contentsOf: new, at: max(0, min(index, cols.count)))
-        setColumns(cols, actionName: titles.count == 1 ? "Spalte einfügen" : "Spalten einfügen")
+        setColumns(cols, actionName: titles.count == 1 ? String(localized: "Insert Column") : String(localized: "Insert Columns"))
         return new
     }
 
@@ -343,25 +391,25 @@ final class CSVDocument: NSDocument {
             return
         }
         let cols = model.columns.enumerated().filter { !viewCols.contains($0.offset) }.map(\.element)
-        setColumns(cols, actionName: viewCols.count == 1 ? "Spalte löschen" : "Spalten löschen")
+        setColumns(cols, actionName: viewCols.count == 1 ? String(localized: "Delete Column") : String(localized: "Delete Columns"))
     }
 
-    /// Schema ändern (widerrufbar, macht das Dokument „geändert“).
+    /// Change the schema (undoable, marks the document as edited).
     func setQSSchema(_ s: QSSchema?) {
         guard s != qsSchema else { return }
         let old = qsSchema
         qsSchema = s
         undoManager?.registerUndo(withTarget: self) { $0.setQSSchema(old) }
-        undoManager?.setActionName("QuickStatements-Schema ändern")
+        undoManager?.setActionName("Change QuickStatements Schema")
     }
 
-    /// Schema neben die gesicherte Datei schreiben (auch bei „Sichern unter“ in ein anderes Format).
+    /// Write the schema next to the saved file (also on “Save As” in another format).
     private func writeSidecar(next url: URL) {
-        guard let s = qsSchema, let data = try? s.encoded() else { return }
+        guard !Sandbox.isActive, let s = qsSchema, let data = try? s.encoded() else { return }
         do {
             try data.write(to: QSSchema.sidecarURL(for: url), options: .atomic)
         } catch {
-            NSLog("QuickStatements-Schema nicht gesichert: \(error.localizedDescription)")
+            NSLog("QuickStatements schema not saved: \(error.localizedDescription)")
         }
     }
 
@@ -369,8 +417,8 @@ final class CSVDocument: NSDocument {
 
     private var pipelineToken: CancelToken?
 
-    /// Sortieren ist eine Datenänderung (bestimmt die Reihenfolge beim
-    /// Sichern) und daher widerrufbar; Filter und Suche sind nur Ansicht.
+    /// Sorting is a data change (it defines the order when saving) and therefore undoable; filters
+    /// and search are view-only.
     func applySort(_ keys: [SortKey]) {
         let oldRows = model.rows
         let oldKeys = model.sortKeys
@@ -380,7 +428,7 @@ final class CSVDocument: NSDocument {
             let newRows = self.model.rows
             self.model.restoreRows(oldRows)
             self.model.sortKeys = oldKeys
-            self.setRowState(newRows, sortKeys: keys, actionName: keys.isEmpty ? "Sortierung aufheben" : "Sortieren")
+            self.setRowState(newRows, sortKeys: keys, actionName: keys.isEmpty ? String(localized: "Clear Sort") : String(localized: "Sort"))
         }
     }
 
@@ -390,7 +438,7 @@ final class CSVDocument: NSDocument {
         pipelineToken = token
         let input = model.pipelineInput()
         let model = self.model!
-        state.busy = model.sortKeys.isEmpty ? "Filtere …" : "Sortiere …"
+        state.busy = model.sortKeys.isEmpty ? String(localized: "Filtering…") : String(localized: "Sorting…")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let result = Pipeline.run(input, cancel: token)
             DispatchQueue.main.async {
@@ -433,7 +481,7 @@ final class CSVDocument: NSDocument {
         savePanel.canSelectHiddenExtension = true
         if fileURL == nil, let n = importedName {
             savePanel.nameFieldStringValue = n + "." + initial.fileExtension
-            // Neben dem Original vorschlagen, nicht in „Dokumente“.
+            // Suggest next to the original, not in “Documents”.
             if let dir = originalURL?.deletingLastPathComponent() { savePanel.directoryURL = dir }
         }
         return true
@@ -454,13 +502,13 @@ final class CSVDocument: NSDocument {
         true
     }
 
-    /// Format + Dialekt für eine Sicherung bestimmen.
+    /// Determine format + dialect for a save.
     private func target(for op: NSDocument.SaveOperationType, typeName: String) -> (OutputFormat, Dialect, Bool) {
         if (op == .saveAsOperation || op == .saveToOperation), let acc = saveAccessory {
             return (acc.format, acc.dialect, acc.onlyFiltered)
         }
         if op == .autosaveElsewhereOperation || op == .autosaveAsOperation {
-            // Autosave-Kopien (z. B. importierter Dateien) immer als CSV.
+            // Autosave copies (e.g. of imported files) always as CSV.
             return (.csv, OutputFormat.csv.dialect(basedOn: saveDialect ?? dialect), false)
         }
         let fmt: OutputFormat
@@ -476,7 +524,7 @@ final class CSVDocument: NSDocument {
 
     override func write(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,
                         originalContentsURL absoluteOriginalContentsURL: URL?) throws {
-        // Hier blockiert der Main-Thread noch → Modell lesen ist sicher.
+        // The main thread is still blocked here → reading the model is safe.
         let (fmt, d, onlyFiltered) = target(for: saveOperation, typeName: typeName)
         let snap = model.snapshot(onlyVisible: onlyFiltered)
         unblockUserInteraction()
@@ -489,8 +537,8 @@ final class CSVDocument: NSDocument {
         if saveOperation == .saveAsOperation || saveOperation == .saveToOperation,
            acc?.format == .xlsx, model.totalRowCount >= XLSXWriter.maxRows {
             let alert = NSAlert()
-            alert.messageText = "Zu viele Zeilen für Excel"
-            alert.informativeText = "Excel kann höchstens \(XLSXWriter.maxRows.formatted()) Zeilen darstellen. Die übrigen Zeilen werden nicht exportiert."
+            alert.messageText = String(localized: "Too many rows for Excel")
+            alert.informativeText = String(localized: "Excel can display at most \(XLSXWriter.maxRows.formatted()) rows. The remaining rows will not be exported.")
             alert.runModal()
         }
         super.save(to: url, ofType: typeName, for: saveOperation) { [weak self] error in
@@ -500,7 +548,7 @@ final class CSVDocument: NSDocument {
                 self.writeSidecar(next: url)
             }
             if saveOperation == .saveAsOperation, let acc {
-                // Nach „Sichern unter“ ist die neue Datei die Quelle für ⌘S.
+                // After “Save As” the new file is the source for ⌘S.
                 self.saveFormat = acc.format
                 self.saveDialect = acc.dialect
                 self.importedName = nil
@@ -511,15 +559,15 @@ final class CSVDocument: NSDocument {
         }
     }
 
-    // MARK: In anderen Apps öffnen
+    // MARK: Open in other apps
 
     @objc func openInLibreOffice(_ sender: Any?) { openIn(ExternalApp.libreOffice) }
     @objc func openInExcel(_ sender: Any?) { openIn(ExternalApp.excel) }
 
     private func openIn(_ app: ExternalApp) {
         guard let appURL = app.url else { NSSound.beep(); return }
-        // Unverändertes Tabellendokument direkt öffnen; sonst eine Kopie im
-        // passenden Format exportieren (Excel/LibreOffice lesen CSV oft falsch).
+        // Open an unchanged spreadsheet document directly; otherwise export a copy in a suitable
+        // format (Excel/LibreOffice often read CSV incorrectly).
         if !isDocumentEdited, let orig = originalURL, inputKind == .xlsx || inputKind == .ods {
             app.open(orig)
             return
@@ -530,7 +578,7 @@ final class CSVDocument: NSDocument {
         let out = dir.appendingPathComponent(name + "." + fmt.fileExtension)
         let snap = model.snapshot()
         let d = dialect
-        state.busy = "Exportiere für \(app.name) …"
+        state.busy = String(localized: "Exporting for \(app.name)…")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             do {
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -572,15 +620,14 @@ enum ExternalApp {
         NSWorkspace.shared.open([file], withApplicationAt: url, configuration: NSWorkspace.OpenConfiguration())
     }
 
-    /// Kopien für „In Excel/LibreOffice öffnen“ — enthalten die ganze Tabelle,
-    /// also womöglich Personendaten.
+    /// Copies for “Open in Excel/LibreOffice” — contain the whole table, so possibly personal data.
     static var exportsDirectory: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("de.pluralog.csvandme", isDirectory: true)
     }
 
-    /// Löscht Kopien, die älter als `age` sind. Jüngere bleiben, weil Excel
-    /// bzw. LibreOffice sie vielleicht noch geöffnet haben.
+    /// Deletes copies older than `age`. Younger ones stay because Excel or LibreOffice may still
+    /// have them open.
     static func removeOldExports(olderThan age: TimeInterval = 3600) {
         let fm = FileManager.default
         guard let items = try? fm.contentsOfDirectory(at: exportsDirectory, includingPropertiesForKeys: [.creationDateKey]) else { return }

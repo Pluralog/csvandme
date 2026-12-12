@@ -1,17 +1,17 @@
 import Foundation
 
-/// Ausgabeformate. `csv`/`tsv` nutzen den übergebenen Dialekt (Kodierung,
-/// Trenner, BOM, Zeilenende), XLSX/ODS sind immer UTF-8-XML.
+/// Output formats. `csv`/`tsv` use the given dialect (encoding, separator, BOM, line ending);
+/// XLSX/ODS are always UTF-8 XML.
 public enum OutputFormat: String, CaseIterable, Sendable {
     case csv, csvExcelGerman, tsv, xlsx, ods
 
     public var displayName: String {
         switch self {
         case .csv: "CSV"
-        case .csvExcelGerman: "CSV (Excel, deutsch)"
-        case .tsv: "TSV (Tab-getrennt)"
-        case .xlsx: "Excel-Arbeitsmappe (.xlsx)"
-        case .ods: "OpenDocument-Tabelle (.ods)"
+        case .csvExcelGerman: String(localized: "CSV (Excel, German)")
+        case .tsv: String(localized: "TSV (tab-separated)")
+        case .xlsx: String(localized: "Excel workbook (.xlsx)")
+        case .ods: String(localized: "OpenDocument spreadsheet (.ods)")
         }
     }
 
@@ -45,7 +45,7 @@ public enum OutputFormat: String, CaseIterable, Sendable {
         }
     }
 
-    /// Vorgabe-Dialekt, ausgehend vom Dialekt der Quelle.
+    /// Default dialect, based on the source's dialect.
     public func dialect(basedOn source: Dialect) -> Dialect {
         switch self {
         case .csv:
@@ -88,7 +88,7 @@ public enum TableWriter {
     }
 }
 
-/// Gepufferte Ausgabe in eine Datei, mit Umkodierung aus UTF-8.
+/// Buffered output into a file, transcoding from UTF-8.
 final class OutputSink {
     private let handle: FileHandle
     private let encoding: TextEncoding

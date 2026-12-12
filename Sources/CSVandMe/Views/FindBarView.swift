@@ -1,7 +1,7 @@
 import CMCore
 import SwiftUI
 
-/// Zustand der Such-/Ersetzen-Leiste eines Fensters.
+/// State of a window's find/replace bar.
 @MainActor
 final class FindModel: ObservableObject {
     @Published var query = ""
@@ -9,15 +9,15 @@ final class FindModel: ObservableObject {
     @Published var regex = false
     @Published var caseSensitive = false
     @Published var onlySelection = false
-    /// Nur Zeilen mit Treffern zeigen (wirkt wie ein Filter).
+    /// Show only rows with matches (works like a filter).
     @Published var filterRows = false
     @Published var showReplace = false
     @Published var message: String?
-    /// „12 Treffer“ — aktualisiert sich bei jeder Änderung von Suche/Daten.
+    /// “12 matches” — updates on every change of search/data.
     @Published var countText: String?
     @Published var counting = false
     @Published var isError = false
-    /// Hochzählen → Suchfeld fokussieren.
+    /// Increment → focus the search field.
     @Published var focusToken = 0
 
     var onSearchChanged: (() -> Void)?
@@ -30,7 +30,7 @@ final class FindModel: ObservableObject {
     func error(_ s: String) { message = s; isError = true }
 }
 
-/// Leiste über dem Raster (wie in Xcode/Pages): Suchen, optional Ersetzen.
+/// Bar above the grid (like in Xcode/Pages): find, optionally replace.
 struct FindBarView: View {
     @ObservedObject var model: FindModel
     @FocusState private var focus: Field?
@@ -41,13 +41,13 @@ struct FindBarView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Picker("", selection: $model.showReplace) {
-                    Text("Suchen").tag(false)
-                    Text("Ersetzen").tag(true)
+                    Text("Find").tag(false)
+                    Text("Replace").tag(true)
                 }
                 .labelsHidden()
                 .fixedSize()
 
-                TextField(model.regex ? "Regulärer Ausdruck" : "Suchen", text: $model.query)
+                TextField(model.regex ? "Regular expression" : "Find", text: $model.query)
                     .textFieldStyle(.roundedBorder)
                     .focused($focus, equals: .query)
                     .onSubmit { model.onFind?(NSEvent.modifierFlags.contains(.shift)) }
@@ -55,27 +55,27 @@ struct FindBarView: View {
 
                 ControlGroup {
                     Button { model.onFind?(true) } label: { Image(systemName: "chevron.left") }
-                        .help("Vorheriger Treffer (⇧⌘G)")
+                        .help("Previous match (⇧⌘G)")
                     Button { model.onFind?(false) } label: { Image(systemName: "chevron.right") }
-                        .help("Nächster Treffer (⌘G)")
+                        .help("Next match (⌘G)")
                 }
                 .fixedSize()
                 .disabled(model.query.isEmpty)
 
                 Toggle("Regex", isOn: $model.regex)
                     .toggleStyle(.button)
-                    .help("Regulärer Ausdruck (Ersetzen mit $1, $2 …)")
+                    .help("Regular expression (replace with $1, $2 …)")
                 Toggle("Aa", isOn: $model.caseSensitive)
                     .toggleStyle(.button)
-                    .help("Groß-/Kleinschreibung beachten")
-                Toggle("Nur Auswahl", isOn: $model.onlySelection)
+                    .help("Match case")
+                Toggle("Only Selection", isOn: $model.onlySelection)
                     .toggleStyle(.button)
-                    .help("Nur in den markierten Zellen suchen/ersetzen (beim Filtern: markierte Spalten)")
+                    .help("Find/replace only in the selected cells (when filtering: selected columns)")
                 Toggle(isOn: $model.filterRows) {
                     Image(systemName: "line.3.horizontal.decrease")
                 }
                 .toggleStyle(.button)
-                .help("Nur Zeilen mit Treffern anzeigen")
+                .help("Show only rows with matches")
 
                 Spacer(minLength: 4)
                 if model.counting {
@@ -89,23 +89,23 @@ struct FindBarView: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                Button("Fertig") { model.onClose?() }
+                Button("Done") { model.onClose?() }
                     .keyboardShortcut(.cancelAction)
             }
 
             if model.showReplace {
                 HStack(spacing: 8) {
-                    Text("Ersetzen durch").foregroundStyle(.secondary).fixedSize()
-                    TextField(model.regex ? "z. B. $1" : "Ersetzen", text: $model.replacement)
+                    Text("Replace with").foregroundStyle(.secondary).fixedSize()
+                    TextField(model.regex ? "e.g. $1" : "Replace", text: $model.replacement)
                         .textFieldStyle(.roundedBorder)
                         .focused($focus, equals: .replacement)
                         .onSubmit { model.onReplace?() }
                         .frame(minWidth: 180)
-                    Button("Ersetzen") { model.onReplace?() }
-                        .help("Aktuellen Treffer ersetzen und weitersuchen")
-                    Button("Alle ersetzen") { model.onReplaceAll?() }
+                    Button("Replace") { model.onReplace?() }
+                        .help("Replace current match and find next")
+                    Button("Replace All") { model.onReplaceAll?() }
                         .keyboardShortcut(.return, modifiers: .command)
-                        .help(model.onlySelection ? "In allen markierten Zellen ersetzen (⌘↩)" : "In allen angezeigten Zeilen ersetzen (⌘↩)")
+                        .help(model.onlySelection ? "Replace in all selected cells (⌘↩)" : "Replace in all displayed rows (⌘↩)")
                     Spacer()
                 }
                 .disabled(model.query.isEmpty && !model.regex)
@@ -122,7 +122,7 @@ struct FindBarView: View {
         .onChange(of: model.caseSensitive) { model.onSearchChanged?() }
         .onChange(of: model.onlySelection) { model.onSearchChanged?() }
         .onChange(of: model.filterRows) { model.onSearchChanged?() }
-        // Fokus erst im nächsten Durchlauf setzen — direkt beim Einblenden greift er nicht.
+        // Set focus only in the next run loop — directly when showing, it doesn't take effect.
         .onChange(of: model.focusToken) { DispatchQueue.main.async { focus = .query } }
         .onAppear { DispatchQueue.main.async { focus = .query } }
     }

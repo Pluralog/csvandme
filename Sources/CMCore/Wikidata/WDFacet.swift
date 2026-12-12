@@ -1,21 +1,20 @@
 import Foundation
 
-/// Facette einer Wikidata-Spalte (wie OpenRefine „judgment“ und
-/// „best candidate's score“). Mehrere Facetten (auch mehrerer Spalten)
-/// werden mit UND kombiniert.
+/// Facet of a Wikidata column (like OpenRefine's “judgment” and “best candidate's score”). Several
+/// facets (also of several columns) are combined with AND.
 public struct WDFacet: Equatable, Sendable {
-    /// Urteil einer Zelle; „blank“ = leere oder keine Wikidata-Zelle.
+    /// Judgment of a cell; “blank” = empty or not a Wikidata cell.
     public enum Judgment: String, CaseIterable, Sendable, Identifiable {
         case matched = "m", candidates = "c", none = "n", new = "new", pending = "e", blank = ""
         public var id: String { rawValue }
         public var title: String {
             switch self {
-            case .matched: "Bestätigt"
-            case .candidates: "Kandidaten"
-            case .none: "Kein Treffer"
-            case .new: "Neues Item"
-            case .pending: "Nicht abgefragt"
-            case .blank: "(leer)"
+            case .matched: String(localized: "Confirmed")
+            case .candidates: String(localized: "Candidates")
+            case .none: String(localized: "No match")
+            case .new: String(localized: "New item")
+            case .pending: String(localized: "Not queried")
+            case .blank: String(localized: "(empty)")
             }
         }
         public var status: WDCell.Status? { WDCell.Status(rawValue: rawValue) }
@@ -25,7 +24,7 @@ public struct WDFacet: Equatable, Sendable {
     public var judgments: Set<Judgment>?
     /// nil = alle Scores
     public var scoreRange: ClosedRange<Double>?
-    /// Zellen ohne Score (keine Kandidaten) bei aktivem Score-Bereich zeigen?
+    /// Show cells without a score (no candidates) while a score range is active?
     public var includeNoScore: Bool
 
     public init(judgments: Set<Judgment>? = nil, scoreRange: ClosedRange<Double>? = nil, includeNoScore: Bool = true) {
@@ -51,18 +50,18 @@ public struct WDFacet: Equatable, Sendable {
 }
 
 extension WDCell {
-    /// Score wie „best candidate's score“: beim bestätigten Wert dessen
-    /// Kandidaten-Score, sonst der des besten Kandidaten; nil ohne Kandidaten.
+    /// Score like “best candidate's score”: for the confirmed value its candidate score, otherwise
+    /// that of the best candidate; nil without candidates.
     public var bestScore: Double? {
         if let id = values.first?.id, let c = candidates.first(where: { $0.id == id }), let s = c.score { return s }
         return candidates.first?.score
     }
 }
 
-/// Zählung für eine Facette: Urteile und Score-Histogramm (0…100 in 1er-Schritten).
+/// Counts for a facet: judgments and score histogram (0…100 in steps of 1).
 public struct WDFacetCounts: Equatable, Sendable {
     public var judgments: [WDFacet.Judgment: Int] = [:]
-    /// 101 Fächer: Score 0…100 (größere Werte landen in 100)
+    /// 101 bins: score 0…100 (larger values go into 100)
     public var histogram = [Int](repeating: 0, count: 101)
     public var noScore = 0
     public init() {}
@@ -88,9 +87,8 @@ public struct WDFacetCounts: Equatable, Sendable {
 }
 
 extension Pipeline {
-    /// Zählungen je Facetten-Spalte wie in OpenRefine: jede Facette zählt über
-    /// die Zeilen, die alle *anderen* Wikidata-Facetten erfüllen (nicht gelöscht;
-    /// AutoFilter und Suche bleiben außen vor).
+    /// Counts per facet column as in OpenRefine: every facet counts over the rows that satisfy all
+    /// *other* Wikidata facets (not deleted; AutoFilter and search are left out).
     public static func wikidataFacetCounts(_ input: PipelineInput, columns: [Int], facets: [Int: WDFacet],
                                            cancel: CancelToken? = nil) -> [Int: WDFacetCounts]? {
         let reader = ValueReader(input)
@@ -127,9 +125,9 @@ extension Pipeline {
 }
 
 extension Pipeline {
-    /// Zeilen mit offenen Kandidaten (Status `c`) oder ohne Treffer (`n`, 0 Kandidaten)
-    /// in den angegebenen Spalten: Quellzeile → größte Kandidatenzahl (höchstens `cap`).
-    /// Für hohe Zeilen im Raster (Kandidaten bzw. „Neues Item“ untereinander).
+    /// Rows with open candidates (status `c`) or without a match (`n`, 0 candidates) in the given
+    /// columns: source row → largest number of candidates (at most `cap`). For tall rows in the
+    /// grid (candidates or “New item” below each other).
     public static func wikidataCandidateRows(_ input: PipelineInput, columns: [Int], cap: Int,
                                              cancel: CancelToken? = nil) -> [Int32: Int]? {
         guard !columns.isEmpty else { return [:] }

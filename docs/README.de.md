@@ -1,6 +1,11 @@
 csv|and|me
 ==========
 
+*Deutsche Kurzübersicht für Anwenderinnen und Anwender. Englische Projektbeschreibung,
+Build-Anleitung und Mitwirken: [README.md](../README.md).
+Lizenz: Apache 2.0 ([LICENSE](../LICENSE)); Name und App-Icon sind
+davon ausgenommen ([NOTICE](../NOTICE)).*
+
 Native Mac-App zum schnellen Ansehen und Bearbeiten von Tabellen —
 auch sehr großer CSV-Dateien (getestet: 10 Mio. Zeilen / 830 MB,
 vollständig indiziert in rund 1–2 Sekunden).
@@ -9,14 +14,35 @@ vollständig indiziert in rund 1–2 Sekunden).
            XLSX, ODS, XML (generisch und Excel-2003-XML), JSON
 Sichern:   CSV, CSV (Excel, deutsch), TSV, XLSX, ODS
 Wikidata:  Spalten abgleichen, Werte holen, QuickStatements exportieren
+           (nur in CSVandME+, siehe unten)
+
+Zwei Varianten aus demselben Code:
+- CSVandMe (App Store): ohne Wikidata, stellt keine Verbindung ins
+  Internet her. Wikidata-Spalten aus CSVandME+ werden als Text (Labels)
+  angezeigt und beim Sichern unverändert übernommen.
+- CSVandME+: zusätzlich Menü „Wikidata“, Seitenleiste und
+  QuickStatements. Eigene App (de.pluralog.csvandme.plus), lässt sich
+  neben CSVandMe installieren; eigene Einstellungen.
+- Die App-Store-Variante ist für die App Sandbox vorbereitet. In der
+  Sandbox wird die Schema-Datei „‹Datei›.wikidata.json“ neben der Tabelle
+  weder gelesen noch geschrieben (Zugriff nur auf die gewählte Datei).
 
 
 Bauen und starten
 -----------------
 
-    make run        # baut build/CSVandMe.app und öffnet sie
+    make run        # baut build/CSVandMe.app (ohne Wikidata) und öffnet sie
     make install    # ersetzt /Applications/CSVandMe.app
+    make run-plus   # baut build/CSVandMePlus.app (CSVandME+, mit Wikidata)
+    make install-plus   # ersetzt /Applications/CSVandMePlus.app
+    make check      # baut beide Varianten (vor jedem Commit)
     make test       # Tests (braucht das volle Xcode)
+    make strings    # String Catalog (Übersetzungen) mit dem Code abgleichen
+    make app SANDBOX=1  # App-Store-Variante mit App Sandbox signieren
+
+Sprache: Die Oberfläche gibt es auf Englisch und Deutsch; sie folgt der
+Systemsprache (Systemeinstellungen → Allgemein → Sprache & Region →
+Programme, um sie je App festzulegen).
     CSVANDME_LIVE=1 make test   # zusätzlich gegen die echten Wikidata-Dienste
 
 
@@ -166,7 +192,7 @@ auch mehrere Bereiche mit ⌘. Auch im Rechtsklick-Menü der Zellen. Erst kommt 
   12 Werte; die Restzeit wird angezeigt). Das lokale Modell ist klein — Vorschau prüfen, besonders bei
   Datumsangaben und Zahlen.
 
-Wikidata (Menü Wikidata, ⌥⌘W; Konzept: docs/Konzept-Wikidata.md):
+Wikidata (nur CSVandME+; Menü Wikidata, ⌥⌘W):
 - Spalte abgleichen: wie „Reconcile“ in OpenRefine über den Dienst
   wikidata-reconciliation.wmcloud.org. Typ (z. B. Stadt Q515) und
   weitere Spalten als Hinweis (z. B. „Land“ → P17) verbessern die
@@ -202,11 +228,18 @@ Wikidata (Menü Wikidata, ⌥⌘W; Konzept: docs/Konzept-Wikidata.md):
   Label)“ macht zwei einfache Spalten. GREL: wdIds(value), wdLabels(value)…
 - QuickStatements: im Schema Item-Spalte, Bezeichnungen und Aussagen
   (Property = fester Wert, feste Q-ID, „heute“ oder Spalte, mit
-  Qualifikatoren und Referenzen — Referenzen kopier- und auf alle
+  Qualifikatoren und Referenzen; bei einsprachigem Text wie Titel P1476
+  wird die Sprache abgefragt, bei Mengen wie Spenden P8093 die
+  Währung bzw. Einheit (Pflicht, wenn die Property eine verlangt) —
+  Der Export prüft die Einschränkungen der Properties (Format, Einheit,
+  Wertebereich, Pflicht-Qualifikatoren, Referenz, nur ein Wert …) und
+  listet Verstöße als Warnungen mit „Zeilen zeigen“ —
+  Referenzen kopier- und auf alle
   Aussagen übertragbar; „nur wenn noch kein Wert vorhanden“ prüft per
-  SPARQL) festlegen; es liegt als „Datei.wikidata.json“ neben der
+  SPARQL, wahlweise je Qualifikatorwert, z. B. Spenden je Jahr) festlegen; es liegt als „Datei.wikidata.json“ neben der
   Tabelle. Der Export zeigt Vorschau und übersprungene Zeilen und sichert
-  eine .qs.txt für quickstatements.toolforge.org.
+  eine .qs.txt (Name mit Datum und Uhrzeit) für quickstatements.toolforge.org. Bei Item-Properties
+  werden Werte ohne QID (Text, Kandidaten, kein Treffer) still ignoriert.
 - Datenschutz: nur beim Abgleich (und in der Vorschau) gehen Zellwerte an
   den Abgleichsdienst; der Dialog nennt vorher die Anzahl. Sonst werden
   nur QIDs/Property-Nummern bei www.wikidata.org abgefragt. Dienst,

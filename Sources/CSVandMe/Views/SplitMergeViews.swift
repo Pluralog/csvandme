@@ -1,12 +1,12 @@
 import CMCore
 import SwiftUI
 
-/// Ergebnis von Teilen/Zusammenführen: neue Spalten rechts von `afterViewCol`
-/// mit Werten je Quellzeile; optional werden Quellspalten entfernt.
+/// Result of split/merge: new columns right of `afterViewCol` with values per source row;
+/// optionally source columns are removed.
 struct ColumnBuild {
     let afterViewCol: Int
     let titles: [String]
-    /// [Quellzeile] → Werte je neuer Spalte
+    /// [source row] → values per new column
     let rows: [Int32]
     let values: [[String]]
     let removeSourceColumns: [Int]
@@ -22,13 +22,13 @@ final class SplitModel: ObservableObject {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .comma: "Komma"
-            case .semicolon: "Semikolon"
-            case .space: "Leerzeichen"
-            case .tab: "Tabulator"
-            case .pipe: "Senkrechter Strich |"
-            case .custom: "Eigener Text"
-            case .regex: "Regulärer Ausdruck"
+            case .comma: String(localized: "Comma")
+            case .semicolon: String(localized: "Semicolon")
+            case .space: String(localized: "Space")
+            case .tab: String(localized: "Tab")
+            case .pipe: String(localized: "Vertical bar |")
+            case .custom: String(localized: "Custom text")
+            case .regex: String(localized: "Regular expression")
             }
         }
     }
@@ -65,7 +65,7 @@ final class SplitModel: ObservableObject {
         self.snapshot = snapshot
         self.rows = rows
         prefix = title
-        // Trenner aus den Daten erraten
+        // guess the separator from the data
         let sample = rows.prefix(200).map { snapshot.value(Int($0), sourceCol) }.joined(separator: "\n")
         if sample.contains(";") { sep = .semicolon } else if sample.contains(",") { sep = .comma }
         else if sample.contains("|") { sep = .pipe } else if sample.contains("\t") { sep = .tab } else { sep = .space }
@@ -90,7 +90,7 @@ final class SplitModel: ObservableObject {
         computed = nil
         error = nil
         guard (sep != .custom && sep != .regex) || !custom.isEmpty, let sp = try? splitter() else {
-            if sep == .regex, !custom.isEmpty { error = "Ungültiger regulärer Ausdruck" }
+            if sep == .regex, !custom.isEmpty { error = String(localized: "Invalid regular expression") }
             preview = []
             partCount = 0
             return
@@ -128,7 +128,7 @@ final class SplitModel: ObservableObject {
         let base = prefix.trimmingCharacters(in: .whitespaces).isEmpty ? title : prefix.trimmingCharacters(in: .whitespaces)
         let values = computed.map { p in (0..<n).map { $0 < p.count ? p[$0] : "" } }
         onApply?(ColumnBuild(afterViewCol: viewCol, titles: (1...n).map { "\(base) \($0)" }, rows: rows, values: values,
-                             removeSourceColumns: removeOriginal ? [sourceCol] : [], actionName: "Spalte teilen"))
+                             removeSourceColumns: removeOriginal ? [sourceCol] : [], actionName: String(localized: "Split Column")))
         onClose?()
     }
 }
@@ -138,24 +138,24 @@ struct SplitColumnView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            header("rectangle.split.3x1", "Spalte teilen", "Spalte „\(model.title)“ · alle \(model.rows.count.formatted()) Zeilen")
+            header("rectangle.split.3x1", String(localized: "Split Column"), String(localized: "Column “\(model.title)” · all \(model.rows.count.formatted()) rows"))
             Form {
-                Picker("Trennen an:", selection: $model.sep) {
+                Picker("Split at:", selection: $model.sep) {
                     ForEach(SplitModel.Sep.allCases) { Text($0.title).tag($0) }
                 }
                 if model.sep == .custom || model.sep == .regex {
-                    TextField(model.sep == .regex ? "z. B. \\s*[,;]\\s*" : "Trenntext", text: $model.custom)
+                    TextField(model.sep == .regex ? "e.g. \\s*[,;]\\s*" : "Separator text", text: $model.custom)
                         .font(.system(.body, design: .monospaced))
                 }
                 HStack {
-                    Toggle("Höchstens", isOn: $model.limitParts)
-                    Stepper(value: $model.maxParts, in: 2...20) { Text("\(model.maxParts) Teile") }
+                    Toggle("At most", isOn: $model.limitParts)
+                    Stepper(value: $model.maxParts, in: 2...20) { Text("\(model.maxParts) parts") }
                         .disabled(!model.limitParts)
-                    Text("(Rest bleibt im letzten)").foregroundStyle(.secondary).font(.caption)
+                    Text("(rest stays in the last one)").foregroundStyle(.secondary).font(.caption)
                 }
-                Toggle("Leerzeichen um die Teile entfernen", isOn: $model.trim)
-                TextField("Titel der neuen Spalten:", text: $model.prefix)
-                Toggle("Originalspalte danach entfernen", isOn: $model.removeOriginal)
+                Toggle("Trim spaces around the parts", isOn: $model.trim)
+                TextField("Titles of the new columns:", text: $model.prefix)
+                Toggle("Remove original column afterwards", isOn: $model.removeOriginal)
             }
             if let e = model.error { Label(e, systemImage: "xmark.octagon").foregroundStyle(.red) }
             if !model.preview.isEmpty {
@@ -163,7 +163,7 @@ struct SplitColumnView: View {
                 ScrollView(.horizontal) {
                     Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
                         GridRow {
-                            Text("Vorher").font(.caption.bold()).foregroundStyle(.secondary)
+                            Text("Before").font(.caption.bold()).foregroundStyle(.secondary)
                             ForEach(0..<n, id: \.self) { i in
                                 Text("\(model.prefix) \(i + 1)").font(.caption.bold()).foregroundStyle(.secondary)
                             }
@@ -184,20 +184,20 @@ struct SplitColumnView: View {
             HStack(spacing: 6) {
                 if model.computing { ProgressView().controlSize(.small) }
                 if model.partCount > SplitModel.maxColumns {
-                    Text("\(model.partCount) Teile — höchstens \(SplitModel.maxColumns) möglich. „Höchstens … Teile“ nutzen.")
+                    Text("\(model.partCount) parts — at most \(SplitModel.maxColumns) possible. Use “At most … parts”.")
                         .foregroundStyle(.red).font(.caption)
                 } else if model.partCount > 0 {
-                    Text("Ergibt \(model.partCount) neue Spalten.").font(.caption).foregroundStyle(.secondary)
+                    Text("Results in \(model.partCount) new columns.").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            footer(apply: "Teilen", canApply: model.canApply, apply: model.apply, close: { model.onClose?() })
+            footer(apply: String(localized: "Split"), canApply: model.canApply, apply: model.apply, close: { model.onClose?() })
         }
         .padding(18)
         .frame(width: 600)
     }
 }
 
-// MARK: Zusammenführen
+// MARK: Merge
 
 @MainActor
 final class MergeModel: ObservableObject {
@@ -248,9 +248,9 @@ final class MergeModel: ObservableObject {
         let cols = chosen.map(\.id), snap = snapshot, sep = separator, skip = skipEmpty
         let values = rows.map { r in [ColumnMerge.join(cols.map { snap.value(Int(r), $0) }, separator: sep, skipEmpty: skip)] }
         let t = title.trimmingCharacters(in: .whitespaces)
-        onApply?(ColumnBuild(afterViewCol: chosen.map(\.viewCol).max() ?? 0, titles: [t.isEmpty ? "Zusammengeführt" : t],
+        onApply?(ColumnBuild(afterViewCol: chosen.map(\.viewCol).max() ?? 0, titles: [t.isEmpty ? String(localized: "Merged") : t],
                              rows: rows, values: values, removeSourceColumns: removeOriginals ? cols : [],
-                             actionName: "Spalten zusammenführen"))
+                             actionName: String(localized: "Merge Columns")))
         onClose?()
     }
 }
@@ -260,11 +260,11 @@ struct MergeColumnsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            header("rectangle.compress.vertical", "Spalten zusammenführen",
-                   "Werte mehrerer Spalten in eine neue Spalte · alle \(model.rows.count.formatted()) Zeilen")
+            header("rectangle.compress.vertical", String(localized: "Merge Columns"),
+                   String(localized: "Values of several columns into one new column · all \(model.rows.count.formatted()) rows"))
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Spalten (Reihenfolge mit ↑ ↓)").font(.subheadline.bold())
+                    Text("Columns (order with ↑ ↓)").font(.subheadline.bold())
                     ScrollView {
                         VStack(alignment: .leading, spacing: 2) {
                             ForEach($model.columns) { $c in
@@ -288,18 +288,18 @@ struct MergeColumnsView: View {
                 .frame(width: 260)
                 Form {
                     TextField("Trenner:", text: $model.separator)
-                    Text(model.separator == " " ? "Ein Leerzeichen" : model.separator.isEmpty ? "Ohne Trenner"
-                         : "„\(model.separator)“")
+                    Text(model.separator == " " ? "One space" : model.separator.isEmpty ? "No separator"
+                         : "“\(model.separator)”")
                         .font(.caption).foregroundStyle(.secondary)
-                    Toggle("Leere Werte weglassen", isOn: $model.skipEmpty)
-                        .help("Keine doppelten Trenner, wenn eine Spalte leer ist")
+                    Toggle("Omit empty values", isOn: $model.skipEmpty)
+                        .help("No double separators when a column is empty")
                     TextField("Titel:", text: $model.title)
-                    Toggle("Originalspalten entfernen", isOn: $model.removeOriginals)
+                    Toggle("Remove original columns", isOn: $model.removeOriginals)
                 }
             }
             if !model.preview.isEmpty, model.canApply {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Vorschau").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text("Preview").font(.caption.bold()).foregroundStyle(.secondary)
                     ForEach(Array(model.preview.enumerated()), id: \.offset) { _, v in previewCell(v) }
                 }
                 .padding(10)
@@ -307,9 +307,9 @@ struct MergeColumnsView: View {
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .textBackgroundColor)))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(nsColor: .separatorColor)))
             } else {
-                Text("Mindestens zwei Spalten wählen.").foregroundStyle(.secondary)
+                Text("Choose at least two columns.").foregroundStyle(.secondary)
             }
-            footer(apply: "Zusammenführen", canApply: model.canApply, apply: model.apply, close: { model.onClose?() })
+            footer(apply: String(localized: "Merge"), canApply: model.canApply, apply: model.apply, close: { model.onClose?() })
         }
         .padding(18)
         .frame(width: 640)
@@ -331,7 +331,7 @@ func header(_ icon: String, _ title: String, _ subtitle: String) -> some View {
 func footer(apply title: String, canApply: Bool, apply: @escaping () -> Void, close: @escaping () -> Void) -> some View {
     HStack {
         Spacer()
-        Button("Abbrechen", action: close).keyboardShortcut(.cancelAction)
+        Button("Cancel", action: close).keyboardShortcut(.cancelAction)
         Button(title, action: apply).keyboardShortcut(.defaultAction).disabled(!canApply)
     }
 }

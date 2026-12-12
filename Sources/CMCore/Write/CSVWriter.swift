@@ -1,9 +1,8 @@
 import Foundation
 
 public enum CSVWriter {
-    /// Streamt die Tabelle als Text. Unveränderte Zeilen einer CSV-Quelle mit
-    /// gleichem Trenner/Texttrenner werden byteweise übernommen — schnell und
-    /// ohne die Quotierung des Originals zu verändern.
+    /// Streams the table as text. Unchanged rows of a CSV source with the same separator/quote
+    /// character are copied byte for byte — fast and without altering the original's quoting.
     public static func write(_ t: TableSnapshot, dialect d: Dialect, to url: URL,
                              progress: ((Double) -> Void)? = nil) throws {
         let sink = try OutputSink(url: url, encoding: d.encoding, bom: d.hasBOM && d.encoding.supportsBOM)
@@ -41,7 +40,7 @@ public enum CSVWriter {
 
         if let h = t.headers { writeRow(h) }
 
-        // Rohkopie möglich?
+        // raw copy possible?
         let csv = t.source.provider as? CSVRowProvider
         let src = csv?.dialect
         let rawOK = csv != nil && src!.mode == .separated && src!.separatorBytes == [sep]
@@ -69,7 +68,7 @@ public enum CSVWriter {
         try sink.close()
     }
 
-    /// Zellen als Text (für die Zwischenablage).
+    /// Cells as text (for the clipboard).
     public static func string(_ rows: [[String]], separator: Character = "\t") -> String {
         var out = ""
         for r in rows {

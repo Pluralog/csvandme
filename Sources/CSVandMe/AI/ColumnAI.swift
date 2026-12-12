@@ -2,36 +2,39 @@ import CMCore
 import Foundation
 import FoundationModels
 
-/// Übersetzt eine Anweisung in natürlicher Sprache mit dem lokalen Modell von
-/// Apple Intelligence in eine `ColumnOperation`. Das Modell plant nur (und
-/// erzeugt ggf. Wertelisten); ausgeführt wird deterministisch in CMCore —
-/// so bleibt es auch bei Millionen Zeilen schnell. Nur „pro Zelle“ fragt
-/// das Modell je unterschiedlichem Wert.
+/// Translates a natural-language instruction into a `ColumnOperation` with the on-device model of
+/// Apple Intelligence. The model only plans (and generates value lists if needed); execution is
+/// deterministic in CMCore — so it stays fast even with millions of rows. Only “per cell” asks the
+/// model for each distinct value.
+///
+/// The prompts and `@Guide` descriptions are German on purpose: the heuristics around them
+/// (`AnonymizeStyle.requested(in:)`, `suggestedColumnTitle`) and all probing of the ~3B model
+/// were done with German instructions. Translating them needs a new round of probing.
 enum ColumnAI {
-    /// nil = verfügbar, sonst eine Erklärung für den Nutzer.
+    /// nil = available, otherwise an explanation for the user.
     static var unavailableReason: String? {
         switch SystemLanguageModel.default.availability {
         case .available: return nil
-        case .unavailable(.deviceNotEligible): return "Dieser Mac unterstützt Apple Intelligence nicht."
+        case .unavailable(.deviceNotEligible): return String(localized: "This Mac does not support Apple Intelligence.")
         case .unavailable(.appleIntelligenceNotEnabled):
-            return "Apple Intelligence ist ausgeschaltet. Einschalten unter Systemeinstellungen → Apple Intelligence & Siri."
-        case .unavailable(.modelNotReady): return "Das Modell von Apple Intelligence wird noch geladen. Bitte später erneut versuchen."
-        case .unavailable: return "Apple Intelligence ist nicht verfügbar."
+            return String(localized: "Apple Intelligence is turned off. Turn it on in System Settings → Apple Intelligence & Siri.")
+        case .unavailable(.modelNotReady): return String(localized: "The Apple Intelligence model is still loading. Please try again later.")
+        case .unavailable: return String(localized: "Apple Intelligence is not available.")
         }
     }
 
-    /// Was die KI vorhat — `operation` ist sofort ausführbar außer bei `perCell`.
+    /// What the AI intends — `operation` is immediately executable except for `perCell`.
     struct Plan {
         var summary: String
         var operation: ColumnOperation?
-        /// Bei „pro Zelle“: Anweisung für jeden einzelnen Wert.
+        /// For “per cell”: instruction for every single value.
         var perCellInstruction: String?
-        /// Titel der Spalten, aus denen die Werte stammen (leer = Zielspalte selbst).
+        /// Titles of the columns the values come from (empty = target column itself).
         var inputs: [String] = []
-        /// Vorschlag, falls das Ergebnis in eine neue Spalte soll.
+        /// Suggestion in case the result should go into a new column.
         var newColumnTitle: String?
-        /// Vom Modell geschriebener GREL-Ausdruck (auch wenn er die Prüfung
-        /// nicht bestanden hat — dann zum Nachbessern im Editor).
+        /// GREL expression written by the model (also if it failed the check — then for refining in
+        /// the editor).
         var expression: String?
     }
 
@@ -71,17 +74,17 @@ enum ColumnAI {
         enum Kind {
             /// Personenbezogene Daten unkenntlich machen.
             case anonymize
-            /// Zellen mit zufälligen Werten einer Art füllen (Tiernamen, Städte …).
+            /// Fill cells with random values of a kind (animal names, cities …).
             case fillFromList
-            /// Alle Zellen auf denselben Wert setzen.
+            /// Set all cells to the same value.
             case constant
-            /// Text nach einem Muster umbauen.
+            /// Rebuild text according to a pattern.
             case expression
-            /// Groß-/Kleinschreibung ändern.
+            /// Change case.
             case changeCase
-            /// Überflüssige Leerzeichen entfernen.
+            /// Remove superfluous spaces.
             case trim
-            /// Jede Zelle einzeln umformulieren, übersetzen, korrigieren, kategorisieren …
+            /// Rephrase, translate, correct, categorize … every cell individually
             case perCell
         }
 
@@ -119,10 +122,9 @@ enum ColumnAI {
         Fülle nur die Felder, die zur gewählten Operation gehören.
         """
 
-    /// `inputs`: in der Anweisung genannte Spalten (sicher erkannt); `others`:
-    /// übrige Spalten. Nennt die Anweisung keine Spalte (`mentionsColumns`),
-    /// darf das Modell eine davon als Eingabe wählen — sonst nimmt es gern
-    /// ungefragt weitere dazu.
+    /// `inputs`: columns named in the instruction (reliably detected); `others`: remaining columns.
+    /// If the instruction names no column (`mentionsColumns`), the model may choose one of them as
+    /// input — otherwise it likes to add more unasked.
     static func plan(instruction: String, targets: [ColumnInfo], inputs: [ColumnInfo],
                      others: [ColumnInfo], mentionsColumns: Bool, dialect: Dialect = Dialect()) async throws -> Plan {
         let session = LanguageModelSession(instructions: planInstructions)
@@ -144,8 +146,8 @@ enum ColumnAI {
         }.prefix(1)
         var plan = try await operation(for: p, instruction: instruction, targets: targets, inputs: inputs + picked,
                                        dialect: dialect)
-        // Ein Titel-Feld im Schema lief beim kleinen Modell endlos weiter
-        // („Veranstaltungen | Veranstaltungen …“) — daher aus der Anweisung.
+        // A title field in the schema ran on endlessly with the small model (“Veranstaltungen |
+        // Veranstaltungen …”) — hence taken from the instruction.
         plan.newColumnTitle = suggestedColumnTitle(from: instruction,
                                                    excluding: (targets + inputs + others).map(\.title))
         return plan
@@ -154,36 +156,36 @@ enum ColumnAI {
     private static func operation(for p: PlannedOperation, instruction: String, targets: [ColumnInfo],
                                   inputs: [ColumnInfo], dialect: Dialect) async throws -> Plan {
         let titles = inputs.map(\.title)
-        // Leere Zielspalte ohne Eingabe: nichts, woraus etwas entstehen könnte.
+        // Empty target column without input: nothing to create anything from.
         if inputs.isEmpty, targets.allSatisfy({ $0.samples.isEmpty }),
            p.kind != .fillFromList, p.kind != .constant {
             throw ColumnAIError.noInput
         }
-        // Werte, auf die die Operation wirkt: Eingabespalte, sonst Zielspalte.
+        // Values the operation works on: input column, otherwise target column.
         let samples = inputs.first?.samples ?? targets.first?.samples ?? []
         func plan(_ op: ColumnOperation?, perCell: String? = nil) -> Plan {
             Plan(summary: p.summary, operation: op, perCellInstruction: perCell, inputs: titles)
         }
         switch p.kind {
         case .anonymize:
-            // Das kleine Modell wählt die Art unzuverlässig (meist „maskieren“) —
-            // nur ausdrücklich Gewünschtes übernehmen, sonst nach den Daten.
+            // The small model chooses the kind unreliably (mostly “mask”) — only adopt what was
+            // explicitly requested, otherwise go by the data.
             let style = AnonymizeStyle.requested(in: instruction) ?? AnonymizeStyle.suggested(for: samples)
             return plan(.anonymize(style, label: p.label ?? "Person"))
         case .fillFromList:
             let topic = p.listTopic ?? instruction
             let values = try await valueList(topic: topic)
             guard !values.isEmpty else { throw ColumnAIError.emptyList }
-            // „zufällig“ deutet das Modell oft als „eindeutig“ — nur auf ausdrücklichen Wunsch.
+            // The model often reads “zufällig” (random) as “unique” — only on explicit request.
             let unique = (p.unique ?? false) && ["eindeutig", "einmal", "unterschiedlich", "verschieden", "unique"]
                 .contains { instruction.lowercased().contains($0) }
             return plan(.fill(values: values, unique: unique))
         case .constant:
             return plan(.constant(p.constant ?? ""))
         case .expression:
-            // GREL des kleinen Modells am ersten Beispiel prüfen; passt es nicht,
-            // jede Zelle einzeln bearbeiten lassen (langsamer, aber zuverlässiger) —
-            // den Ausdruck trotzdem zum Nachbessern im Editor anbieten.
+            // Check the small model's GREL on the first example; if it doesn't fit, process every
+            // cell individually (slower but more reliable) — still offer the expression for
+            // refining in the editor.
             let src = p.expression?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             var result = plan(nil, perCell: instruction)
             if !src.isEmpty, inputs.count <= 1, let program = try? GREL.parse(src) {
@@ -212,8 +214,8 @@ enum ColumnAI {
         }
     }
 
-    /// Ergebnis gleich Erwartung — Zahlen als Zahlen (das Modell schreibt
-    /// gern „25,00“ für 25 oder „25.0“).
+    /// Result equals expectation — numbers as numbers (the model likes to write “25,00” for 25 or
+    /// “25.0”).
     static func sameResult(_ got: String, _ expected: String, _ dialect: Dialect) -> Bool {
         let a = got.trimmingCharacters(in: .whitespaces), b = expected.trimmingCharacters(in: .whitespaces)
         if a == b { return true }
@@ -225,7 +227,7 @@ enum ColumnAI {
     static func valueList(topic: String) async throws -> [String] {
         let session = LanguageModelSession(
             instructions: "Du erzeugst Beispieldaten für Tabellen. Antworte auf Deutsch, wenn nichts anderes verlangt ist.")
-        // Mehrere Runden à 20 — längere Listen bricht das kleine Modell früh ab.
+        // Several rounds of 20 — the small model stops longer lists early.
         var seen = Set<String>()
         var out: [String] = []
         for round in 0..<4 where out.count < 50 {
@@ -241,7 +243,7 @@ enum ColumnAI {
         return out
     }
 
-    // MARK: Pro Zelle
+    // MARK: Per cell
 
     @Generable
     struct BatchResult {
@@ -251,11 +253,10 @@ enum ColumnAI {
 
     static let batchSize = 12
 
-    /// Wendet `instruction` auf jeden Wert an (Stapel à 12 Werte, jeder Stapel
-    /// in einer frischen Sitzung, damit das kleine Kontextfenster reicht).
-    /// `progress` bekommt die Zahl der fertigen Werte.
-    /// `inputs`: Spalten, aus denen die Werte stammen (für den Kontext; bei
-    /// mehreren sind die Werte „Titel: Wert | …“).
+    /// Applies `instruction` to every value (batches of 12 values, each batch in a fresh session so
+    /// the small context window suffices). `progress` receives the number of finished values.
+    /// `inputs`: columns the values come from (for context; with several, the values are “Title:
+    /// Value | …”).
     static func transform(_ values: [String], instruction: String, inputs: [String] = [],
                           progress: @MainActor (Int) -> Void) async throws -> [String: String] {
         var out: [String: String] = [:]
@@ -278,7 +279,7 @@ enum ColumnAI {
             if let r, r.results.count == batch.count {
                 for (v, res) in zip(batch, r.results) { out[v] = res }
             } else {
-                // Anzahl passt nicht: einzeln nachfragen.
+                // count doesn't match: ask one by one
                 for v in batch {
                     try Task.checkCancellation()
                     let s = LanguageModelSession(model: model, instructions: instructions)
@@ -294,15 +295,15 @@ enum ColumnAI {
 
     static func message(for error: Error) -> String {
         if let e = error as? ColumnAIError { return e.localizedDescription }
-        // macOS 27 meldet Fehler als LanguageModelError, macOS 26 als GenerationError.
+        // macOS 27 reports errors as LanguageModelError, macOS 26 as GenerationError.
         if #available(macOS 27, *), let e = error as? LanguageModelError {
             switch e {
             case .guardrailViolation, .refusal:
-                return "Apple Intelligence hat die Anweisung abgelehnt (Inhaltsschutz). Bitte anders formulieren."
+                return String(localized: "Apple Intelligence declined the instruction (content safety). Please rephrase it.")
             case .unsupportedLanguageOrLocale:
-                return "Diese Sprache unterstützt Apple Intelligence nicht."
+                return String(localized: "Apple Intelligence does not support this language.")
             case .contextSizeExceeded:
-                return "Die Anfrage ist zu lang für das lokale Modell. Bitte weniger Spalten oder kürzer formulieren."
+                return String(localized: "The request is too long for the on-device model. Please use fewer columns or a shorter instruction.")
             default:
                 break
             }
@@ -310,16 +311,16 @@ enum ColumnAI {
         if let e = error as? LanguageModelSession.GenerationError {
             switch e {
             case .guardrailViolation, .refusal:
-                return "Apple Intelligence hat die Anweisung abgelehnt (Inhaltsschutz). Bitte anders formulieren."
+                return String(localized: "Apple Intelligence declined the instruction (content safety). Please rephrase it.")
             case .unsupportedLanguageOrLocale:
-                return "Diese Sprache unterstützt Apple Intelligence nicht."
+                return String(localized: "Apple Intelligence does not support this language.")
             case .exceededContextWindowSize:
-                return "Die Anfrage ist zu lang für das lokale Modell."
+                return String(localized: "The request is too long for the on-device model.")
             default:
                 break
             }
         }
-        return "Apple Intelligence: \(error.localizedDescription)"
+        return String(localized: "Apple Intelligence: \(error.localizedDescription)")
     }
 }
 
@@ -328,8 +329,8 @@ enum ColumnAIError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .emptyList: "Die KI hat keine Werte erzeugt. Bitte genauer beschreiben."
-        case .noInput: "Die markierte Spalte ist leer. Nenne die Spalte, aus der die Werte kommen sollen, z. B. „… aus Spalte loc“."
+        case .emptyList: String(localized: "The AI produced no values. Please describe it more precisely.")
+        case .noInput: String(localized: "The selected column is empty. Name the column the values should come from, e.g. “… from column loc”.")
         }
     }
 }

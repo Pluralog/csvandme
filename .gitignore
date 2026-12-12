@@ -1,5 +1,7 @@
 # SwiftPM / Build
 .build/
+.build-plus/
+.build-strings/
 build/
 .swiftpm/
 *.xcodeproj/

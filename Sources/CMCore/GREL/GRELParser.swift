@@ -1,7 +1,7 @@
 import Foundation
 
-/// Wert eines GREL-Ausdrucks. Datumswerte sind Sekunden seit 1970 (UTC-naiv,
-/// wie `DateParser`); Zahlen immer Double.
+/// Value of a GREL expression. Dates are seconds since 1970 (UTC-naive, like `DateParser`); numbers
+/// are always Double.
 public indirect enum GValue {
     case null
     case string(String)
@@ -11,11 +11,11 @@ public indirect enum GValue {
     case array([GValue])
     case regex(NSRegularExpression)
     case error(String)
-    /// `cells` bzw. `row.cells`: Zugriff auf andere Spalten derselben Zeile.
+    /// `cells` or `row.cells`: access to other columns of the same row.
     case cells
     /// `row`
     case row
-    /// `cell` bzw. `cells["Spalte"]`: Objekt mit `.value`.
+    /// `cell` or `cells["Column"]`: object with `.value`.
     case cell(GValue)
 
     public var isError: Bool { if case .error = self { true } else { false } }
@@ -44,7 +44,7 @@ indirect enum GNode {
     case array([GNode])
     case unary(String, GNode)
     case binary(String, GNode, GNode)
-    /// Funktion; bei `x.f(a)` ist `x` das erste Argument.
+    /// Function; with `x.f(a)`, `x` is the first argument.
     case call(String, [GNode])
     case member(GNode, String)
     case index(GNode, GNode, GNode?, Bool)
@@ -54,40 +54,40 @@ public struct GRELError: Error, LocalizedError, Equatable {
     public let message: String
     /// Zeichenposition im Ausdruck.
     public let position: Int
-    public var errorDescription: String? { "\(message) (Zeichen \(position + 1))" }
+    public var errorDescription: String? { String(localized: "\(message) (character \(position + 1))") }
 }
 
-/// Geparster Ausdruck — unveränderlich, kann von mehreren Threads ausgewertet werden.
+/// Parsed expression — immutable, can be evaluated from several threads.
 public struct GRELProgram: @unchecked Sendable, Equatable {
     public static func == (a: GRELProgram, b: GRELProgram) -> Bool { a.source == b.source }
 
     let root: GNode
     public let source: String
-    /// Über `[…]`, `cells["…"]` oder `cells.…` genannte Spalten.
+    /// Columns referenced via `[…]`, `cells["…"]` or `cells.…`.
     public let referencedColumns: [String]
 }
 
 public enum GREL {
-    /// `columns`: Spaltentitel der Tabelle — nur für die Kurzform `[Titel]`
-    /// (sonst wäre `[x]` eine Liste mit der Variablen x).
+    /// `columns`: column titles of the table — only for the short form `[Title]` (otherwise `[x]`
+    /// would be a list containing the variable x).
     public static func parse(_ source: String, columns: [String] = []) throws -> GRELProgram {
         var p = Parser(source, columns: Set(columns))
         let root = try p.parseExpression()
         p.skipSpace()
-        if !p.atEnd { throw p.error("Unerwartetes „\(p.peekChar.map(String.init) ?? "")“") }
-        // Ausgewertet wird rekursiv auf Hintergrund-Threads (512 KB Stack):
-        // lange Ketten wie 1+1+1+… würden ihn sprengen.
-        if exceedsDepth(root, maxTreeDepth) { throw GRELError(message: "Ausdruck ist zu tief verschachtelt", position: 0) }
+        if !p.atEnd { throw p.error(String(localized: "Unexpected “\(p.peekChar.map(String.init) ?? "")”")) }
+        // Evaluation recurses on background threads (512 KB stack): long chains like 1+1+1+… would
+        // blow it.
+        if exceedsDepth(root, maxTreeDepth) { throw GRELError(message: String(localized: "Expression is nested too deeply"), position: 0) }
         return GRELProgram(root: root, source: source, referencedColumns: p.referenced)
     }
 }
 
-/// Höchste Schachtelung (Klammern, Funktionsargumente, Vorzeichen) beim Parsen.
+/// Maximum nesting (parentheses, function arguments, signs) while parsing.
 private let maxNesting = 100
-/// Höchste Tiefe des Syntaxbaums (auch Ketten wie a + b + c …).
+/// Maximum depth of the syntax tree (also chains like a + b + c …).
 private let maxTreeDepth = 200
 
-/// Rekursion höchstens `budget` tief, egal wie tief der Baum ist.
+/// Recursion at most `budget` deep, no matter how deep the tree is.
 private func exceedsDepth(_ n: GNode, _ budget: Int) -> Bool {
     if budget == 0 { return true }
     switch n {
@@ -125,14 +125,14 @@ private struct Parser {
         skipSpace()
         let a = Array(s)
         guard i + a.count <= chars.count, Array(chars[i..<(i + a.count)]) == a else { return false }
-        // „=“ nicht als Teil von „==“ usw. verwechseln
+        // don't mistake “=” for part of “==” etc.
         if s == "<" || s == ">" || s == "!", i + 1 < chars.count, chars[i + 1] == "=" { return false }
         i += a.count
         return true
     }
 
     mutating func expect(_ s: String) throws {
-        if !eat(s) { throw error("„\(s)“ erwartet") }
+        if !eat(s) { throw error(String(localized: "“\(s)” expected")) }
     }
 
     mutating func parseExpression() throws -> GNode {
@@ -142,7 +142,7 @@ private struct Parser {
     mutating func nest(_ body: (inout Parser) throws -> GNode) throws -> GNode {
         nesting += 1
         defer { nesting -= 1 }
-        if nesting > maxNesting { throw error("Ausdruck ist zu tief verschachtelt") }
+        if nesting > maxNesting { throw error(String(localized: "Expression is nested too deeply")) }
         return try body(&self)
     }
 
@@ -202,7 +202,7 @@ private struct Parser {
             skipSpace()
             if eat(".") {
                 skipSpace()
-                guard let name = identifier() else { throw error("Name nach „.“ erwartet") }
+                guard let name = identifier() else { throw error(String(localized: "Name expected after “.”")) }
                 if eat("(") {
                     n = .call(name, [n] + (try arguments()))
                 } else {
@@ -248,7 +248,7 @@ private struct Parser {
 
     mutating func parsePrimary() throws -> GNode {
         skipSpace()
-        guard let c = peekChar else { throw error("Ausdruck unvollständig") }
+        guard let c = peekChar else { throw error(String(localized: "Incomplete expression")) }
         if c == "(" {
             i += 1
             let e = try parseExpression()
@@ -259,7 +259,7 @@ private struct Parser {
         if c == "/" { return .literal(.regex(try regexLiteral())) }
         if c.isNumber { return .literal(.number(try number())) }
         if c == "[" {
-            // Kurzform [Spalte], wenn der Text bis „]“ ein Spaltentitel ist
+            // short form [Column] if the text up to “]” is a column title
             if let close = chars[(i + 1)...].firstIndex(of: "]") {
                 let raw = String(chars[(i + 1)..<close]).trimmingCharacters(in: .whitespaces)
                 if columns.contains(raw) {
@@ -276,7 +276,7 @@ private struct Parser {
             }
             return .array(items)
         }
-        guard let name = identifier() else { throw error("Unerwartetes „\(c)“") }
+        guard let name = identifier() else { throw error(String(localized: "Unexpected “\(String(c))”")) }
         switch name {
         case "true": return .literal(.bool(true))
         case "false": return .literal(.bool(false))
@@ -302,7 +302,7 @@ private struct Parser {
                 while i < chars.count, chars[i].isNumber { i += 1 }
             }
         }
-        guard let d = Double(String(chars[start..<i])) else { throw error("Ungültige Zahl") }
+        guard let d = Double(String(chars[start..<i])) else { throw error(String(localized: "Invalid number")) }
         return d
     }
 
@@ -321,7 +321,7 @@ private struct Parser {
                 case "u":
                     let hex = String(chars[(i + 1)..<min(i + 5, chars.count)])
                     guard hex.count == 4, let v = UInt32(hex, radix: 16), let u = Unicode.Scalar(v) else {
-                        throw error("Ungültiges \\u-Zeichen")
+                        throw error(String(localized: "Invalid \\u character"))
                     }
                     out.unicodeScalars.append(u)
                     i += 4
@@ -333,7 +333,7 @@ private struct Parser {
             out.append(c)
             i += 1
         }
-        throw error("Text ohne schließendes \(q)")
+        throw error(String(localized: "Text without closing \(String(q))"))
     }
 
     mutating func regexLiteral() throws -> NSRegularExpression {
@@ -341,7 +341,7 @@ private struct Parser {
         var pat = ""
         while i < chars.count, chars[i] != "/" {
             if chars[i] == "\\", i + 1 < chars.count {
-                // „\/“ ist ein Schrägstrich, alles andere bleibt für die Regex
+                // “\/” is a slash, everything else stays for the regex
                 if chars[i + 1] == "/" { pat.append("/") } else { pat.append(chars[i]); pat.append(chars[i + 1]) }
                 i += 2
                 continue
@@ -349,14 +349,14 @@ private struct Parser {
             pat.append(chars[i])
             i += 1
         }
-        guard i < chars.count else { throw error("Regulärer Ausdruck ohne schließendes /") }
+        guard i < chars.count else { throw error(String(localized: "Regular expression without closing /")) }
         i += 1
         var opts: NSRegularExpression.Options = []
         if i < chars.count, chars[i] == "i" { opts.insert(.caseInsensitive); i += 1 }
         do {
             return try NSRegularExpression(pattern: pat, options: opts)
         } catch {
-            throw self.error("Ungültiger regulärer Ausdruck /\(pat)/")
+            throw self.error(String(localized: "Invalid regular expression /\(pat)/"))
         }
     }
 }

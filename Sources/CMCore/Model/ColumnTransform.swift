@@ -1,37 +1,36 @@
 import Foundation
 
-/// Art der Anonymisierung. Gleiche Eingabe → gleiche Ausgabe (innerhalb eines
-/// Laufs), damit Zusammenhänge zwischen Zeilen erhalten bleiben.
+/// Kind of anonymization. Same input → same output (within one run), so relations between rows are
+/// kept.
 public enum AnonymizeStyle: String, Sendable, CaseIterable {
-    /// „Person 1“, „Person 2“ … in Reihenfolge des ersten Auftretens.
+    /// “Person 1”, “Person 2” … in order of first appearance.
     case pseudonym
     /// nutzer1@example.com …
     case email
-    /// Erster Buchstabe je Wort bleibt: „Max Muster“ → „M** M*****“.
+    /// The first letter of each word stays: “Max Muster” → “M** M*****”.
     case mask
-    /// Ziffern zufällig ersetzen, Format bleibt (Telefon, IBAN, PLZ).
+    /// Replace digits randomly, the format stays (phone, IBAN, postal code).
     case digits
     /// Kurzer Hashwert.
     case hash
-    /// Zelle leeren.
+    /// Clear the cell.
     case remove
 
     public var title: String {
         switch self {
-        case .pseudonym: "Pseudonym (Person 1, 2 …)"
+        case .pseudonym: String(localized: "Pseudonym (Person 1, 2 …)")
         case .email: "Platzhalter-E-Mail"
-        case .mask: "Maskieren (M*** M***)"
-        case .digits: "Ziffern zufällig ersetzen"
-        case .hash: "Hashwert"
-        case .remove: "Leeren"
+        case .mask: String(localized: "Mask (M*** M***)")
+        case .digits: String(localized: "Replace digits randomly")
+        case .hash: String(localized: "Hash value")
+        case .remove: String(localized: "Clear")
         }
     }
 }
 
 extension AnonymizeStyle {
-    /// Passende Art für die Beispielwerte einer Spalte: E-Mail-Adressen →
-    /// Platzhalter-Adressen, überwiegend Ziffern (Telefon, IBAN, Kundennummer)
-    /// → Ziffern ersetzen, sonst Pseudonyme.
+    /// Suitable kind for the sample values of a column: email addresses → placeholder addresses,
+    /// mostly digits (phone, IBAN, customer number) → replace digits, otherwise pseudonyms.
     public static func suggested(for samples: [String]) -> AnonymizeStyle {
         let values = samples.filter { !$0.isEmpty }
         guard !values.isEmpty else { return .pseudonym }
@@ -44,7 +43,7 @@ extension AnonymizeStyle {
         return digity.count >= half ? .digits : .pseudonym
     }
 
-    /// Ausdrücklich gewünschte Art in einer Anweisung („maskieren“, „hashen“ …).
+    /// Explicitly requested kind in an instruction (“maskieren”, “hashen” …).
     public static func requested(in instruction: String) -> AnonymizeStyle? {
         let s = instruction.lowercased()
         if s.contains("mask") || s.contains("anfangsbuchstab") || s.contains("initial") { return .mask }
@@ -55,16 +54,15 @@ extension AnonymizeStyle {
     }
 }
 
-/// Spaltentitel, die in einer Anweisung als eigenes Wort vorkommen
-/// („aus der URL in Spalte loc“) — Indizes in `titles`, längste zuerst geprüft,
-/// damit „url_alt“ nicht zusätzlich „url“ auslöst.
+/// Column titles that occur as a word of their own in an instruction (“aus der URL in Spalte loc”)
+/// — indices into `titles`, longest checked first so “url_alt” doesn't also trigger “url”.
 public func mentionedColumns(in instruction: String, titles: [String]) -> [Int] {
     var text = instruction
     var found: [Int] = []
     for i in titles.indices.sorted(by: { titles[$0].count > titles[$1].count }) {
         let t = titles[i].trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { continue }
-        // Einzelne Buchstaben (Spalte „A“ ohne Kopfzeile) nur in exakter Schreibung.
+        // Single letters (column “A” without header row) only in exact spelling.
         let opts: NSRegularExpression.Options = t.count < 2 ? [] : [.caseInsensitive]
         let pattern = "(?<![\\p{L}\\p{N}_])" + NSRegularExpression.escapedPattern(for: t) + "(?![\\p{L}\\p{N}_])"
         guard let re = try? NSRegularExpression(pattern: pattern, options: opts) else { continue }
@@ -77,9 +75,9 @@ public func mentionedColumns(in instruction: String, titles: [String]) -> [Int] 
     return found.sorted()
 }
 
-/// Titel für eine Ergebnisspalte aus der Anweisung: das erste großgeschriebene
-/// Wort, das kein Befehl am Satzanfang („Erstelle“), kein Allerweltswort und
-/// kein Spaltentitel ist — „Erstelle einen Seitentitel aus loc“ → „Seitentitel“.
+/// Title for a result column from the instruction: the first capitalized word that is no command at
+/// the start of the sentence (“Erstelle”), no common word and no column title — “Erstelle einen
+/// Seitentitel aus loc” → “Seitentitel”.
 public func suggestedColumnTitle(from instruction: String, excluding titles: [String]) -> String {
     let stop: Set<String> = ["spalte", "spalten", "zeile", "zeilen", "zelle", "zellen", "wert", "werte",
                              "text", "url", "urls", "ergebnis", "inhalt", "tabelle", "daten", "ki"]
@@ -88,38 +86,36 @@ public func suggestedColumnTitle(from instruction: String, excluding titles: [St
     for (i, w) in words.enumerated() {
         guard w.count >= 3, let f = w.first, f.isUppercase,
               !stop.contains(w.lowercased()), !excluded.contains(w.lowercased()) else { continue }
-        // Imperativ am Anfang (Erstelle, Fülle, Übersetze, Bilde …)
+        // imperative at the start (Erstelle, Fülle, Übersetze, Bilde …)
         if i == 0 && w.hasSuffix("e") { continue }
         return w
     }
-    return "Ergebnis"
+    return String(localized: "Result")
 }
 
 public enum CaseStyle: String, Sendable {
     case upper, lower, capitalized
 }
 
-/// Eine Operation auf Zellen einer Spalte — von der KI geplant, hier
-/// deterministisch ausgeführt.
+/// An operation on the cells of a column — planned by the AI, executed deterministically here.
 public enum ColumnOperation: Sendable, Equatable {
     case anonymize(AnonymizeStyle, label: String)
-    /// Werte zufällig verteilen; `unique` = jeder Wert höchstens einmal
-    /// (reicht die Liste nicht, bekommen Wiederholungen eine Nummer).
+    /// Distribute values randomly; `unique` = every value at most once (if the list is too short,
+    /// repetitions get a number).
     case fill(values: [String], unique: Bool)
     case constant(String)
     case regexReplace(pattern: String, template: String)
     case changeCase(CaseStyle)
     case trim
-    /// Ergebnis je Ausgangswert (von der KI pro Wert erzeugt); fehlende bleiben.
+    /// Result per input value (generated by the AI per value); missing ones stay.
     case mapping([String: String])
-    /// GREL-Ausdruck auf den Wert (ohne Zugriff auf andere Spalten); Fehler
-    /// lassen den Wert unverändert.
+    /// GREL expression on the value (without access to other columns); errors leave the value
+    /// unchanged.
     case expression(GRELProgram)
 }
 
-/// Wendet eine Operation der Reihe nach auf die Zellen einer Spalte an.
-/// Zufall hängt nur von `seed` und Position ab — die Vorschau der ersten
-/// Zeilen stimmt daher mit dem späteren Ergebnis überein.
+/// Applies an operation to the cells of a column in order. Randomness depends only on `seed` and
+/// position — so the preview of the first rows matches the later result.
 public struct ColumnTransformer {
     public let operation: ColumnOperation
     private let seed: UInt64
@@ -151,7 +147,7 @@ public struct ColumnTransformer {
         }
     }
 
-    /// Neuer Wert der nächsten Zelle (gleich `value`, wenn sich nichts ändert).
+    /// New value of the next cell (equal to `value` if nothing changes).
     public mutating func next(_ value: String) -> String {
         defer { index += 1 }
         switch operation {
@@ -232,7 +228,7 @@ public struct ColumnTransformer {
         }
     }
 
-    /// „Kunde“ → „kunde“; Umlaute/Sonderzeichen fallen weg.
+    /// “Kunde” → “kunde”; umlauts/special characters are dropped.
     private static func mailbox(_ label: String) -> String {
         let folded = label.lowercased().replacingOccurrences(of: "ß", with: "ss")
             .folding(options: .diacriticInsensitive, locale: nil)
@@ -249,7 +245,7 @@ public struct ColumnTransformer {
         return z ^ (z >> 31)
     }
 
-    /// FNV-1a über UTF-8, mit Seed gemischt.
+    /// FNV-1a over UTF-8, mixed with the seed.
     static func hash(_ s: String, seed: UInt64) -> UInt64 {
         var h: UInt64 = 0xCBF2_9CE4_8422_2325 ^ seed
         for b in s.utf8 {

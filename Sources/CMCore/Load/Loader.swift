@@ -3,7 +3,7 @@ import Foundation
 public enum InputKind: Sendable {
     case text, xlsx, ods, xml, json
 
-    /// Nach Endung, bei Unklarheit nach Inhalt (ZIP-Signatur, XML-Prolog, JSON-Klammer).
+    /// By extension, if unclear by content (ZIP signature, XML prolog, JSON bracket).
     public static func detect(_ url: URL) -> InputKind {
         switch url.pathExtension.lowercased() {
         case "xlsx", "xlsm": return .xlsx
@@ -26,11 +26,11 @@ public enum InputKind: Sendable {
         return .text
     }
 
-    /// Wird beim Sichern überschrieben (sonst nur „Sichern unter…“).
+    /// Overwritten when saving (otherwise only “Save As…”).
     public var isOverwritable: Bool { self == .text }
 }
 
-/// Eine geöffnete Textdatei: Rohdaten (mmap) + UTF-8-Puffer je Kodierung.
+/// An opened text file: raw data (mmap) + UTF-8 buffer per encoding.
 public final class TextSource: @unchecked Sendable {
     public let raw: NSData
     private var buffer: TextBuffer
@@ -44,8 +44,8 @@ public final class TextSource: @unchecked Sendable {
         bufferEncoding = sniffed.encoding
     }
 
-    /// Provider für einen Dialekt; `quickLimit` indiziert nur den Anfang
-    /// (sofortige Anzeige), der Rest folgt über `completeIndex`.
+    /// Provider for a dialect; `quickLimit` indexes only the beginning (immediate display), the
+    /// rest follows via `completeIndex`.
     public func provider(for dialect: Dialect, quickLimit: Int? = nil) -> CSVRowProvider {
         if dialect.encoding != bufferEncoding {
             buffer = TextBuffer.make(raw: raw, encoding: dialect.encoding)
@@ -55,14 +55,14 @@ public final class TextSource: @unchecked Sendable {
         return CSVRowProvider(buffer: buffer, dialect: dialect, index: idx)
     }
 
-    /// Vollständiger Index (Hintergrund).
+    /// Complete index (background).
     public static func completeIndex(_ p: CSVRowProvider, cancel: CancelToken?, progress: ((Double) -> Void)?) -> RecordIndex? {
         let idx = RecordIndexer.index(p.buffer, dialect: p.dialect, cancel: cancel, progress: progress)
         return cancel?.isCancelled == true ? nil : idx
     }
 }
 
-/// Eine geöffnete Arbeitsmappe (XLSX/ODS/XML/JSON).
+/// An opened workbook (XLSX/ODS/XML/JSON).
 public final class WorkbookSource {
     public let workbook: Workbook
     public let kind: InputKind
@@ -89,7 +89,7 @@ public final class WorkbookSource {
         return r
     }
 
-    /// Erstes nicht leeres Blatt.
+    /// First non-empty sheet.
     public func firstNonEmptySheet(numbers: NumberParser) -> Int {
         for i in 0..<sheetNames.count {
             if let r = try? rows(sheet: i, numbers: numbers), !r.isEmpty { return i }
@@ -97,11 +97,11 @@ public final class WorkbookSource {
         return 0
     }
 
-    /// Dialekt-Vorgabe für ein Blatt (Kopfzeile, Locale).
+    /// Default dialect for a sheet (header row, locale).
     public func dialect(sheet: Int, base: Dialect) -> Dialect {
         var d = base
         if let rows = try? rows(sheet: sheet, numbers: NumberParser(dialect: d)) {
-            // Generisches XML/JSON liefert die Spaltennamen immer als erste Zeile.
+            // Generic XML/JSON always delivers the column names as the first row.
             let fixedHeader = (workbook as? XMLWorkbook)?.isGeneric
                 ?? (workbook as? JSONWorkbook)?.hasFixedHeader(sheet: sheet) ?? false
             d.hasHeader = fixedHeader || DialectSniffer.detectHeader(Array(rows.prefix(50)), dialect: d)
@@ -110,7 +110,7 @@ public final class WorkbookSource {
     }
 }
 
-/// Synchrones Laden + Konvertieren — für Tests und die Headless-Konvertierung.
+/// Synchronous loading + conversion — for tests and the headless conversion.
 public enum Converter {
     public static func load(_ url: URL, sheet: Int? = nil) throws -> (SourceTable, Dialect) {
         let kind = InputKind.detect(url)

@@ -9,19 +9,19 @@ enum ConditionKind: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .none: "Keine Bedingung"
-        case .contains: "enthält"
-        case .notContains: "enthält nicht"
-        case .equals: "ist gleich"
-        case .beginsWith: "beginnt mit"
-        case .endsWith: "endet mit"
-        case .regex: "regulärer Ausdruck"
-        case .greater: "größer als"
-        case .greaterOrEqual: "größer oder gleich"
-        case .less: "kleiner als"
-        case .lessOrEqual: "kleiner oder gleich"
-        case .empty: "ist leer"
-        case .notEmpty: "ist nicht leer"
+        case .none: String(localized: "No condition")
+        case .contains: String(localized: "contains")
+        case .notContains: String(localized: "does not contain")
+        case .equals: String(localized: "equals")
+        case .beginsWith: String(localized: "begins with")
+        case .endsWith: String(localized: "ends with")
+        case .regex: String(localized: "regular expression")
+        case .greater: String(localized: "greater than")
+        case .greaterOrEqual: String(localized: "greater than or equal")
+        case .less: String(localized: "less than")
+        case .lessOrEqual: String(localized: "less than or equal")
+        case .empty: String(localized: "is empty")
+        case .notEmpty: String(localized: "is not empty")
         }
     }
 
@@ -73,7 +73,7 @@ final class ColumnFilterModel: ObservableObject {
     let sortAscending: Bool?
     @Published var kind: ConditionKind
     @Published var text: String
-    /// Ausschlussliste — oder, nach „Keine“, Liste der gezeigten Werte.
+    /// Exclusion list — or, after “None”, the list of shown values.
     @Published var excluded: Set<String>
     @Published var included: Set<String>?
     @Published var values: [(value: String, count: Int)]?
@@ -115,8 +115,8 @@ final class ColumnFilterModel: ObservableObject {
         }
     }
 
-    /// „Alle“/„Keine“: ohne Suchbegriff Modus wechseln (wirkt auch auf Werte,
-    /// die in der gekürzten Liste fehlen), mit Suchbegriff nur die Treffer.
+    /// “All”/“None”: without a search term switch the mode (also affects values missing from the
+    /// truncated list), with a search term only the matches.
     func showAll(_ on: Bool) {
         let q = query.trimmingCharacters(in: .whitespaces)
         if q.isEmpty {
@@ -134,7 +134,7 @@ final class ColumnFilterModel: ObservableObject {
     }
 }
 
-/// AutoFilter-Popover einer Spalte.
+/// AutoFilter popover of a column.
 struct ColumnFilterView: View {
     @ObservedObject var model: ColumnFilterModel
 
@@ -144,31 +144,31 @@ struct ColumnFilterView: View {
 
             HStack {
                 Button { model.onSort?(true) } label: {
-                    Label("Aufsteigend", systemImage: "arrow.up")
+                    Label("Ascending", systemImage: "arrow.up")
                 }
                 .tint(model.sortAscending == true ? Theme.accentSwiftUI : nil)
                 Button { model.onSort?(false) } label: {
-                    Label("Absteigend", systemImage: "arrow.down")
+                    Label("Descending", systemImage: "arrow.down")
                 }
                 .tint(model.sortAscending == false ? Theme.accentSwiftUI : nil)
                 if model.sortAscending != nil {
                     Button { model.onSort?(nil) } label: { Image(systemName: "xmark") }
-                        .help("Sortierung aufheben")
+                        .help("Clear sort")
                 }
             }
             .controlSize(.small)
-            Text("Mit ⇧ als weiteres Sortierkriterium.").font(.caption2).foregroundStyle(.secondary)
+            Text("With ⇧ as an additional sort key.").font(.caption2).foregroundStyle(.secondary)
 
             Divider()
 
             HStack {
-                Picker("Bedingung", selection: $model.kind) {
+                Picker("Condition", selection: $model.kind) {
                     ForEach(ConditionKind.allCases) { Text($0.label).tag($0) }
                 }
                 .labelsHidden()
                 .frame(width: 150)
                 if model.kind.needsText {
-                    TextField(model.kind.isNumeric ? "Zahl" : "Text", text: $model.text)
+                    TextField(model.kind.isNumeric ? "Number" : "Text", text: $model.text)
                         .onSubmit { model.apply() }
                 }
             }
@@ -176,10 +176,10 @@ struct ColumnFilterView: View {
             Divider()
 
             HStack {
-                TextField("Werte durchsuchen", text: $model.query)
+                TextField("Search values", text: $model.query)
                     .textFieldStyle(.roundedBorder)
-                Button("Alle") { model.showAll(true) }
-                Button("Keine") { model.showAll(false) }
+                Button("All") { model.showAll(true) }
+                Button("None") { model.showAll(false) }
             }
             .controlSize(.small)
 
@@ -193,7 +193,7 @@ struct ColumnFilterView: View {
                                     set: { model.setShown(item.value, $0) })
                                 ) {
                                     HStack {
-                                        Text(item.value.isEmpty ? "(leer)" : item.value)
+                                        Text(item.value.isEmpty ? String(localized: "(empty)") : item.value)
                                             .lineLimit(1)
                                             .foregroundStyle(item.value.isEmpty ? .secondary : .primary)
                                         Spacer()
@@ -207,7 +207,7 @@ struct ColumnFilterView: View {
                     }
                     .frame(height: 220)
                     if model.truncated {
-                        Text("Nur die häufigsten Werte werden angezeigt.")
+                        Text("Only the most frequent values are shown.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 } else {
@@ -217,9 +217,9 @@ struct ColumnFilterView: View {
             }
 
             HStack {
-                Button("Filter entfernen") { model.onApply?(nil) }
+                Button("Remove Filter") { model.onApply?(nil) }
                 Spacer()
-                Button("Anwenden") { model.apply() }
+                Button("Apply") { model.apply() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!model.conditionIsValid)
             }

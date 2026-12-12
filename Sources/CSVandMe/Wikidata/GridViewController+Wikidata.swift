@@ -3,11 +3,11 @@ import CMCore
 import CMWikidata
 import SwiftUI
 
-/// Wikidata: Abgleich, Werte hinzufügen, Kandidaten, QuickStatements.
+/// Wikidata: reconciliation, add values, candidates, QuickStatements.
 extension GridViewController {
     // MARK: Hilfen
 
-    /// Ansichtsspalte aus Menüeintrag oder Cursor.
+    /// View column from the menu item or the cursor.
     private func targetViewColumn(_ sender: Any?) -> Int? {
         let vc = (sender as? NSMenuItem)?.representedObject as? Int ?? selection.cursor?.col
         guard let vc, vc < model.columnCount else { return nil }
@@ -20,7 +20,7 @@ extension GridViewController {
         return Pipeline.isWikidataColumn(model.pipelineInput(), column: sc)
     }
 
-    /// Geparste Zelle mit kleinem Cache (das Raster zeichnet dieselben Zellen oft).
+    /// Parsed cell with a small cache (the grid draws the same cells often).
     func parsedWikidataCell(_ raw: String) -> WDCell? {
         guard WDCell.isCell(raw) else { return nil }
         if let c = wdParseCache[raw] { return c }
@@ -56,7 +56,7 @@ extension GridViewController {
         presentSheet(host)
     }
 
-    /// Spalte mit QIDs/URLs → neue Wikidata-Spalte (Labels von wikidata.org).
+    /// Column with QIDs/URLs → new Wikidata column (labels from wikidata.org).
     @objc func csvWikidataFromIDs(_ sender: Any?) {
         endEditing(commit: true)
         guard let vc = targetViewColumn(sender), !blockedWhileIndexing() else { return }
@@ -73,12 +73,12 @@ extension GridViewController {
         let all = Array(Set(idsOfRow.values.flatMap { $0 }))
         guard !all.isEmpty else {
             let alert = NSAlert()
-            alert.messageText = "Keine QIDs gefunden"
-            alert.informativeText = "Die Spalte „\(title)“ enthält keine Wikidata-IDs wie „Q64“ oder „https://www.wikidata.org/wiki/Q64“."
+            alert.messageText = String(localized: "No QIDs found")
+            alert.informativeText = String(localized: "The column “\(title)” contains no Wikidata IDs like “Q64” or “https://www.wikidata.org/wiki/Q64”.")
             if let w = view.window { alert.beginSheetModal(for: w) } else { alert.runModal() }
             return
         }
-        state.busy = "Lade Labels von Wikidata …"
+        state.busy = String(localized: "Loading labels from Wikidata…")
         state.progress = 0
         let langs = WikidataPrefs.languages
         let ui = WeakRef(self)
@@ -98,7 +98,7 @@ extension GridViewController {
                                    values: known.map { WDValue.item($0, terms[$0]?.label) }).encoded()]
                 }
                 self.applyColumnBuild(ColumnBuild(afterViewCol: vc, titles: ["\(title) (Wikidata)"], rows: rows, values: values,
-                                                  removeSourceColumns: [], actionName: "QIDs als Wikidata-Spalte"))
+                                                  removeSourceColumns: [], actionName: String(localized: "QIDs as Wikidata Column")))
             } catch {
                 self?.state.busy = nil
                 self?.state.progress = nil
@@ -107,7 +107,7 @@ extension GridViewController {
         }
     }
 
-    /// Abgleich über eindeutige Identifier (Domain, Registernummer …).
+    /// Reconciliation via unique identifiers (domain, register number …).
     @objc func csvWikidataQuickReconcile(_ sender: Any?) {
         endEditing(commit: true)
         guard let vc = targetViewColumn(sender), !blockedWhileIndexing() else { return }
@@ -121,7 +121,7 @@ extension GridViewController {
         presentSheet(host)
     }
 
-    // MARK: Klicks in Wikidata-Zellen (QID, ✓, ✓✓, Suchen)
+    // MARK: Clicks in Wikidata cells (QID, ✓, ✓✓, Search)
 
     func performWikidataAction(_ action: WDCellAction, at p: CellPos) {
         guard p.row < model.rowCount, p.col < model.columnCount else { return }
@@ -144,7 +144,7 @@ extension GridViewController {
         }
     }
 
-    /// Neue Zelle setzen — bei `all` in allen byte-gleichen Zellen der Spalte (ein Widerrufen-Schritt).
+    /// Set a new cell — with `all` in all byte-identical cells of the column (one undo step).
     func commitWikidataCell(_ cell: WDCell, replacing raw: String, at p: CellPos, all: Bool) {
         let sc = model.sourceColumn(p.col)
         let value = cell.encoded()
@@ -153,8 +153,8 @@ extension GridViewController {
             targets = model.allRowsInOrder.compactMap { r in model.sourceValue(Int(r), sc) == raw ? Int(r) : nil }
         }
         let changes = targets.map { (row: $0, col: sc, value: Optional(value)) }
-        let name = cell.status == .new ? "Als neues Item markieren" : "Wikidata-Treffer bestätigen"
-        document.setCells(changes, actionName: changes.count > 1 ? "\(name) (\(changes.count.formatted()) Zellen)" : name)
+        let name = cell.status == .new ? String(localized: "Mark as New Item") : String(localized: "Confirm Wikidata Match")
+        document.setCells(changes, actionName: changes.count > 1 ? String(localized: "\(name) (\(changes.count.formatted()) cells)") : name)
         scheduleWikidataStats(delay: 0.05)
     }
 
@@ -174,9 +174,9 @@ extension GridViewController {
         wikidataPanel.cursorColumnTitle = model.header(c)
     }
 
-    // MARK: Hohe Zeilen (Kandidaten untereinander)
+    // MARK: Tall rows (candidates below each other)
 
-    /// Höchstens so viele Zeilen: variable Zeilenhöhen fragt NSTableView für jede Zeile ab.
+    /// At most this many rows: with variable row heights NSTableView queries every row.
     static let inlineRowLimit = 200_000
 
     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
@@ -189,7 +189,7 @@ extension GridViewController {
         let wasVariable = !inlineLines.isEmpty
         inlineLines = new
         if wasVariable != !new.isEmpty {
-            // NSTableView merkt sich, ob der Delegate heightOfRow kann
+            // NSTableView remembers whether the delegate implements heightOfRow
             table.delegate = nil
             table.delegate = self
             table.reloadData()
@@ -204,7 +204,7 @@ extension GridViewController {
         ruler?.needsDisplay = true
     }
 
-    // MARK: Werte hinzufügen
+    // MARK: Add values
 
     @objc func csvWikidataExtend(_ sender: Any?) {
         endEditing(commit: true)
@@ -223,14 +223,14 @@ extension GridViewController {
 
     private func notWikidataAlert(_ vc: Int) {
         let alert = NSAlert()
-        alert.messageText = "„\(model.header(vc))“ ist keine Wikidata-Spalte"
-        alert.informativeText = "Gleiche die Spalte zuerst mit Wikidata ab (Wikidata ▸ Spalte abgleichen …) oder übernimm eine Spalte mit QIDs."
+        alert.messageText = String(localized: "“\(model.header(vc))” is not a Wikidata column")
+        alert.informativeText = String(localized: "Reconcile the column with Wikidata first (Wikidata ▸ Reconcile Column…) or use a column with QIDs.")
         if let w = view.window { alert.beginSheetModal(for: w) } else { alert.runModal() }
     }
 
-    // MARK: Zellen bearbeiten (Auswahl)
+    // MARK: Edit cells (selection)
 
-    /// Wendet `f` auf alle markierten Wikidata-Zellen an — ein Widerrufen-Schritt.
+    /// Applies `f` to all selected Wikidata cells — one undo step.
     private func transformSelectedCells(_ name: String, _ f: (inout WDCell) -> Bool) {
         endEditing(commit: true)
         var changes: [(row: Int, col: Int, value: String?)] = []
@@ -245,7 +245,7 @@ extension GridViewController {
     }
 
     @objc func csvWikidataConfirmBest(_ sender: Any?) {
-        transformSelectedCells("Besten Kandidaten bestätigen") { c in
+        transformSelectedCells(String(localized: "Confirm Best Candidate")) { c in
             guard c.status == .candidates, let best = c.candidates.first, let id = best.id else { return false }
             if !c.values.contains(where: { $0.id == id }) { c.values.append(.item(id, best.label)) }
             c.status = .matched
@@ -254,7 +254,7 @@ extension GridViewController {
     }
 
     @objc func csvWikidataMarkNew(_ sender: Any?) {
-        transformSelectedCells("Als neues Item markieren") { c in
+        transformSelectedCells(String(localized: "Mark as New Item")) { c in
             guard c.property == nil, c.status != .new else { return false }
             c.status = .new
             c.values = []
@@ -262,7 +262,7 @@ extension GridViewController {
         }
     }
 
-    /// Alle unbestätigten Zellen der Spalte (Kandidaten, kein Treffer) als neues Item — ein Widerrufen-Schritt.
+    /// All unconfirmed cells of the column (candidates, no match) as new item — one undo step.
     @objc func csvWikidataMarkUnconfirmedNew(_ sender: Any?) {
         endEditing(commit: true)
         guard let vc = targetViewColumn(sender), !blockedWhileIndexing() else { return }
@@ -276,12 +276,12 @@ extension GridViewController {
             changes.append((Int(r), sc, c.encoded()))
         }
         guard !changes.isEmpty else { NSSound.beep(); return }
-        document.setCells(changes, actionName: "\(changes.count.formatted()) unbestätigte als neues Item markieren")
+        document.setCells(changes, actionName: String(localized: "Mark \(changes.count.formatted()) Unconfirmed as New Item"))
         scheduleWikidataStats(delay: 0.05)
     }
 
     @objc func csvWikidataReset(_ sender: Any?) {
-        transformSelectedCells("Abgleich zurücksetzen") { c in
+        transformSelectedCells(String(localized: "Reset Reconciliation")) { c in
             guard c.property == nil else { return false }
             c.status = c.candidates.isEmpty ? .none : .candidates
             c.values = []
@@ -290,14 +290,14 @@ extension GridViewController {
     }
 
     @objc func csvWikidataRemoveCandidates(_ sender: Any?) {
-        transformSelectedCells("Kandidaten entfernen") { c in
+        transformSelectedCells(String(localized: "Remove Candidates")) { c in
             guard !c.candidates.isEmpty, c.status != .candidates else { return false }
             c.candidates = []
             return true
         }
     }
 
-    /// Zeilen mit unbestätigten Zellen (Kandidaten, kein Treffer, nicht abgefragt) der Cursorspalte zeigen.
+    /// Show rows with unconfirmed cells (candidates, no match, not queried) of the cursor column.
     @objc func csvWikidataShowUnconfirmed(_ sender: Any?) {
         guard let vc = targetViewColumn(sender), !blockedWhileIndexing() else { return }
         let sc = model.sourceColumn(vc)
@@ -312,10 +312,10 @@ extension GridViewController {
             NSSound.beep()
             return
         }
-        showOnlyRows(rows, title: "Unbestätigt: \(model.header(vc))")
+        showOnlyRows(rows, title: String(localized: "Unconfirmed: \(model.header(vc))"))
     }
 
-    /// Wikidata-Spalte als Text: neue Spalten „QID“ und „Label“.
+    /// Wikidata column as text: new columns “QID” and “Label”.
     @objc func csvWikidataAsText(_ sender: Any?) {
         endEditing(commit: true)
         guard let vc = targetViewColumn(sender), !blockedWhileIndexing() else { return }
@@ -328,7 +328,7 @@ extension GridViewController {
             return [ids, c.status == .matched || c.status == .new ? c.values.map(\.displayText).joined(separator: "; ") : ""]
         }
         applyColumnBuild(ColumnBuild(afterViewCol: vc, titles: ["\(title) QID", "\(title) Label"], rows: rows, values: values,
-                                     removeSourceColumns: [], actionName: "Wikidata-Spalte als Text"))
+                                     removeSourceColumns: [], actionName: String(localized: "Wikidata Column as Text")))
     }
 
     // MARK: Kandidaten-Popover
@@ -339,7 +339,7 @@ extension GridViewController {
         guard let cell = WDCell.parse(raw) else { return }
         let sc = model.sourceColumn(p.col)
         let srcRow = model.sourceRow(p.row)
-        // gleiche Zellen (byte-gleich) in der Spalte
+        // identical cells (byte-identical) in the column
         let all = model.allRowsInOrder
         var identical: [Int] = []
         for r in all where model.sourceValue(Int(r), sc) == raw { identical.append(Int(r)) }
@@ -354,8 +354,8 @@ extension GridViewController {
             let changes = targets.compactMap { r -> (row: Int, col: Int, value: String?)? in
                 self.model.sourceValue(r, sc) == value ? nil : (r, sc, value)
             }
-            self.document.setCells(changes, actionName: changes.count > 1 ? "Wikidata-Zellen bestätigen" : "Wikidata-Zelle bestätigen")
-            // weitere Änderungen im Popover beziehen sich auf die neue Zelle
+            self.document.setCells(changes, actionName: changes.count > 1 ? String(localized: "Confirm Wikidata Cells") : String(localized: "Confirm Wikidata Cell"))
+            // further changes in the popover refer to the new cell
             identical = targets
         }
         vm.onEditRaw = { [weak self, weak pop] in
@@ -385,7 +385,7 @@ extension GridViewController {
         NSPasteboard.general.setString(ids, forType: .string)
     }
 
-    /// Markierung als angezeigter Text kopieren (Labels statt JSON).
+    /// Copy the selection as displayed text (labels instead of JSON).
     @objc func csvCopyAsText(_ sender: Any?) {
         let cells = selectedCells()
         guard !cells.isEmpty else { return }
@@ -397,31 +397,31 @@ extension GridViewController {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
-    /// Kontextmenü-Einträge für eine Wikidata-Zelle.
+    /// Context menu items for a Wikidata cell.
     func wikidataCellMenuItems(_ raw: String, at p: CellPos) -> [NSMenuItem] {
         guard let cell = WDCell.parse(raw) else { return [] }
         var out: [NSMenuItem] = []
         let linked = cell.values.filter { $0.id != nil } + (cell.status == .candidates ? cell.candidates.prefix(1).filter { $0.id != nil } : [])
         if linked.count == 1, let id = linked[0].id {
-            out.append(menuItem("In Wikidata öffnen (\(id))", #selector(csvWikidataOpen(_:)), id))
+            out.append(menuItem(String(localized: "Open in Wikidata (\(id))"), #selector(csvWikidataOpen(_:)), id))
         } else if linked.count > 1 {
             let sub = NSMenu()
             for v in linked.prefix(30) {
                 sub.addItem(menuItem("\(v.displayText) (\(v.id!))", #selector(csvWikidataOpen(_:)), v.id!))
             }
-            let i = NSMenuItem(title: "In Wikidata öffnen", action: nil, keyEquivalent: "")
+            let i = NSMenuItem(title: String(localized: "Open in Wikidata"), action: nil, keyEquivalent: "")
             i.submenu = sub
             out.append(i)
         }
         let ids = cell.ids
         if !ids.isEmpty {
-            out.append(menuItem(ids.count == 1 ? "QID kopieren" : "QIDs kopieren", #selector(csvWikidataCopyID(_:)), ids.joined(separator: "; ")))
+            out.append(menuItem(ids.count == 1 ? String(localized: "Copy QID") : String(localized: "Copy QIDs"), #selector(csvWikidataCopyID(_:)), ids.joined(separator: "; ")))
         }
-        out.append(menuItem("Als Text kopieren", #selector(csvCopyAsText(_:)), nil))
+        out.append(menuItem(String(localized: "Copy as Text"), #selector(csvCopyAsText(_:)), nil))
         if cell.property == nil {
-            out.append(menuItem("Kandidaten …", #selector(csvWikidataShowCandidates(_:)), [p.row, p.col]))
+            out.append(menuItem(String(localized: "Candidates…"), #selector(csvWikidataShowCandidates(_:)), [p.row, p.col]))
             if cell.status == .candidates {
-                out.append(menuItem("Besten Kandidaten bestätigen", #selector(csvWikidataConfirmBest(_:)), nil))
+                out.append(menuItem(String(localized: "Confirm Best Candidate"), #selector(csvWikidataConfirmBest(_:)), nil))
             }
         }
         return out
@@ -435,23 +435,23 @@ extension GridViewController {
         }
     }
 
-    /// Untermenü „Wikidata“ für Spaltenkopf und Kontextmenüs.
+    /// Submenu “Wikidata” for the column header and context menus.
     func wikidataSubmenu(viewColumn vc: Int) -> NSMenuItem {
         let m = NSMenu()
         let wd = isWikidataColumn(viewCol: vc)
-        m.addItem(menuItem(wd ? "Abgleich fortsetzen …" : "Mit Wikidata abgleichen …", #selector(csvWikidataReconcile(_:)), vc))
+        m.addItem(menuItem(wd ? String(localized: "Continue Reconciliation…") : String(localized: "Reconcile with Wikidata…"), #selector(csvWikidataReconcile(_:)), vc))
         if wd {
-            m.addItem(menuItem("Werte hinzufügen …", #selector(csvWikidataExtend(_:)), vc))
-            m.addItem(menuItem("Unbestätigte zeigen", #selector(csvWikidataShowUnconfirmed(_:)), vc))
-            m.addItem(menuItem("Alle unbestätigten als neues Item", #selector(csvWikidataMarkUnconfirmedNew(_:)), vc))
-            m.addItem(menuItem("Als Text (QID, Label) …", #selector(csvWikidataAsText(_:)), vc))
+            m.addItem(menuItem(String(localized: "Add Values…"), #selector(csvWikidataExtend(_:)), vc))
+            m.addItem(menuItem(String(localized: "Show Unconfirmed"), #selector(csvWikidataShowUnconfirmed(_:)), vc))
+            m.addItem(menuItem(String(localized: "All Unconfirmed as New Item"), #selector(csvWikidataMarkUnconfirmedNew(_:)), vc))
+            m.addItem(menuItem(String(localized: "As Text (QID, Label)…"), #selector(csvWikidataAsText(_:)), vc))
         } else {
-            m.addItem(menuItem("Über Identifier abgleichen …", #selector(csvWikidataQuickReconcile(_:)), vc))
-            m.addItem(menuItem("Spalte mit QIDs übernehmen", #selector(csvWikidataFromIDs(_:)), vc))
+            m.addItem(menuItem(String(localized: "Reconcile via Identifier…"), #selector(csvWikidataQuickReconcile(_:)), vc))
+            m.addItem(menuItem(String(localized: "Use Column with QIDs"), #selector(csvWikidataFromIDs(_:)), vc))
         }
         m.addItem(.separator())
-        m.addItem(menuItem("QuickStatements-Schema …", #selector(csvQuickStatementsSchema(_:)), nil))
-        m.addItem(menuItem("QuickStatements exportieren …", #selector(csvQuickStatementsExport(_:)), nil))
+        m.addItem(menuItem(String(localized: "QuickStatements Schema…"), #selector(csvQuickStatementsSchema(_:)), nil))
+        m.addItem(menuItem(String(localized: "Export QuickStatements…"), #selector(csvQuickStatementsExport(_:)), nil))
         let i = NSMenuItem(title: "Wikidata", action: nil, keyEquivalent: "")
         i.submenu = m
         return i
@@ -467,13 +467,13 @@ extension GridViewController {
             .map(model.title(forSource:))
     }
 
-    /// Sheets nie breiter als das Fenster (sonst schneidet AppKit sie ab).
+    /// Sheets never wider than the window (otherwise AppKit cuts them off).
     func sheetWidth(preferred: CGFloat) -> CGFloat {
         guard let w = view.window?.frame.width else { return preferred }
         return max(640, min(preferred, w - 60))
     }
 
-    /// Spaltentitel → erster nicht leerer Wert (als Text, gekürzt) — Beispiele im Schema.
+    /// Column title → first non-empty value (as text, truncated) — examples in the schema.
     private func columnSamples() -> [String: String] {
         let rows = model.allRowsInOrder.prefix(500)
         var out: [String: String] = [:]
@@ -516,7 +516,7 @@ extension GridViewController {
 
     private func presentQSExport(_ schema: QSSchema) {
         guard !blockedWhileIndexing() else { return }
-        // Titel → Quellspalte (auch ausgeblendete); erster gewinnt
+        // title → source column (also hidden ones); the first wins
         var colOf: [String: Int] = [:]
         for c in model.columnOrder where colOf[model.title(forSource: c)] == nil { colOf[model.title(forSource: c)] = c }
         let snap = model.snapshot()
@@ -542,7 +542,7 @@ extension GridViewController {
         vm.window = host.view.window
     }
 
-    // MARK: Status je Spalte (Balken im Kopf)
+    // MARK: Status per column (bar in the header)
 
     func scheduleWikidataStats(delay: Double = 0.3) {
         wdStatsWork?.cancel()
@@ -561,7 +561,7 @@ extension GridViewController {
         let rowCount = model.rowCount
         let wantInline = wikidataPanel.inlineCandidates && rowCount <= Self.inlineRowLimit
         wikidataPanel.inlineDisabledReason = wikidataPanel.inlineCandidates && !wantInline
-            ? "Bei mehr als \(Self.inlineRowLimit.formatted()) Zeilen nur per Doppelklick." : nil
+            ? String(localized: "With more than \(Self.inlineRowLimit.formatted()) rows only via double-click.") : nil
         let hadStats = !wdStats.isEmpty
         DispatchQueue.global(qos: .utility).async { [weak self] in
             var out: [Int: WDColumnStats] = [:]
@@ -597,21 +597,21 @@ extension GridViewController {
             let s = wdStats[sc]
             cell.wdStats = s
             col.headerToolTip = s.map { s in
-                var parts = ["\(s.matched.formatted()) bestätigt", "\(s.candidates.formatted()) Kandidaten",
-                             "\(s.none.formatted()) ohne Treffer"]
-                if s.new > 0 { parts.append("\(s.new.formatted()) neu") }
-                if s.pending > 0 { parts.append("\(s.pending.formatted()) nicht abgefragt") }
+                var parts = [String(localized: "\(s.matched.formatted()) confirmed"), String(localized: "\(s.candidates.formatted()) candidates"),
+                             String(localized: "\(s.none.formatted()) without match")]
+                if s.new > 0 { parts.append(String(localized: "\(s.new.formatted()) new")) }
+                if s.pending > 0 { parts.append(String(localized: "\(s.pending.formatted()) not queried")) }
                 return "Wikidata: " + parts.joined(separator: " · ")
             }
         }
         table.headerView?.needsDisplay = true
     }
 
-    /// Tooltip einer Wikidata-Zelle: Werte mit Beschreibung und Qualifikatoren.
+    /// Tooltip of a Wikidata cell: values with description and qualifiers.
     func wikidataTooltip(_ c: WDCell) -> String {
         var lines: [String] = []
-        if let q = c.query { lines.append("Anfrage: \(q)") }
-        lines.append("Status: \(c.status.title)" + (c.property.map { " · \($0)" } ?? ""))
+        if let q = c.query { lines.append(String(localized: "Query: \(q)")) }
+        lines.append(String(localized: "Status: \(c.status.title)") + (c.property.map { " · \($0)" } ?? ""))
         for v in c.values.prefix(20) {
             var l = "• " + v.displayText
             if let id = v.id { l += " (\(id))" }
@@ -634,7 +634,7 @@ extension GridViewController {
         return lines.joined(separator: "\n")
     }
 
-    // MARK: Menüvalidierung
+    // MARK: Menu validation
 
     func validateWikidataItem(_ item: NSMenuItem) -> Bool? {
         let busy = document.isIndexing

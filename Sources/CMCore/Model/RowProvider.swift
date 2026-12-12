@@ -1,24 +1,24 @@
 import Foundation
 
-/// Liefert Datensätze (alle Zeilen der Datei bzw. des Blatts, inkl. Kopfzeile).
+/// Delivers records (all rows of the file or sheet, including the header row).
 public protocol RowProvider: AnyObject, Sendable {
     var recordCount: Int { get }
     var columnCount: Int { get }
     func fields(_ record: Int) -> [String]
     func field(_ record: Int, _ column: Int) -> String
-    /// Stand das Feld in der Quelle in Anführungszeichen? (für „Als Text“)
+    /// Was the field quoted in the source? (for “as text”)
     func isQuoted(_ record: Int, _ column: Int) -> Bool
 }
 
-/// Zeilen einer Textdatei — geparst wird erst beim Zugriff.
+/// Rows of a text file — parsed only on access.
 public final class CSVRowProvider: RowProvider, @unchecked Sendable {
     public let buffer: TextBuffer
     public let dialect: Dialect
     public let parser: RowParser
     private let lock = NSLock()
     private var _index: RecordIndex
-    /// Zwei Generationen statt komplettem Leeren: ist `cache` voll, wird er
-    /// zu `older` — gerade sichtbare Zeilen bleiben so beim Scrollen erhalten.
+    /// Two generations instead of clearing everything: when `cache` is full it becomes `older` —
+    /// rows currently visible stay while scrolling.
     private var cache: [Int: [String]] = [:]
     private var older: [Int: [String]] = [:]
     private static let cacheLimit = 4096
@@ -35,7 +35,7 @@ public final class CSVRowProvider: RowProvider, @unchecked Sendable {
         return _index
     }
 
-    /// Ersetzt den vorläufigen Index durch den vollständigen.
+    /// Replaces the preliminary index with the complete one.
     public func replaceIndex(_ index: RecordIndex) {
         lock.lock()
         _index = index
@@ -48,7 +48,7 @@ public final class CSVRowProvider: RowProvider, @unchecked Sendable {
     public var columnCount: Int { max(1, index.maxFields) }
     public var isComplete: Bool { index.isComplete }
 
-    /// Byte-Bereich eines Datensatzes inkl. Zeilenende.
+    /// Byte range of a record including the line ending.
     public func range(_ record: Int) -> (Int, Int) {
         lock.lock(); defer { lock.unlock() }
         guard record >= 0 && record + 1 < _index.starts.count else { return (0, 0) }
@@ -94,7 +94,7 @@ public final class CSVRowProvider: RowProvider, @unchecked Sendable {
         return parser.field(buffer, s, e, column: column).0
     }
 
-    /// Ohne Cache — für Hintergrundläufe über alle Zeilen (kein Lock-Gerangel).
+    /// Without cache — for background runs over all rows (no lock contention).
     public func fieldUncached(_ starts: UnsafeBufferPointer<Int>, _ record: Int, _ column: Int) -> (String, Bool) {
         parser.field(buffer, starts[record], starts[record + 1], column: column)
     }
@@ -106,7 +106,7 @@ public final class CSVRowProvider: RowProvider, @unchecked Sendable {
     }
 }
 
-/// Vollständig geladene Zeilen (XLSX, ODS, XML).
+/// Fully loaded rows (XLSX, ODS, XML).
 public final class ArrayRowProvider: RowProvider, @unchecked Sendable {
     public let rows: [[String]]
     public let columnCount: Int
@@ -126,7 +126,7 @@ public final class ArrayRowProvider: RowProvider, @unchecked Sendable {
     public func isQuoted(_ record: Int, _ column: Int) -> Bool { false }
 }
 
-/// Sicht auf die Datensätze ab „Ab Zeile“, optional mit Kopfzeile.
+/// View of the records from “From row”, optionally with a header row.
 public final class SourceTable: @unchecked Sendable {
     public let provider: RowProvider
     public let firstRecord: Int
@@ -152,8 +152,8 @@ public final class SourceTable: @unchecked Sendable {
     public func field(_ r: Int, _ c: Int) -> String { provider.field(dataStart + r, c) }
     public func isQuoted(_ r: Int, _ c: Int) -> Bool { provider.isQuoted(dataStart + r, c) }
 
-    /// Wie `field`, aber ohne Cache für Hintergrundläufe; `starts` muss der
-    /// vollständige Index sein (nur bei CSV gesetzt).
+    /// Like `field`, but without cache for background runs; `starts` must be the complete index
+    /// (set only for CSV).
     @inline(__always)
     public func backgroundField(_ starts: UnsafeBufferPointer<Int>?, _ r: Int, _ c: Int) -> String {
         if let starts, let csv = provider as? CSVRowProvider {
@@ -162,7 +162,7 @@ public final class SourceTable: @unchecked Sendable {
         return provider.field(dataStart + r, c)
     }
 
-    /// Spaltenbuchstaben wie in Tabellenkalkulationen: A … Z, AA …
+    /// Column letters as in spreadsheets: A … Z, AA …
     public static func columnLetter(_ i: Int) -> String {
         var n = i + 1
         var s = ""

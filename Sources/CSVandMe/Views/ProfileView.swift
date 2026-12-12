@@ -18,8 +18,8 @@ final class ProfileModel: ObservableObject {
     @Published private(set) var loading = false
     private var token: CancelToken?
 
-    /// Zeilen zeigen (Quellzeilen, Beschreibung), Wert filtern (Quellspalte, Wert),
-    /// mit GREL beheben (Ansichtsspalte, Ausdruck).
+    /// Show rows (source rows, description), filter by value (source column, value), fix with GREL
+    /// (view column, expression).
     var onShowRows: ((Set<Int32>, String) -> Void)?
     var onFilterValue: ((Int, String) -> Void)?
     var onFix: ((Int, String) -> Void)?
@@ -54,13 +54,12 @@ final class ProfileModel: ObservableObject {
         }
     }
 
-    /// Passender GREL-Ausdruck zum Beheben einer Auffälligkeit.
+    /// Matching GREL expression to fix an issue.
     func fix(for issue: ProfileIssue) -> String? {
-        switch issue.title {
-        case "Leerzeichen am Anfang/Ende", "Doppelte Leerzeichen": "value.trim().replace(/\\s+/, \" \")"
-        case "Zeilenumbruch in der Zelle": "value.replace(/\\s*[\\r\\n]+\\s*/, \" \")"
-        case "Keine 5-stellige Postleitzahl": "if(isNumeric(value.trim()), value.trim().padLeft(5), value)"
-        case "Abweichende Schreibweise": nil
+        switch issue.kind {
+        case .edgeSpace, .doubleSpace: "value.trim().replace(/\\s+/, \" \")"
+        case .lineBreak: "value.replace(/\\s*[\\r\\n]+\\s*/, \" \")"
+        case .plz: "if(isNumeric(value.trim()), value.trim().padLeft(5), value)"
         default: nil
         }
     }
@@ -77,11 +76,11 @@ struct ProfileView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                header("chart.bar.doc.horizontal", "Spaltenprofil",
-                       model.isFiltered ? "\(model.rows.count.formatted()) angezeigte Zeilen (Filter aktiv)"
-                                        : "\(model.rows.count.formatted()) Zeilen")
+                header("chart.bar.doc.horizontal", String(localized: "Column Profile"),
+                       model.isFiltered ? String(localized: "\(model.rows.count.formatted()) displayed rows (filter active)")
+                                        : String(localized: "\(model.rows.count.formatted()) rows"))
                 Spacer()
-                Picker("Spalte:", selection: $model.selected) {
+                Picker("Column:", selection: $model.selected) {
                     ForEach(model.columns) { Text($0.title).tag($0.id) }
                 }
                 .frame(maxWidth: 280)
@@ -96,10 +95,10 @@ struct ProfileView: View {
             }
             .frame(height: 470)
             HStack {
-                Text("Klick auf einen Wert filtert danach, „Zeilen zeigen“ blendet alle anderen aus.")
+                Text("Click a value to filter by it; “Show Rows” hides all others.")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Schließen") { model.close() }.keyboardShortcut(.cancelAction)
+                Button("Close") { model.close() }.keyboardShortcut(.cancelAction)
             }
         }
         .padding(18)
@@ -118,48 +117,48 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 14) {
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 6) {
                 GridRow {
-                    stat("Typ", p.kind == .number ? "Zahl" : p.kind == .date ? "Datum" : "Text")
-                    stat("Gefüllt", "\(p.filled.formatted()) (\(pct(p.filled, p.rows)))")
-                    stat("Leer", "\(p.empty.formatted()) (\(pct(p.empty, p.rows)))")
-                    stat("Verschiedene Werte", p.distinct.formatted() + (p.isUnique ? " · alle eindeutig" : ""))
+                    stat(String(localized: "Type"), p.kind == .number ? String(localized: "Number") : p.kind == .date ? String(localized: "Date") : String(localized: "Text"))
+                    stat(String(localized: "Filled"), "\(p.filled.formatted()) (\(pct(p.filled, p.rows)))")
+                    stat(String(localized: "Empty"), "\(p.empty.formatted()) (\(pct(p.empty, p.rows)))")
+                    stat(String(localized: "Distinct values"), p.distinct.formatted() + (p.isUnique ? String(localized: " · all unique") : ""))
                 }
                 if p.kind == .number {
                     GridRow {
-                        stat("Minimum", num(p.min))
-                        stat("Maximum", num(p.max))
-                        stat("Summe", num(p.sum))
-                        stat("Mittelwert / Median", "\(num(p.mean)) / \(num(p.median))")
+                        stat(String(localized: "Minimum"), num(p.min))
+                        stat(String(localized: "Maximum"), num(p.max))
+                        stat(String(localized: "Sum"), num(p.sum))
+                        stat(String(localized: "Mean / median"), "\(num(p.mean)) / \(num(p.median))")
                     }
                 }
                 GridRow {
-                    stat("Länge (Zeichen)", "\(p.lengthMin)–\(p.lengthMax), Ø \(p.lengthMean.formatted(.number.precision(.fractionLength(0...1))))")
-                    stat("Als Zahl lesbar", pct(Int(p.numberShare * 1000), 1000))
-                    stat("Als Datum lesbar", pct(Int(p.dateShare * 1000), 1000))
+                    stat(String(localized: "Length (characters)"), "\(p.lengthMin)–\(p.lengthMax), Ø \(p.lengthMean.formatted(.number.precision(.fractionLength(0...1))))")
+                    stat(String(localized: "Readable as number"), pct(Int(p.numberShare * 1000), 1000))
+                    stat(String(localized: "Readable as date"), pct(Int(p.dateShare * 1000), 1000))
                     Text("")
                 }
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Auffälligkeiten").font(.headline)
+                Text("Issues").font(.headline)
                 if p.issues.isEmpty {
-                    Label("Keine gefunden.", systemImage: "checkmark.circle").foregroundStyle(.green)
+                    Label("None found.", systemImage: "checkmark.circle").foregroundStyle(.green)
                 }
                 ForEach(p.issues) { issue in
                     HStack(alignment: .top) {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(issue.title) — \(issue.rows.count.formatted()) \(issue.rows.count == 1 ? "Zeile" : "Zeilen")").bold()
+                            Text("\(issue.title) — rows: \(issue.rows.count.formatted())").bold()
                             Text(issue.explanation).font(.caption).foregroundStyle(.secondary)
                             if !issue.examples.isEmpty {
-                                Text("z. B. " + issue.examples.map { "„\($0.prefix(40))“" }.joined(separator: ", "))
+                                Text(String(localized: "e.g. ") + issue.examples.map { "“\($0.prefix(40))”" }.joined(separator: ", "))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
                         Spacer()
                         if let expr = model.fix(for: issue), let c = model.column {
-                            Button("Beheben mit GREL …") { model.onFix?(c.viewCol, expr) }
+                            Button("Fix with GREL…") { model.onFix?(c.viewCol, expr) }
                         }
-                        Button("Zeilen zeigen") {
+                        Button("Show Rows") {
                             model.onShowRows?(Set(issue.rows), "\(model.column?.title ?? ""): \(issue.title)")
                         }
                     }
@@ -170,14 +169,14 @@ struct ProfileView: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Häufigste Werte").font(.headline)
+                Text("Most frequent values").font(.headline)
                 let maxCount = p.top.first?.count ?? 1
                 ForEach(Array(p.top.enumerated()), id: \.offset) { _, t in
                     Button {
                         if let c = model.column { model.onFilterValue?(c.id, t.value) }
                     } label: {
                         HStack(spacing: 8) {
-                            Text(t.value.isEmpty ? "(leer)" : t.value).lineLimit(1).frame(width: 300, alignment: .leading)
+                            Text(t.value.isEmpty ? String(localized: "(empty)") : t.value).lineLimit(1).frame(width: 300, alignment: .leading)
                             GeometryReader { g in
                                 RoundedRectangle(cornerRadius: 2).fill(Color.accentColor.opacity(0.35))
                                     .frame(width: max(2, g.size.width * CGFloat(t.count) / CGFloat(maxCount)))

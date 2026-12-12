@@ -19,7 +19,7 @@ final class JSONTests: XCTestCase {
         let (src, d) = try Converter.load(fixture("lobbyregister.json"))
         XCTAssertTrue(d.hasHeader)
         XCTAssertEqual(src.rowCount, 3)
-        // Schlüsselreihenfolge bleibt, Verschachtelung mit Punkt.
+        // Key order stays, nesting with a dot.
         XCTAssertEqual(Array(src.headers!.prefix(7)), [
             "registerNumber", "lobbyistIdentity.name", "lobbyistIdentity.membersCount",
             "fieldsOfInterest.code", "fieldsOfInterest.de", "employeeFTE", "active"])
@@ -30,7 +30,7 @@ final class JSONTests: XCTestCase {
         XCTAssertEqual(v(0, "active"), "true")
         XCTAssertEqual(v(1, "lobbyistIdentity.name"), "Stiftung \"Krebshilfe\" ä😀")
         XCTAssertEqual(v(1, "fieldsOfInterest.code"), "")
-        XCTAssertEqual(v(2, "bigId"), "12345678901234567890")   // keine Double-Rundung
+        XCTAssertEqual(v(2, "bigId"), "12345678901234567890")   // no Double rounding
         XCTAssertEqual(v(2, "lobbyistIdentity.membersCount"), "")
     }
 
@@ -44,7 +44,7 @@ final class JSONTests: XCTestCase {
 
     func testSheets() throws {
         let wb = try JSONWorkbook(url: fixture("lobbyregister.json"))
-        XCTAssertEqual(wb.sheetNames, ["results", "searchParameters.facets", "Übrige Felder"])
+        XCTAssertEqual(wb.sheetNames, ["results", "searchParameters.facets", "Other fields"])
         let np = NumberParser(dialect: Dialect())
         XCTAssertEqual(try wb.loadSheet(1, numbers: np), [["attribute", "value"], ["activelobbyist", "true"], ["legalform", "LF_RSBR"]])
         let rest = try wb.loadSheet(2, numbers: np)
@@ -54,14 +54,14 @@ final class JSONTests: XCTestCase {
 
     func testRootArraysAndJSONLines() throws {
         let np = NumberParser(dialect: Dialect())
-        // Standard-Dialekt ist de_DE → Dezimalkomma.
+        // The default dialect is de_DE → decimal comma.
         let grid = try JSONWorkbook(data: Data("[[\"a\",\"b\"],[1,2.5]]".utf8))
         XCTAssertFalse(grid.hasFixedHeader(sheet: 0))
         XCTAssertEqual(try grid.loadSheet(0, numbers: np), [["a", "b"], ["1", "2,5"]])
         let scalars = try JSONWorkbook(data: Data("[\"x\", \"y\"]".utf8))
-        XCTAssertEqual(try scalars.loadSheet(0, numbers: np), [["Wert"], ["x"], ["y"]])
+        XCTAssertEqual(try scalars.loadSheet(0, numbers: np), [["Value"], ["x"], ["y"]])
         let lines = try JSONWorkbook(data: Data("{\"a\":1}\n{\"a\":2,\"b\":3}\n".utf8))
-        XCTAssertEqual(lines.sheetNames, ["Daten"])
+        XCTAssertEqual(lines.sheetNames, ["Data"])
         XCTAssertEqual(try lines.loadSheet(0, numbers: np), [["a", "b"], ["1", ""], ["2", "3"]])
     }
 

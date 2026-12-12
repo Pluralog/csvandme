@@ -1,8 +1,8 @@
 import CMCore
 import SwiftUI
 
-/// Zellen einer Spalte, auf die eine KI-Anweisung wirkt (Ansichts- und
-/// Quellkoordinaten vorab auf dem Main-Thread aufgelöst).
+/// Cells of a column an AI instruction works on (view and source coordinates resolved beforehand on
+/// the main thread).
 struct AITarget {
     let title: String
     let viewCol: Int
@@ -11,22 +11,22 @@ struct AITarget {
     let sourceRows: [Int]
 }
 
-/// Eine sichtbare Spalte der Tabelle (mögliche Eingabe).
+/// A visible column of the table (possible input).
 struct AIColumn: Equatable {
     let title: String
     let viewCol: Int
 }
 
-/// Was ein Lauf liest: Zielzellen, Eingabespalten und ob das Ergebnis in
-/// eine neue Spalte geht (dann gilt der alte Zielwert als leer).
+/// What a run reads: target cells, input columns and whether the result goes into a new column
+/// (then the old target value counts as empty).
 struct AIJob: @unchecked Sendable {
     let targets: [AITarget]
     let inputs: [AIColumn]
     let newColumn: Bool
     let reader: CellReader
 
-    /// Eingabewert einer Zeile: eine Eingabespalte → ihr Wert, mehrere →
-    /// „Titel: Wert | …“, keine → Wert der Zielzelle.
+    /// Input value of a row: one input column → its value, several → “Title: Value | …”, none →
+    /// value of the target cell.
     func input(_ r: Int, _ t: AITarget) -> String {
         switch inputs.count {
         case 0: return reader.value(r, t.viewCol)
@@ -60,9 +60,9 @@ final class AITransformModel: ObservableObject {
     @Published private(set) var preview: [(before: String, after: String)] = []
     @Published private(set) var detail: String?
     @Published private(set) var eta: String?
-    /// Spalten, aus denen die Werte stammen (leer = Zielspalte selbst).
+    /// Columns the values come from (empty = target column itself).
     @Published private(set) var inputs: [AIColumn] = []
-    /// Ergebnis in eine neue Spalte rechts neben der Zielspalte schreiben.
+    /// Write the result into a new column right of the target column.
     @Published var newColumn = false {
         didSet { if newColumn != oldValue { refreshPreview() } }
     }
@@ -78,18 +78,17 @@ final class AITransformModel: ObservableObject {
     private let seed = UInt64.random(in: .min ... .max)
     private var task: Task<Void, Never>?
 
-    /// Übernehmen: Änderungen in Quellkoordinaten, Name für Widerrufen und
-    /// ggf. Titel der neuen Spalte (dann zeigt `col` auf die Zielspalte, die
-    /// neue Spalte kommt rechts daneben).
+    /// Apply: changes in source coordinates, name for undo and, if needed, the title of the new
+    /// column (then `col` points to the target column, the new column goes right of it).
     var onApply: (([(row: Int, col: Int, value: String?)], String, String?) -> Void)?
     var onClose: (() -> Void)?
-    /// GREL-Ausdruck der KI im Editor öffnen.
+    /// Open the AI's GREL expression in the editor.
     var onOpenGREL: ((String) -> Void)?
-    /// GREL-Ausdruck des Plans (geprüft oder zum Nachbessern).
+    /// GREL expression of the plan (checked or for refining).
     @Published private(set) var expression: String?
 
     static let previewCount = 8
-    /// Obergrenze für „pro Zelle“ — das lokale Modell schafft etwa 12 Werte je Sekunde.
+    /// Upper limit for “per cell” — the on-device model manages about 12 values per second.
     nonisolated static let perCellLimit = 10_000
 
     init(targets: [AITarget], columns: [AIColumn], reader: CellReader) {
@@ -101,8 +100,8 @@ final class AITransformModel: ObservableObject {
 
     var scopeText: String {
         let cells = "\(cellCount.formatted()) \(cellCount == 1 ? "Zelle" : "Zellen")"
-        if targets.count == 1 { return "Spalte „\(targets[0].title)“ · \(cells)" }
-        return "\(targets.count) Spalten · \(cells)"
+        if targets.count == 1 { return String(localized: "Column “\(targets[0].title)” · \(cells)") }
+        return String(localized: "\(targets.count) columns · \(cells)")
     }
 
     var canCreateColumn: Bool { targets.count == 1 }
@@ -121,8 +120,7 @@ final class AITransformModel: ObservableObject {
         }
     }
 
-    /// Eingaben für den Lauf: in neuer Spalte ohne genannte Eingabe liest
-    /// die KI die markierte Spalte.
+    /// Inputs for the run: in a new column without a named input, the AI reads the selected column.
     private var job: AIJob {
         let ins = inputs.isEmpty && newColumn ? targets.prefix(1).map { AIColumn(title: $0.title, viewCol: $0.viewCol) } : inputs
         return AIJob(targets: targets, inputs: ins, newColumn: newColumn && canCreateColumn, reader: reader)
@@ -130,7 +128,7 @@ final class AITransformModel: ObservableObject {
 
     var previewSourceTitle: String {
         let ins = job.inputs
-        return ins.isEmpty ? "Vorher" : "Aus " + ins.map { "„\($0.title)“" }.joined(separator: ", ")
+        return ins.isEmpty ? String(localized: "Before") : String(localized: "From ") + ins.map { "“\($0.title)”" }.joined(separator: ", ")
     }
 
     // MARK: Vorschau
@@ -142,8 +140,8 @@ final class AITransformModel: ObservableObject {
         mapping = [:]
         phase = .planning
         let instruction = self.instruction
-        // In der Anweisung genannte Spalten sind sicher Eingaben; die übrigen
-        // darf das Modell selbst wählen.
+        // Columns named in the instruction are certainly inputs; the model may choose the others
+        // itself.
         let mentioned = mentionedColumns(in: instruction, titles: columns.map(\.title)).map { columns[$0] }
         let targetCols = Set(targets.map(\.viewCol))
         let targetInfo = targets.map { ColumnAI.ColumnInfo(title: $0.title, samples: samples($0.viewCol, 12)) }
@@ -160,15 +158,15 @@ final class AITransformModel: ObservableObject {
                 summary = plan.summary
                 expression = plan.expression
                 inputs = plan.inputs.compactMap { t in columns.first { $0.title == t } }
-                // Zielspalte selbst genannt („Titel aus der URL in loc“, loc markiert):
-                // ableiten statt überschreiben → neue Spalte.
+                // Target column named itself (“title from the URL in loc”, loc selected): derive
+                // instead of overwrite → new column.
                 if canCreateColumn, mentioned.contains(where: { targetCols.contains($0.viewCol) }) {
                     newColumn = true
                 }
                 if let t = plan.newColumnTitle?.trimmingCharacters(in: .whitespaces), !t.isEmpty {
                     newColumnTitle = t
                 } else if newColumnTitle.isEmpty {
-                    newColumnTitle = "Ergebnis"
+                    newColumnTitle = String(localized: "Result")
                 }
                 if let op = plan.operation {
                     setOperation(op)
@@ -178,7 +176,7 @@ final class AITransformModel: ObservableObject {
                     let first = previewRows(job).map { job.input($0, job.targets[0]) }.filter { !$0.isEmpty }.uniqued()
                     mapping = try await ColumnAI.transform(first, instruction: pc, inputs: job.inputs.map(\.title)) { _ in }
                     try Task.checkCancellation()
-                    detail = "Apple Intelligence bearbeitet jeden verschiedenen Wert einzeln — bei vielen Werten dauert das."
+                    detail = String(localized: "Apple Intelligence processes each different value individually — with many values this takes a while.")
                     refreshPreview()
                 }
                 phase = .ready
@@ -195,20 +193,20 @@ final class AITransformModel: ObservableObject {
         switch op {
         case .anonymize(let s, _):
             if anonymizeStyle != s { anonymizeStyle = s }
-            detail = "Gleiche Werte bekommen dasselbe Ergebnis, leere Zellen bleiben leer."
+            detail = String(localized: "Equal values get the same result, empty cells stay empty.")
         case .fill(let values, _):
-            detail = "Werteliste (\(values.count)): " + values.prefix(12).joined(separator: ", ") + (values.count > 12 ? " …" : "")
+            detail = String(localized: "Value list (\(values.count)): ") + values.prefix(12).joined(separator: ", ") + (values.count > 12 ? " …" : "")
         case .regexReplace(let p, let t):
-            detail = "Muster: \(p)  →  \(t)"
+            detail = String(localized: "Pattern: \(p)  →  \(t)")
         case .expression:
-            detail = "Die KI hat dafür einen GREL-Ausdruck geschrieben und am ersten Wert geprüft."
+            detail = String(localized: "The AI wrote a GREL expression for this and checked it on the first value.")
         default:
             detail = nil
         }
         refreshPreview()
     }
 
-    /// Vorschau aus Plan bzw. vorhandenen KI-Ergebnissen neu berechnen (ohne KI).
+    /// Recompute the preview from the plan or existing AI results (without AI).
     private func refreshPreview() {
         guard let t = targets.first else { return }
         let job = self.job
@@ -238,7 +236,7 @@ final class AITransformModel: ObservableObject {
         Array(job.targets.first?.viewRows.prefix(Self.previewCount) ?? [])
     }
 
-    /// Verschiedene, nicht leere Beispielwerte einer Spalte für die Planung.
+    /// Distinct, non-empty sample values of a column for planning.
     private func samples(_ viewCol: Int, _ n: Int) -> [String] {
         var seen = Set<String>()
         var out: [String] = []
@@ -250,12 +248,12 @@ final class AITransformModel: ObservableObject {
         return out
     }
 
-    // MARK: Übernehmen
+    // MARK: Apply
 
     func apply() {
         guard canApply else { return }
         let instruction = self.instruction
-        let name = "KI: " + (instruction.count > 40 ? String(instruction.prefix(40)) + "…" : instruction)
+        let name = String(localized: "AI: ") + (instruction.count > 40 ? String(instruction.prefix(40)) + "…" : instruction)
         if let op = operation {
             commit(op, name: name)
             return
@@ -266,8 +264,8 @@ final class AITransformModel: ObservableObject {
         task = Task {
             let distinct = await Task.detached { Self.distinctInputs(job) }.value
             if distinct.count > Self.perCellLimit {
-                error = "Mehr als \(Self.perCellLimit.formatted()) verschiedene Werte sind zu viele für die Bearbeitung "
-                    + "pro Zelle. Bitte weniger Zeilen markieren oder vorher filtern."
+                error = String(localized: "More than \(Self.perCellLimit.formatted()) different values are too many for processing ")
+                    + String(localized: "per cell. Please select fewer rows or filter first.")
                 phase = .ready
                 return
             }
@@ -279,8 +277,8 @@ final class AITransformModel: ObservableObject {
                     guard let self else { return }
                     self.phase = .running(done: n, total: todo.count)
                     let left = Date().timeIntervalSince(start) / Double(max(n, 1)) * Double(todo.count - n)
-                    self.eta = left < 60 ? "noch wenige Sekunden"
-                        : "noch etwa \(Int((left / 60).rounded(.up))) Min."
+                    self.eta = left < 60 ? String(localized: "a few seconds left")
+                        : String(localized: "about \(Int((left / 60).rounded(.up))) min. left")
                 }
                 mapping.merge(more) { a, _ in a }
                 commit(.mapping(mapping), name: name)
@@ -302,7 +300,7 @@ final class AITransformModel: ObservableObject {
             }.value
             switch result {
             case .success(let changes):
-                onApply?(changes, name, title.map { $0.isEmpty ? "Ergebnis" : $0 })
+                onApply?(changes, name, title.map { $0.isEmpty ? String(localized: "Result") : $0 })
                 onClose?()
             case .failure(let e):
                 error = e.localizedDescription
@@ -316,8 +314,7 @@ final class AITransformModel: ObservableObject {
         onClose?()
     }
 
-    /// Anweisung geändert: Vorschau verwerfen, damit nicht versehentlich ein
-    /// alter Plan übernommen wird.
+    /// Instruction changed: discard the preview so an old plan isn't applied by accident.
     func makePreviewStale() {
         task?.cancel()
         phase = .idle
@@ -381,8 +378,8 @@ struct AITransformView: View {
     @ObservedObject var model: AITransformModel
     @FocusState private var focused: Bool
 
-    private let examples = ["Anonymisieren", "Mit zufälligen Tiernamen füllen", "In Großbuchstaben",
-                            "Ins Englische übersetzen"]
+    private let examples = [String(localized: "Anonymize"), String(localized: "Fill with random animal names"), String(localized: "In uppercase"),
+                            String(localized: "Translate into German")]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -401,12 +398,12 @@ struct AITransformView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                TextField("Was soll mit den Zellen passieren?", text: $model.instruction, axis: .vertical)
+                TextField("What should happen to the cells?", text: $model.instruction, axis: .vertical)
                     .lineLimit(1...3)
                     .textFieldStyle(.roundedBorder)
                     .focused($focused)
                     .onSubmit { if model.canPreview { model.makePreview() } }
-                Text("Andere Spalten einfach beim Namen nennen, z. B. „Seitentitel aus der URL in Spalte loc“.")
+                Text("Simply name other columns, e.g. “page title from the URL in column loc”.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 6) {
@@ -422,8 +419,8 @@ struct AITransformView: View {
                 }
                 if model.canCreateColumn {
                     HStack(spacing: 8) {
-                        Toggle("Ergebnis in neue Spalte:", isOn: $model.newColumn)
-                        TextField("Titel", text: $model.newColumnTitle)
+                        Toggle("Result in new column:", isOn: $model.newColumn)
+                        TextField("Title", text: $model.newColumnTitle)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 180)
                             .disabled(!model.newColumn)
@@ -435,18 +432,18 @@ struct AITransformView: View {
             content
 
             HStack {
-                Label("Läuft lokal auf diesem Mac", systemImage: "lock")
+                Label("Runs locally on this Mac", systemImage: "lock")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Abbrechen") { model.cancel() }
+                Button("Cancel") { model.cancel() }
                     .keyboardShortcut(.cancelAction)
                 if model.canApply || model.isBusy {
-                    Button("Übernehmen") { model.apply() }
+                    Button("Apply") { model.apply() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(!model.canApply)
                 } else {
-                    Button("Vorschau") { model.makePreview() }
+                    Button("Preview") { model.makePreview() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(!model.canPreview)
                 }
@@ -456,7 +453,7 @@ struct AITransformView: View {
         .frame(width: 560)
         .onAppear { focused = true }
         .onChange(of: model.instruction) {
-            // Neue Anweisung → alte Vorschau gilt nicht mehr.
+            // New instruction → old preview no longer applies.
             if model.phase == .ready { model.makePreviewStale() }
         }
     }
@@ -471,18 +468,18 @@ struct AITransformView: View {
         case .planning:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Apple Intelligence plant …").foregroundStyle(.secondary)
+                Text("Apple Intelligence is planning…").foregroundStyle(.secondary)
             }
         case .running(let done, let total):
             VStack(alignment: .leading, spacing: 4) {
                 ProgressView(value: Double(done), total: Double(max(total, 1)))
-                Text("\(done.formatted()) von \(total.formatted()) Werten bearbeitet" + (model.eta.map { " · \($0)" } ?? ""))
+                Text(String(localized: "\(done.formatted()) of \(total.formatted()) values processed") + (model.eta.map { " · \($0)" } ?? ""))
                     .font(.caption).foregroundStyle(.secondary)
             }
         case .applying:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Wende an …").foregroundStyle(.secondary)
+                Text("Applying…").foregroundStyle(.secondary)
             }
         default:
             EmptyView()
@@ -491,7 +488,7 @@ struct AITransformView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(summary).fixedSize(horizontal: false, vertical: true)
                 if case .anonymize = model.operation {
-                    Picker("Art", selection: $model.anonymizeStyle) {
+                    Picker("Kind", selection: $model.anonymizeStyle) {
                         ForEach(AnonymizeStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .frame(maxWidth: 320)
@@ -504,7 +501,7 @@ struct AITransformView: View {
                     HStack(spacing: 6) {
                         Text(expr).font(.system(.caption, design: .monospaced)).lineLimit(2).textSelection(.enabled)
                         Spacer()
-                        Button("Im GREL-Editor bearbeiten") { model.onOpenGREL?(expr) }
+                        Button("Edit in GREL Editor") { model.onOpenGREL?(expr) }
                             .controlSize(.small)
                     }
                     .padding(6)
@@ -520,7 +517,7 @@ struct AITransformView: View {
             GridRow {
                 Text(model.previewSourceTitle).font(.caption.bold()).foregroundStyle(.secondary)
                 Text("")
-                Text(model.newColumn && model.canCreateColumn ? "Neue Spalte" : "Nachher")
+                Text(model.newColumn && model.canCreateColumn ? "New column" : "After")
                     .font(.caption.bold()).foregroundStyle(.secondary)
             }
             Divider()

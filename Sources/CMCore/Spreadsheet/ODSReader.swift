@@ -1,7 +1,7 @@
 import Foundation
 
-/// OpenDocument-Tabelle (.ods). `content.xml` enthält alle Blätter; es wird
-/// einmal gelesen und je Blatt zwischengespeichert.
+/// OpenDocument spreadsheet (.ods). `content.xml` contains all sheets; it is read once and cached
+/// per sheet.
 public final class ODSWorkbook: Workbook {
     private let content: Data
     public private(set) var sheetNames: [String] = []
@@ -15,7 +15,7 @@ public final class ODSWorkbook: Workbook {
         try names.run(content)
         sheetNames = names.names
         if sheetNames.isEmpty {
-            throw WorkbookError.unreadable("Die Datei enthält keine Tabellenblätter.")
+            throw WorkbookError.unreadable(String(localized: "The file contains no sheets."))
         }
     }
 
@@ -34,7 +34,7 @@ public final class ODSWorkbook: Workbook {
         var names: [String] = []
         func parser(_ parser: XMLParser, didStartElement e: String, namespaceURI: String?, qualifiedName: String?, attributes a: [String: String] = [:]) {
             if e == "table", namespaceURI?.contains("table") ?? true {
-                names.append(Self.attr(a, "name") ?? "Tabelle \(names.count + 1)")
+                names.append(Self.attr(a, "name") ?? String(localized: "Sheet \(names.count + 1)"))
             }
         }
     }
@@ -53,7 +53,7 @@ public final class ODSWorkbook: Workbook {
         private var paragraphs = 0
         private var inCell = false
         private var annotationDepth = 0
-        // Wiederholungen begrenzen (LibreOffice füllt bis Zeile 1.048.576 auf).
+        // Limit repetitions (LibreOffice pads up to row 1,048,576).
         private let maxRepeat = 10_000
 
         init(numbers: NumberParser) { self.numbers = numbers }

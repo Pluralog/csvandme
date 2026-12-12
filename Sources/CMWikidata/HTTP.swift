@@ -1,8 +1,8 @@
 import Foundation
 
-/// Gemeinsame Einstellungen für alle Wikidata-Anfragen.
+/// Shared settings for all Wikidata requests.
 public enum WikidataConfig {
-    /// Kontakt im User-Agent (Wikimedia-Richtlinie) — öffentliche Projekt-URL.
+    /// Contact in the User-Agent (Wikimedia policy) — public project URL.
     public static let contactURL = "https://cividata.org"
 
     public static var userAgent: String {
@@ -13,7 +13,7 @@ public enum WikidataConfig {
     public static let defaultReconEndpoint = "https://wikidata-reconciliation.wmcloud.org"
     public static let apiURL = URL(string: "https://www.wikidata.org/w/api.php")!
 
-    /// Spracheinstellung aus den Einstellungen: „de“ → [de, en, mul].
+    /// Language from the settings: “de” → [de, en, mul].
     public static func languages(_ primary: String) -> [String] {
         var out = [primary.isEmpty ? "de" : primary.lowercased()]
         for l in ["en", "mul"] where !out.contains(l) { out.append(l) }
@@ -28,15 +28,15 @@ public enum WikidataError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .http(let code, let host): "\(host) antwortet mit HTTP \(code)."
-        case .badResponse(let host): "Unerwartete Antwort von \(host)."
-        case .api(let m): "Wikidata meldet: \(m)"
+        case .http(let code, let host): String(localized: "\(host) responds with HTTP \(code).")
+        case .badResponse(let host): String(localized: "Unexpected response from \(host).")
+        case .api(let m): String(localized: "Wikidata reports: \(m)")
         }
     }
 }
 
-/// HTTP mit User-Agent, Zeitlimit und Wiederholung bei 429/5xx/maxlag.
-/// Ephemere Sitzung: Antworten (die Zellwerte enthalten können) landen nicht im URL-Cache.
+/// HTTP with User-Agent, timeout and retry on 429/5xx/maxlag. Ephemeral session: responses (which
+/// may contain cell values) never land in the URL cache.
 public final class WDHTTP: @unchecked Sendable {
     public static let shared = WDHTTP()
 
@@ -60,7 +60,7 @@ public final class WDHTTP: @unchecked Sendable {
         r.setValue("application/x-www-form-urlencoded; charset=utf-8", forHTTPHeaderField: "Content-Type")
         var comps = URLComponents()
         comps.queryItems = fields.map { URLQueryItem(name: $0.key, value: $0.value) }
-        // „+“ wäre in Formularen ein Leerzeichen
+        // “+” would be a space in forms
         let body = (comps.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B")
         r.httpBody = Data(body.utf8)
         return try await send(r)
@@ -73,7 +73,7 @@ public final class WDHTTP: @unchecked Sendable {
             attempt += 1
             try Task.checkCancellation()
             let (data, resp) = try await session.data(for: request)
-            let host = request.url?.host ?? "Server"
+            let host = request.url?.host ?? String(localized: "server")
             guard let http = resp as? HTTPURLResponse else { throw WikidataError.badResponse(host) }
             let retryable = http.statusCode == 429 || http.statusCode == 502 || http.statusCode == 503 || http.statusCode == 504
             let maxlag = http.statusCode == 200 && Self.isMaxlag(data)

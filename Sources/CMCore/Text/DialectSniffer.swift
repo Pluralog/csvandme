@@ -1,7 +1,7 @@
 import Foundation
 
-/// Rät aus den ersten ~64 KB alles, was der LibreOffice-Dialog sonst abfragt:
-/// Kodierung, Trennzeichen, Texttrenner, feste Breite, Kopfzeile, Locale.
+/// Guesses from the first ~64 KB everything the LibreOffice dialog would ask: encoding, separator,
+/// string delimiter, fixed width, header row, locale.
 public enum DialectSniffer {
     static let sampleSize = 64 * 1024
 
@@ -20,13 +20,13 @@ public enum DialectSniffer {
         return d
     }
 
-    /// Nur Struktur (Trenner, Kopfzeile, Locale) für bereits dekodierten Text —
-    /// z. B. für eingefügten Text aus der Zwischenablage.
+    /// Only structure (separator, header row, locale) for already decoded text — e.g. for text
+    /// pasted from the clipboard.
     public static func sniffStructure(_ text: String, into d: inout Dialect) {
         let lines = sampleLines(text, max: 200)
         guard !lines.isEmpty else { return }
 
-        // Texttrenner: ' nur, wenn deutlich häufiger an Feldgrenzen als "
+        // quote character: ' only if clearly more frequent at field boundaries than "
         let dq = text.filter { $0 == "\"" }.count
         let sq = countBoundaryQuotes(lines, quote: "'")
         d.quote = (sq > 4 && sq > dq * 2) ? .single : .double
@@ -38,7 +38,7 @@ public enum DialectSniffer {
             let (mode, freq) = modeOf(counts)
             guard mode > 1 else { continue }
             let consistency = Double(freq) / Double(counts.count)
-            // Konsistenz zählt am meisten, mehr Felder brechen Gleichstände.
+            // Consistency counts most, more fields break ties.
             let score = consistency * 100 + min(Double(mode), 50) * 0.1
             if consistency >= 0.5, best == nil || score > best!.score {
                 best = (c, score, mode)
@@ -93,7 +93,7 @@ public enum DialectSniffer {
             if oddZero > pairs / 3 && evenZero < pairs / 20 { return (.utf16LE, false) }
             if evenZero > pairs / 3 && oddZero < pairs / 20 { return (.utf16BE, false) }
         }
-        // UTF-8 validieren; eine am Probenende abgeschnittene Sequenz ist kein Fehler.
+        // Validate UTF-8; a sequence cut off at the end of the sample is not an error.
         var bytes = s
         if isTruncated {
             var cut = 0
@@ -103,7 +103,7 @@ public enum DialectSniffer {
             if let last = bytes.last, last >= 0xC0 { bytes.removeLast() }
         }
         if String(data: Data(bytes), encoding: .utf8) != nil { return (.utf8, false) }
-        // Kein gültiges UTF-8: Einstellung (Standard Windows-1252, das häufigste).
+        // No valid UTF-8: the setting (default Windows-1252, the most common one).
         return (fallback.isUTF16 || fallback == .utf8 ? .windows1252 : fallback, false)
     }
 
@@ -125,7 +125,7 @@ public enum DialectSniffer {
 
     // MARK: Struktur
 
-    /// Erste Zeilen, ohne die letzte (evtl. abgeschnittene) und ohne Leerzeilen am Ende.
+    /// First lines, without the last (possibly truncated) one and without empty lines at the end.
     static func sampleLines(_ text: String, max: Int) -> [String] {
         var lines: [String] = []
         var current = ""
@@ -156,7 +156,7 @@ public enum DialectSniffer {
             i += 1
             if let q = quote, b == q {
                 if inQ {
-                    // „""“ im Feld ist ein maskiertes Anführungszeichen, kein Feldende
+                    // “""” inside a field is an escaped quote, not the end of the field
                     if i < u.count && u[i] == q { i += 1; continue }
                     inQ = false
                 } else if atStart {
@@ -191,7 +191,7 @@ public enum DialectSniffer {
         return best.map { ($0.key, $0.value) } ?? (0, 0)
     }
 
-    /// Spalten, in denen jede Zeile ein Leerzeichen hat und danach Text beginnt.
+    /// Columns in which every line has a space and text begins after it.
     static func fixedWidthBreaks(_ lines: [String]) -> [Int]? {
         let rows = lines.filter { !$0.isEmpty }.map { Array($0) }
         guard rows.count >= 3, let width = rows.map(\.count).max(), width > 2 else { return nil }
@@ -215,8 +215,8 @@ public enum DialectSniffer {
         return TextBuffer(storage: d, start: 0)
     }
 
-    /// Kopfzeile, wenn die erste Zeile vollständig, eindeutig und zahlenfrei ist
-    /// und sich von den folgenden Zeilen abhebt (bzw. alles Text ist).
+    /// Header row if the first row is complete, unique and free of numbers and stands out from the
+    /// following rows (or everything is text).
     public static func detectHeader(_ rows: [[String]], dialect: Dialect) -> Bool {
         guard let first = rows.first, rows.count >= 2 else { return rows.count == 1 ? false : false }
         let np = NumberParser(dialect: dialect)
@@ -225,7 +225,7 @@ public enum DialectSniffer {
         guard nonEmpty.count >= max(1, (first.count * 3) / 4) else { return false }
         if first.contains(where: { np.parse($0) != nil || dp.parse($0) != nil }) { return false }
         if Set(nonEmpty).count != nonEmpty.count { return false }
-        // Gibt es Spalten mit Zahlen darunter, ist es sicher eine Kopfzeile.
+        // If there are columns with numbers below, it is certainly a header row.
         let body = rows.dropFirst()
         for c in 0..<first.count {
             let vals = body.compactMap { c < $0.count ? $0[c] : nil }.filter { !$0.isEmpty }
@@ -233,18 +233,17 @@ public enum DialectSniffer {
             let numeric = vals.filter { np.parse($0) != nil || dp.parse($0) != nil }.count
             if numeric * 2 > vals.count { return true }
         }
-        // Reine Textspalten: Kopfzeile, wenn ihre Werte unten nicht wieder vorkommen.
+        // Pure text columns: header row if its values don't occur again below.
         for (c, h) in first.enumerated() where !h.isEmpty {
             if body.contains(where: { c < $0.count && $0[c] == h }) { return false }
         }
         return true
     }
 
-    /// Dezimalkomma vs. Dezimalpunkt anhand eindeutiger Zahlenmuster.
-    /// „18.992“ / „1,234“ (eine Dreiergruppe) sind mehrdeutig und zählen nicht —
-    /// sonst kippte eine deutsche Datei mit Tausenderpunkten nach en_US.
-    /// Eindeutig sind: Gruppen *und* Dezimaltrenner, ≥ 2 Gruppen, ≠ 3
-    /// Nachkommastellen, mehr als 3 Vorkommastellen, führende 0.
+    /// Decimal comma vs. decimal point based on unambiguous number patterns. “18.992” / “1,234”
+    /// (one group of three) are ambiguous and don't count — otherwise a German file with thousands
+    /// separators would flip to en_US. Unambiguous are: groups *and* decimal separator, ≥ 2 groups,
+    /// ≠ 3 decimal places, more than 3 integer digits, leading 0.
     static func detectLocale(_ rows: [[String]], separatorIsComma: Bool) -> String? {
         var de = 0, en = 0
         let deRx = try! NSRegularExpression(pattern: #"^-?\d{1,3}(\.\d{3})+,\d+$|^-?\d{1,3}(\.\d{3}){2,}$|^-?\d+,(\d{1,2}|\d{4,})$|^-?(\d{4,}|0),\d{3}$"#)

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  App Sandbox for the App Store variant (CSVandMe, without Wikidata).
+  Used by `make app SANDBOX=1`. Deliberately no network entitlement: the
+  light variant never connects to the internet.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- open/save panels, drag & drop, "Open Recent" -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- reopen imported files (XLSX/ODS/XML/JSON) after a relaunch, see CSVDocument.restoreWindow -->
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+</dict>
+</plist>

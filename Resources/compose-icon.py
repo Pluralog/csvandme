@@ -2,7 +2,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import sys
 src = Image.open(sys.argv[1]).convert("RGBA")
 r,g,b,a = src.split()
-# Glow-Saum entfernen: harte Maske aus den Kristallen (hohe Deckkraft), leicht geweitet und weichgezeichnet
+# Remove the glow fringe: hard mask from the gems (high opacity), slightly dilated and blurred
 core = a.point(lambda v: 255 if v > 200 else 0)
 core = core.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(2))
 a2 = ImageChops.multiply(a, core)
@@ -14,7 +14,7 @@ icon = Image.new("RGBA", (S,S), (0,0,0,0))
 sh = Image.new("RGBA", (S,S), (0,0,0,0))
 ImageDraw.Draw(sh).rounded_rectangle([off, off+12, off+body, off+body+12], radius, fill=(0,0,0,110))
 icon.alpha_composite(sh.filter(ImageFilter.GaussianBlur(14)))
-# Hintergrund mit leichtem Verlauf
+# Background with a slight gradient
 bg = Image.new("RGBA", (S,S))
 d = ImageDraw.Draw(bg)
 for y in range(S):

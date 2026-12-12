@@ -1,9 +1,8 @@
 import Foundation
 
-/// Schnelle, locale-bewusste Zahlerkennung („1.234,56“ in de, „1,234.56“ in en).
-/// Tolerant: ein einzelner Punkt mit ≠ 3 Nachkommastellen gilt auch in de als
-/// Dezimalpunkt („0.5“ aus Webanalyse-Exporten). Prozent/Währungszeichen am
-/// Rand werden ignoriert (45 % → 45).
+/// Fast, locale-aware number detection (“1.234,56” in de, “1,234.56” in en). Lenient: a single dot
+/// with ≠ 3 decimal places also counts as decimal point in de (“0.5” from web analytics exports).
+/// Percent/currency signs at the edges are ignored (45 % → 45).
 public struct NumberParser: Sendable {
     public let decimal: UInt8
     public let grouping: UInt8
@@ -31,7 +30,7 @@ public struct NumberParser: Sendable {
     public func parse(bytes u: UnsafeBufferPointer<UInt8>) -> Double? {
         var a = 0
         var b = u.count
-        // Ränder: Leerzeichen (auch NBSP), %, €, $
+        // edges: spaces (also NBSP), %, €, $
         while a < b {
             let c = u[a]
             if c == 0x20 || c == 0x09 || c == 0x24 { a += 1; continue }
@@ -56,7 +55,7 @@ public struct NumberParser: Sendable {
             }
             var digits = 0
             var sawDecimal = false
-            var groupRun = -1 // Ziffern seit dem letzten Gruppentrenner
+            var groupRun = -1 // digits since the last group separator
             var groupings = 0
             var sawExp = false
             while i < b {
@@ -98,7 +97,7 @@ public struct NumberParser: Sendable {
             }
             if digits == 0 { return nil }
             if groupRun >= 0 && groupRun != 3 {
-                // „1.5“ / „12.75“ in de: ein einzelner Punkt ist doch der Dezimalpunkt
+                // “1.5” / “12.75” in de: a single dot is the decimal point after all
                 guard grouping == 0x2E && groupings == 1 && !sawDecimal && !sawExp else { return nil }
                 let pos = n - groupRun
                 var k = n
@@ -111,8 +110,8 @@ public struct NumberParser: Sendable {
         }
     }
 
-    /// Kanonische Darstellung mit 15 signifikanten Stellen (wie Tabellenkalkulationen
-    /// sie anzeigen), Dezimaltrenner gemäß Locale.
+    /// Canonical representation with 15 significant digits (as spreadsheets display them), decimal
+    /// separator according to the locale.
     public func format(_ v: Double) -> String {
         if v.isNaN { return "" }
         if v == v.rounded() && abs(v) < 1e15 {
@@ -132,8 +131,8 @@ public struct NumberParser: Sendable {
     }
 }
 
-/// Erkennt gängige Datums-/Zeitformate („spezielle Zahlen“) und liefert einen
-/// sortierbaren Wert (Sekunden seit 1970, UTC-naiv).
+/// Recognizes common date/time formats (“special numbers”) and returns a sortable value (seconds
+/// since 1970, UTC-naive).
 public struct DateParser: Sendable {
     public let dayFirst: Bool
 

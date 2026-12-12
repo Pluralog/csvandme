@@ -1,8 +1,8 @@
 import Foundation
 
-/// Beliebiges XML als Tabelle: das häufigste wiederholte Element mit Kindern
-/// oder Attributen wird zur Zeile, Kind-Elemente und Attribute zu Spalten.
-/// Excel-2003-XML (SpreadsheetML) wird erkannt und blattweise gelesen.
+/// Any XML as a table: the most frequent repeated element with children or attributes becomes the
+/// row, child elements and attributes become columns. Excel 2003 XML (SpreadsheetML) is detected
+/// and read sheet by sheet.
 public final class XMLWorkbook: Workbook {
     private let data: Data
     private let spreadsheetML: Bool
@@ -17,7 +17,7 @@ public final class XMLWorkbook: Workbook {
         if spreadsheetML {
             let h = SpreadsheetMLHandler(onlyNames: true)
             try h.run(data)
-            sheetNames = h.names.isEmpty ? ["Tabelle 1"] : h.names
+            sheetNames = h.names.isEmpty ? [String(localized: "Sheet 1")] : h.names
         } else {
             sheetNames = ["XML"]
         }
@@ -32,14 +32,14 @@ public final class XMLWorkbook: Workbook {
         let counter = PathCounter()
         try counter.run(data)
         guard let rowPath = counter.rowPath() else {
-            throw WorkbookError.unreadable("In der XML-Datei wurden keine wiederholten Datensätze gefunden.")
+            throw WorkbookError.unreadable(String(localized: "No repeated records were found in the XML file."))
         }
         let collector = RecordCollector(rowPath: rowPath)
         try collector.run(data)
         return collector.table()
     }
 
-    /// Durchlauf 1: wie oft kommt welcher Pfad vor, und hat er Struktur?
+    /// Pass 1: how often does each path occur, and does it have structure?
     final class PathCounter: SAXHandler {
         var counts: [String: Int] = [:]
         var structured: Set<String> = []
@@ -67,7 +67,7 @@ public final class XMLWorkbook: Workbook {
         }
     }
 
-    /// Durchlauf 2: Datensätze einsammeln.
+    /// Pass 2: collect the records.
     final class RecordCollector: SAXHandler {
         let rowPath: String
         var columns: [String] = []
@@ -167,7 +167,7 @@ public final class XMLWorkbook: Workbook {
             switch e {
             case "Worksheet":
                 current += 1
-                names.append(Self.attr(a, "Name") ?? "Tabelle \(current + 1)")
+                names.append(Self.attr(a, "Name") ?? String(localized: "Sheet \(current + 1)"))
             case "Row" where !onlyNames && current == sheet:
                 if let i = Self.attr(a, "Index").flatMap(Int.init) {
                     while rows.count < i - 1 { rows.append([]) }

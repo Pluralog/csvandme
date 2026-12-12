@@ -1,15 +1,13 @@
 import Foundation
 
-/// Vergleichsschlüssel wie in OpenRefine — für GREL und die unscharfe
-/// Duplikatsuche.
+/// Comparison keys as in OpenRefine — for GREL and the fuzzy duplicate search.
 public enum TextKeys {
-    /// OpenRefine-„Fingerprint“: trimmen, klein, Akzente weg, Satz- und
-    /// Steuerzeichen entfernen, Wörter sortieren und doppelte streichen.
-    /// „Müller, Anna“ und „anna MÜLLER“ → „anna muller“.
+    /// OpenRefine “fingerprint”: trim, lowercase, remove accents, punctuation and control
+    /// characters, sort words and drop duplicates. “Müller, Anna” and “anna MÜLLER” → “anna
+    /// muller”.
     public static func fingerprint(_ s: String) -> String {
-        // Ein Durchlauf über die Unicode-Zeichen: ASCII direkt, lateinische
-        // Akzente über eine Tabelle, nur Exoten über Foundation (8 s → <1 s
-        // für 500.000 Zeilen).
+        // One pass over the Unicode scalars: ASCII directly, Latin accents via a table, only exotic
+        // characters via Foundation (8 s → <1 s for 500,000 rows).
         var words: [String] = []
         var cur = ""
         func flush() {
@@ -22,7 +20,7 @@ public enum TextKeys {
                 case 0x30...0x39, 0x61...0x7A: cur.unicodeScalars.append(u)
                 case 0x41...0x5A: cur.unicodeScalars.append(Unicode.Scalar(v + 32)!)
                 case 0x09, 0x0A, 0x0D, 0x20: flush()
-                default: break // Satz-, Steuer- und Sonderzeichen
+                default: break // punctuation, control and special characters
                 }
             } else if let folded = latinFold[v] {
                 cur += folded
@@ -39,7 +37,7 @@ public enum TextKeys {
         return Set(words).sorted().joined(separator: " ")
     }
 
-    /// U+00C0–U+024F klein und ohne Akzente (ß → ss, æ → ae, ø → o); einmal berechnet.
+    /// U+00C0–U+024F lowercased and without accents (ß → ss, æ → ae, ø → o); computed once.
     static let latinFold: [UInt32: String] = {
         var m: [UInt32: String] = [:]
         for v in UInt32(0xC0)...0x24F {
@@ -49,8 +47,8 @@ public enum TextKeys {
         return m
     }()
 
-    /// Zeichen-n-Gramm-Fingerprint (ohne Leer- und Satzzeichen) — fängt
-    /// auch Tippfehler wie „Muster GmbH“/„MusterGmbH“.
+    /// Character n-gram fingerprint (without spaces and punctuation) — also catches typos like
+    /// “Muster GmbH”/“MusterGmbH”.
     public static func ngramFingerprint(_ s: String, _ n: Int) -> String {
         let t = asciify(s.lowercased()).unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
         let chars = Array(String(String.UnicodeScalarView(t)))
@@ -60,7 +58,7 @@ public enum TextKeys {
         return grams.sorted().joined()
     }
 
-    /// Akzente entfernen; ß → ss, æ → ae, ø → o.
+    /// Remove accents; ß → ss, æ → ae, ø → o.
     public static func asciify(_ s: String) -> String {
         s.replacingOccurrences(of: "ß", with: "ss").replacingOccurrences(of: "æ", with: "ae")
             .replacingOccurrences(of: "Æ", with: "AE").replacingOccurrences(of: "ø", with: "o")
@@ -68,7 +66,7 @@ public enum TextKeys {
             .folding(options: .diacriticInsensitive, locale: nil)
     }
 
-    /// Kölner Phonetik (für deutsche Namen): „Müller“, „Mueller“, „Miller“ → „657“.
+    /// Cologne phonetics (for German names): “Müller”, “Mueller”, “Miller” → “657”.
     public static func cologne(_ s: String) -> String {
         let up = s.uppercased().replacingOccurrences(of: "Ä", with: "A").replacingOccurrences(of: "Ö", with: "O")
             .replacingOccurrences(of: "Ü", with: "U").replacingOccurrences(of: "ß", with: "S")
@@ -107,7 +105,7 @@ public enum TextKeys {
         return String(first) + String(out.dropFirst().filter { $0 != "0" })
     }
 
-    /// Amerikanisches Soundex: „Robert“ → „R163“.
+    /// American Soundex: “Robert” → “R163”.
     public static func soundex(_ s: String) -> String {
         let letters = Array(asciify(s).uppercased().filter { $0.isASCII && $0.isLetter })
         guard let first = letters.first else { return "" }
@@ -127,7 +125,7 @@ public enum TextKeys {
         for c in letters.dropFirst() {
             let k = code(c)
             if let k, k != last { out.append(k) }
-            // H und W trennen gleiche Codes nicht, Vokale schon
+            // H and W don't separate equal codes, vowels do
             if c != "H" && c != "W" { last = k }
             if out.count == 4 { break }
         }

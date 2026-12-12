@@ -26,7 +26,7 @@ public struct ReconQuery: Hashable, Sendable {
     }
 }
 
-/// Zusätzliche Spalte als Hinweis: Property + Wert (QID oder Text).
+/// Additional column as a hint: property + value (QID or text).
 public struct ReconProperty: Hashable, Sendable {
     public var pid: String
     public var value: String
@@ -58,7 +58,7 @@ public struct ReconCandidate: Equatable, Sendable {
     }
 }
 
-/// Item, Property oder Typ mit Label (Vorschläge, Typen).
+/// Item, property or type with label (suggestions, types).
 public struct WDEntityRef: Hashable, Sendable, Identifiable {
     public var id: String
     public var name: String
@@ -74,8 +74,8 @@ public enum SuggestKind: String, Sendable {
     case entity, property, type
 }
 
-/// Die Nahtstelle für Abgleichsdienste — heute nur der Wikidata-Dienst
-/// auf wmcloud (früher reconci.link), später ggf. ein direkter Client.
+/// The seam for reconciliation services — today only the Wikidata service on wmcloud (formerly
+/// reconci.link), maybe a direct client later.
 public protocol ReconService: Sendable {
     /// Ergebnis je Anfrage in derselben Reihenfolge.
     func reconcile(_ queries: [ReconQuery]) async throws -> [[ReconCandidate]]
@@ -102,7 +102,7 @@ public struct ReconciLinkService: ReconService {
         for (i, q) in queries.enumerated() { dict["q\(i)"] = q.json }
         let json = try JSONSerialization.data(withJSONObject: dict)
         let data = try await WDHTTP.shared.postForm(apiURL, ["queries": String(decoding: json, as: UTF8.self)])
-        return try Self.parseReconcile(data, count: queries.count, host: base.host ?? "Abgleichsdienst")
+        return try Self.parseReconcile(data, count: queries.count, host: base.host ?? String(localized: "reconciliation service"))
     }
 
     public func suggest(_ kind: SuggestKind, prefix: String) async throws -> [WDEntityRef] {
@@ -112,12 +112,12 @@ public struct ReconciLinkService: ReconService {
                               resolvingAgainstBaseURL: false)!
         c.queryItems = [URLQueryItem(name: "prefix", value: p)]
         let data = try await WDHTTP.shared.get(c.url!)
-        return try Self.parseSuggest(data, host: base.host ?? "Abgleichsdienst")
+        return try Self.parseSuggest(data, host: base.host ?? String(localized: "reconciliation service"))
     }
 
-    // MARK: Antworten lesen (getestet mit Fixtures)
+    // MARK: Reading responses (tested with fixtures)
 
-    public static func parseReconcile(_ data: Data, count: Int, host: String = "Abgleichsdienst") throws -> [[ReconCandidate]] {
+    public static func parseReconcile(_ data: Data, count: Int, host: String = String(localized: "reconciliation service")) throws -> [[ReconCandidate]] {
         guard let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw WikidataError.badResponse(host)
         }
@@ -138,7 +138,7 @@ public struct ReconciLinkService: ReconService {
         }
     }
 
-    public static func parseSuggest(_ data: Data, host: String = "Abgleichsdienst") throws -> [WDEntityRef] {
+    public static func parseSuggest(_ data: Data, host: String = String(localized: "reconciliation service")) throws -> [WDEntityRef] {
         guard let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let res = o["result"] as? [[String: Any]] else { throw WikidataError.badResponse(host) }
         return res.compactMap { r in
@@ -148,22 +148,22 @@ public struct ReconciLinkService: ReconService {
     }
 }
 
-// MARK: Abgleich ausführen
+// MARK: Running the reconciliation
 
 public enum AutoMatch: String, CaseIterable, Sendable, Identifiable {
-    /// nur wenn der Dienst `match: true` meldet (wie OpenRefine)
+    /// only if the service reports `match: true` (like OpenRefine)
     case service
-    /// Dienst oder Score ≥ 90 mit ≥ 10 Punkten Abstand zum zweiten Kandidaten
+    /// service or score ≥ 90 with a gap of ≥ 10 points to the second candidate
     case scoreGap
-    /// nie — alles von Hand bestätigen
+    /// never — confirm everything by hand
     case never
 
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .service: "Wenn der Dienst eindeutig ist"
-        case .scoreGap: "Eindeutig oder Score ≥ 90 mit Abstand ≥ 10"
-        case .never: "Nie (alles von Hand bestätigen)"
+        case .service: String(localized: "If the service is certain")
+        case .scoreGap: String(localized: "Unique or score ≥ 90 with a gap ≥ 10")
+        case .never: String(localized: "Never (confirm everything by hand)")
         }
     }
 
@@ -181,8 +181,8 @@ public enum AutoMatch: String, CaseIterable, Sendable, Identifiable {
 }
 
 public enum Reconciler {
-    /// Zelle aus den Ergebnissen der Teile einer Zelle („Berlin; Hamburg“ → zwei Teile).
-    /// `results == nil` → nicht abgefragt (Fehler/abgebrochen).
+    /// Cell from the results of the parts of a cell (“Berlin; Hamburg” → two parts). `results ==
+    /// nil` → not queried (error/cancelled).
     public static func cell(query: String, parts: [[ReconCandidate]?], autoMatch: AutoMatch) -> WDCell {
         if parts.isEmpty || parts.contains(where: { $0 == nil }) {
             return WDCell(query: query, status: .pending)
@@ -198,7 +198,7 @@ public enum Reconciler {
             }
         }
         if openCandidates.isEmpty {
-            // bei einem Teil die Kandidaten behalten (Umentscheiden im Popover)
+            // with one part keep the candidates (to change one's mind in the popover)
             let cands = parts.count == 1 ? Array(parts[0]!.prefix(WDCell.maxCandidates)).map(\.value) : []
             return WDCell(query: query, status: .matched, values: values, candidates: cands)
         }
@@ -207,9 +207,9 @@ public enum Reconciler {
         return WDCell(query: query, status: .candidates, values: values, candidates: cands)
     }
 
-    /// Anfragen in Paketen (10 je Anfrage wie OpenRefine) mit begrenzter
-    /// Parallelität. `onBatch` meldet jedes Paket (Ergebnisse oder Fehler) —
-    /// so bleiben bei Abbruch die bisherigen Ergebnisse erhalten. Wirft nur bei Abbruch.
+    /// Requests in batches (10 per request like OpenRefine) with limited parallelism. `onBatch`
+    /// reports every batch (results or error) — so the results so far survive a cancellation.
+    /// Throws only on cancellation.
     public static func run(_ queries: [ReconQuery], service: ReconService, parallel: Int = 4, batchSize: Int = 10,
                            onBatch: @escaping @Sendable ([ReconQuery], [[ReconCandidate]]?, Error?) -> Void) async throws {
         let batches = stride(from: 0, to: queries.count, by: batchSize).map { Array(queries[$0..<min(queries.count, $0 + batchSize)]) }

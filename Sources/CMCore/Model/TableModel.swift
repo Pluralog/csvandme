@@ -1,6 +1,6 @@
 import Foundation
 
-/// Zelle in Quellkoordinaten (Datenzeile ohne Kopfzeile, Quellspalte).
+/// Cell in source coordinates (data row without header row, source column).
 public struct CellKey: Hashable, Sendable {
     public var row: Int32
     public var col: Int32
@@ -36,11 +36,11 @@ public enum FilterCondition: Equatable, Sendable {
 }
 
 public struct ColumnFilter: Equatable, Sendable {
-    /// Werte, die ausgeblendet werden (Werteliste mit Häkchen).
+    /// Values that are hidden (value list with check marks).
     public var excluded: Set<String> = []
-    /// Nur diese Werte zeigen (nach „Keine“ + Häkchen). Nötig, weil die
-    /// Werteliste bei sehr vielen verschiedenen Werten gekürzt ist — eine
-    /// Ausschlussliste erfasst dann nie alle.
+    /// Show only these values (after “None” + check marks). Needed because the value list is
+    /// truncated for very many different values — an exclusion list would then never cover all of
+    /// them.
     public var included: Set<String>? = nil
     public var condition: FilterCondition = .none
 
@@ -52,39 +52,37 @@ public struct ColumnFilter: Equatable, Sendable {
 
     public var isActive: Bool { !excluded.isEmpty || included != nil || condition != .none }
 
-    /// Wert über die Werteliste ausblenden (in beiden Modi).
+    /// Hide a value via the value list (in both modes).
     public mutating func hide(_ v: String) {
         if included != nil { included?.remove(v) } else { excluded.insert(v) }
     }
 }
 
-/// Zeilenzustand — für Undo als Ganzes gesichert (Arrays sind Copy-on-Write).
+/// Row state — saved as a whole for undo (arrays are copy-on-write).
 public struct RowState: Sendable {
     public var deleted: IndexSet
     public var order: [Int32]?
     public var visible: [Int32]?
-    /// Am Ende neu angelegte Zeilen (Quellzeilen ab `source.rowCount`).
+    /// Rows newly added at the end (source rows from `source.rowCount`).
     public var added = 0
-    /// Grundreihenfolge ohne Sortierung, sobald Zeilen mitten in der Tabelle
-    /// eingefügt wurden (sonst nil = Quellreihenfolge). Ohne gelöschte Zeilen.
+    /// Base order without sorting once rows were inserted in the middle of the table (otherwise nil
+    /// = source order). Without deleted rows.
     public var manual: [Int32]?
 }
 
-/// Die Tabelle, wie der Nutzer sie sieht: Quelle + Bearbeitungen + Sortierung
-/// + Filter. Die Quelle bleibt unverändert. Nur vom Main-Thread benutzen;
-/// Hintergrundarbeit läuft über `snapshot()` / `pipelineInput()`.
+/// The table as the user sees it: source + edits + sort + filter. The source stays unchanged. Use
+/// from the main thread only; background work runs via `snapshot()` / `pipelineInput()`.
 public final class TableModel {
     public let source: SourceTable
     public let dialect: Dialect
-    /// Sichtbare Quellspalten in Anzeigereihenfolge (abgeleitet aus
-    /// `columnOrder` ohne `hiddenColumns`).
+    /// Visible source columns in display order (derived from `columnOrder` without
+    /// `hiddenColumns`).
     public private(set) var columns: [Int]
-    /// Alle Spalten in der Reihenfolge, in der sie gesichert werden —
-    /// ausgeblendete eingeschlossen.
+    /// All columns in the order in which they are saved — hidden ones included.
     public private(set) var columnOrder: [Int]
-    /// Nur ausgeblendet (Ansicht): bleiben beim Sichern erhalten.
+    /// Only hidden (view): kept when saving.
     public private(set) var hiddenColumns: Set<Int> = []
-    /// Nur diese Quellzeilen zeigen (zusätzlich zu Filtern); `rowSubsetTitle` erklärt, warum.
+    /// Show only these source rows (in addition to filters); `rowSubsetTitle` explains why.
     public var rowSubset: Set<Int32>?
     public var rowSubsetTitle: String?
     public private(set) var headerEdits: [Int: String] = [:]
@@ -94,7 +92,7 @@ public final class TableModel {
     public var sortKeys: [SortKey] = []
     public var filters: [Int: ColumnFilter] = [:]
     public var search: SearchSpec?
-    /// Wikidata-Facetten der Seitenleiste (nur Ansicht).
+    /// Wikidata facets of the sidebar (view only).
     public var wdFacets: [Int: WDFacet] = [:]
 
     public init(source: SourceTable, dialect: Dialect) {
@@ -104,7 +102,7 @@ public final class TableModel {
         columnOrder = columns
     }
 
-    /// Nach dem vollständigen Indizieren kann die Spaltenzahl wachsen.
+    /// The column count can grow after complete indexing.
     public func sourceDidGrow() {
         let n = source.columnCount
         if let maxCol = columnOrder.max(), maxCol + 1 < n, !hasStructuralChanges {
@@ -117,7 +115,7 @@ public final class TableModel {
         columnOrder != Array(0..<columnOrder.count) || !rows.deleted.isEmpty || rows.added > 0
     }
 
-    /// Alle Datenzeilen inkl. neu angelegter (Quellindizes 0..<dataRowCount).
+    /// All data rows including newly added ones (source indices 0..<dataRowCount).
     public var dataRowCount: Int { source.rowCount + rows.added }
 
     public var isFiltered: Bool { rows.visible != nil }
@@ -126,10 +124,10 @@ public final class TableModel {
         columns = hiddenColumns.isEmpty ? columnOrder : columnOrder.filter { !hiddenColumns.contains($0) }
     }
 
-    /// Alle nicht gelöschten Quellzeilen in Tabellenreihenfolge (ohne Filter).
+    /// All non-deleted source rows in table order (without filters).
     public var allRowsInOrder: [Int32] { rows.order ?? Self.identity(dataRowCount, minus: rows.deleted) }
 
-    /// Gefilterte Sicht (nil = kein Filter).
+    /// Filtered view (nil = no filter).
     public var visibleRows: [Int32]? { rows.visible }
 
     // MARK: Lesen
@@ -162,10 +160,10 @@ public final class TableModel {
         edits[CellKey(sourceRow(viewRow), columns[viewCol])] != nil
     }
 
-    /// Spaltentitel: bearbeiteter Kopf, Kopfzeile oder Buchstabe.
+    /// Column title: edited header, header row or letter.
     public func header(_ viewCol: Int) -> String { title(forSource: columns[viewCol]) }
 
-    /// Titel einer Quellspalte (auch ausgeblendet).
+    /// Title of a source column (also hidden).
     public func title(forSource c: Int) -> String {
         if let h = headerEdits[c] { return h }
         if let hs = source.headers, c < hs.count, !hs[c].isEmpty { return hs[c] }
@@ -176,7 +174,7 @@ public final class TableModel {
         source.hasHeader ? columnOrder.map(title(forSource:)) : nil
     }
 
-    /// Zahlwert einer Zelle (für Statistik) — beachtet „Felder in Anführung als Text“.
+    /// Numeric value of a cell (for statistics) — respects “Quoted fields as text”.
     public func number(_ viewRow: Int, _ viewCol: Int, parser: NumberParser) -> Double? {
         let r = sourceRow(viewRow), c = columns[viewCol]
         if let e = edits[CellKey(r, c)] { return parser.parse(e) }
@@ -184,9 +182,9 @@ public final class TableModel {
         return parser.parse(source.field(r, c))
     }
 
-    // MARK: Ändern (Undo regelt der Aufrufer)
+    // MARK: Changes (the caller handles undo)
 
-    /// Setzt einen Zellwert; liefert den alten Wert der Bearbeitung (nil = Originalwert).
+    /// Sets a cell value; returns the edit's old value (nil = original value).
     @discardableResult
     public func setSourceValue(_ r: Int, _ c: Int, _ value: String?) -> String? {
         let key = CellKey(r, c)
@@ -206,7 +204,7 @@ public final class TableModel {
         return old
     }
 
-    /// Löscht Ansichtszeilen; liefert den alten Zeilenzustand für Undo.
+    /// Deletes view rows; returns the old row state for undo.
     @discardableResult
     public func deleteRows(_ viewRows: IndexSet) -> RowState {
         var srcSet = IndexSet()
@@ -214,7 +212,7 @@ public final class TableModel {
         return deleteSourceRows(srcSet)
     }
 
-    /// Löscht Quellzeilen (z. B. Duplikate); liefert den alten Zeilenzustand für Undo.
+    /// Deletes source rows (e.g. duplicates); returns the old row state for undo.
     @discardableResult
     public func deleteSourceRows(_ srcSet: IndexSet) -> RowState {
         let old = rows
@@ -231,8 +229,8 @@ public final class TableModel {
 
     public func restoreRows(_ state: RowState) { rows = state }
 
-    /// Hängt eine leere Zeile an (auch in Sortierung/Filter sichtbar am Ende);
-    /// liefert ihren Quellindex. Werte setzt der Aufrufer über `setSourceValue`.
+    /// Appends an empty row (visible at the end even when sorted/filtered); returns its source
+    /// index. The caller sets values via `setSourceValue`.
     @discardableResult
     public func appendRow() -> Int {
         let r = dataRowCount
@@ -243,9 +241,9 @@ public final class TableModel {
         return r
     }
 
-    /// Fügt `count` leere Zeilen vor bzw. nach der Ansichtszeile `viewRow` ein;
-    /// liefert ihre Quellindizes. Sie bleiben dort auch nach Filtern und
-    /// „Sortierung aufheben“ (`RowState.manual`); eine neue Sortierung ordnet sie ein.
+    /// Inserts `count` empty rows before or after the view row `viewRow`; returns their source
+    /// indices. They stay there even after filtering and “Clear Sort” (`RowState.manual`); a new
+    /// sort orders them in.
     @discardableResult
     public func insertRows(_ count: Int, at viewRow: Int, below: Bool) -> [Int] {
         guard count > 0, viewRow >= 0, viewRow < rowCount else { return [] }
@@ -273,9 +271,8 @@ public final class TableModel {
         return old
     }
 
-    /// Setzt die sichtbaren Spalten (Löschen, Einfügen, Verschieben, Undo).
-    /// Ausgeblendete bleiben hinter der Spalte, hinter der sie vorher standen;
-    /// sichtbare, die nicht mehr vorkommen, sind gelöscht.
+    /// Sets the visible columns (delete, insert, move, undo). Hidden ones stay behind the column
+    /// they followed before; visible ones that no longer occur are deleted.
     public func restoreColumns(_ cols: [Int]) {
         let keep = Set(cols)
         hiddenColumns.subtract(keep)
@@ -290,7 +287,7 @@ public final class TableModel {
         refreshColumns()
     }
 
-    /// Ansicht: Spalten ausblenden (mindestens eine bleibt sichtbar).
+    /// View: hide columns (at least one stays visible).
     public func hideColumns(_ sourceCols: Set<Int>) {
         let remaining = columns.filter { !sourceCols.contains($0) }
         guard !remaining.isEmpty else { return }
@@ -305,9 +302,8 @@ public final class TableModel {
 
     private var nextNewColumn = 0
 
-    /// Quellindex für eine neue, leere Spalte jenseits der Quelle (wird nie
-    /// wiederverwendet, damit Widerrufen/Wiederholen eindeutig bleibt). Einfügen
-    /// in `columns` übernimmt der Aufrufer über `restoreColumns`.
+    /// Source index for a new, empty column beyond the source (never reused, so undo/redo stays
+    /// unambiguous). The caller inserts it into `columns` via `restoreColumns`.
     public func reserveColumn() -> Int {
         let c = max(source.columnCount, (columnOrder.max() ?? -1) + 1, nextNewColumn)
         nextNewColumn = c + 1
@@ -321,7 +317,7 @@ public final class TableModel {
         restoreColumns(cols)
     }
 
-    /// Ergebnis eines Hintergrund-Pipeline-Laufs übernehmen.
+    /// Adopt the result of a background pipeline run.
     public func applyPipeline(order: [Int32]?, visible: [Int32]?) {
         rows.order = order
         rows.visible = visible
@@ -338,7 +334,7 @@ public final class TableModel {
         return out
     }
 
-    // MARK: Snapshots für Hintergrundarbeit
+    // MARK: Snapshots for background work
 
     public func pipelineInput() -> PipelineInput {
         PipelineInput(
@@ -347,8 +343,8 @@ public final class TableModel {
             manualOrder: rows.manual, wdFacets: wdFacets)
     }
 
-    /// Stand zum Schreiben: alle nicht gelöschten Zeilen in Sortierreihenfolge
-    /// (`onlyVisible` = nur die gefilterten).
+    /// State for writing: all non-deleted rows in sort order (`onlyVisible` = only the filtered
+    /// ones).
     public func snapshot(onlyVisible: Bool = false) -> TableSnapshot {
         let rowList: [Int32]? = onlyVisible ? (rows.visible ?? rows.order) : rows.order
         let needsList = rowList == nil && (!rows.deleted.isEmpty || rows.added > 0)
@@ -358,7 +354,7 @@ public final class TableModel {
     }
 }
 
-/// Unveränderlicher Tabellenstand für Writer und Hintergrundläufe.
+/// Immutable table state for writers and background runs.
 public struct TableSnapshot: @unchecked Sendable {
     public let source: SourceTable
     public let dialect: Dialect
@@ -378,7 +374,7 @@ public struct TableSnapshot: @unchecked Sendable {
         self.rows = rows
     }
 
-    /// Eine einfache Tabelle aus Zeilen (z. B. für Tests/Zwischenablage).
+    /// A simple table from rows (e.g. for tests/clipboard).
     public static func from(rows: [[String]], hasHeader: Bool, dialect: Dialect = Dialect()) -> TableSnapshot {
         let src = SourceTable(provider: ArrayRowProvider(rows: rows), fromRow: 1, hasHeader: hasHeader)
         return TableSnapshot(source: src, dialect: dialect, columns: Array(0..<src.columnCount),
@@ -400,7 +396,7 @@ public struct TableSnapshot: @unchecked Sendable {
         }
     }
 
-    /// Wert einer Quellzelle (Bearbeitung vor Quelle) — threadsicher.
+    /// Value of a source cell (edit before source) — thread-safe.
     public func value(_ r: Int, _ c: Int) -> String {
         if !edits.isEmpty, let e = edits[CellKey(r, c)] { return e }
         return source.field(r, c)
@@ -410,8 +406,8 @@ public struct TableSnapshot: @unchecked Sendable {
 }
 
 extension TableModel {
-    /// Unveränderlicher Lesezugriff auf die aktuelle Ansicht — für Statistik
-    /// im Hintergrund, während der Main-Thread weiterarbeitet.
+    /// Immutable read access to the current view — for statistics in the background while the main
+    /// thread keeps working.
     public func reader() -> CellReader {
         CellReader(source: source, dialect: dialect, columns: columns, edits: edits,
                    map: rows.visible ?? rows.order)
@@ -433,7 +429,7 @@ public struct CellReader: @unchecked Sendable {
         return source.field(r, c)
     }
 
-    /// (Text, Zahl) einer Zelle; beachtet „Felder in Anführung als Text“.
+    /// (text, number) of a cell; respects “Quoted fields as text”.
     public func cell(_ viewRow: Int, _ viewCol: Int, parser: NumberParser) -> (String, Double?) {
         let r = sourceRow(viewRow), c = columns[viewCol]
         if !edits.isEmpty, let e = edits[CellKey(r, c)] {

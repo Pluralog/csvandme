@@ -2,7 +2,7 @@ import XCTest
 import CMCore
 @testable import CMWikidata
 
-/// Antworten der Dienste anhand aufgezeichneter Fixtures — ohne Netz.
+/// Service responses from recorded fixtures — without network.
 final class ParsingTests: XCTestCase {
     func fixture(_ name: String) throws -> Data {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
@@ -16,7 +16,7 @@ final class ParsingTests: XCTestCase {
         XCTAssertEqual(r[0].first?.match, true)
         XCTAssertEqual(r[0].first?.score, 100)
         XCTAssertTrue(r[0].first!.types.contains { $0.id == "Q133442" })
-        // doppelte Typen werden zusammengefasst
+        // duplicate types are merged
         XCTAssertEqual(Set(r[0].first!.types.map(\.id)).count, r[0].first!.types.count)
         XCTAssertEqual(r[1].prefix(2).map(\.id), ["Q1794", "Q4024"])
         XCTAssertTrue(r[2].isEmpty || r[2].allSatisfy { !$0.match })
@@ -28,17 +28,17 @@ final class ParsingTests: XCTestCase {
         let frankfurt = Reconciler.cell(query: "Frankfurt", parts: [r[1]], autoMatch: .service)
         XCTAssertEqual(frankfurt.status, .candidates)
         XCTAssertEqual(frankfurt.displayText, "Frankfurt am Main ?")
-        // gleicher Score → auch scoreGap bestätigt nicht
+        // equal score → scoreGap doesn't confirm either
         XCTAssertEqual(Reconciler.cell(query: "Frankfurt", parts: [r[1]], autoMatch: .scoreGap).status, .candidates)
         XCTAssertEqual(Reconciler.cell(query: "Berlin", parts: [r[0]], autoMatch: .never).status, .candidates)
         XCTAssertEqual(Reconciler.cell(query: "x", parts: [[]], autoMatch: .service).status, .none)
         XCTAssertEqual(Reconciler.cell(query: "x", parts: [nil], autoMatch: .service).status, .pending)
-        // zwei Teile: einer bestätigt, einer offen
+        // two parts: one confirmed, one open
         let both = Reconciler.cell(query: "Berlin; Frankfurt", parts: [r[0], r[1]], autoMatch: .service)
         XCTAssertEqual(both.status, .candidates)
         XCTAssertEqual(both.ids, ["Q64"])
         XCTAssertEqual(both.candidates.first?.id, "Q1794")
-        // Zelle übersteht Kodieren
+        // cell survives encoding
         XCTAssertEqual(WDCell.parse(berlin.encoded()), berlin)
     }
 
@@ -60,7 +60,7 @@ final class ParsingTests: XCTestCase {
         XCTAssertLessThanOrEqual(best.values.count, all.values.count)
         XCTAssertTrue(best.values.allSatisfy { $0.qualifiers.isEmpty && $0.rank != "d" })
 
-        // Einwohnerzahl: viele Werte mit Zeitpunkt (P585) → Obergrenze
+        // population: many values with point in time (P585) → cap
         let pop = WDClaims.values(q64, property: "P1082", rank: .all, qualifiers: .only(["P585"]), limit: 10)
         XCTAssertTrue(pop.more)
         XCTAssertEqual(pop.values.count, 10)
@@ -77,6 +77,66 @@ final class ParsingTests: XCTestCase {
         let cell = WDCell(property: "P31", status: .matched, values: labeled)
         XCTAssertEqual(WDCell.parse(cell.encoded()), cell)
         XCTAssertTrue(WDClaims.referencedIDs(pop.values).isEmpty == false || pop.values.allSatisfy { $0.unit == nil })
+    }
+
+    func testConstraints() throws {
+        func item(_ id: String) -> [String: Any] {
+            ["snaktype": "value", "datavalue": ["type": "wikibase-entityid", "value": ["id": id]]]
+        }
+        func prop(_ id: String) -> [String: Any] { item(id) }
+        func str(_ s: String) -> [String: Any] { ["snaktype": "value", "datavalue": ["type": "string", "value": s]] }
+        func qty(_ a: String) -> [String: Any] {
+            ["snaktype": "value", "datavalue": ["type": "quantity", "value": ["amount": a, "unit": "1"]]]
+        }
+        let novalue: [String: Any] = ["snaktype": "novalue"]
+        func constraint(_ type: String, _ q: [String: [[String: Any]]], rank: String = "normal") -> [String: Any] {
+            ["mainsnak": item(type), "rank": rank, "qualifiers": q]
+        }
+        // like P8093 donations: type of unit currency, mandatory qualifier P585, reference, one
+        // value per P585
+        let donations: WikidataAPI.Entity = ["claims": [
+            "P2876": [["mainsnak": item("Q8142"), "rank": "normal"]],
+            "P2302": [
+                constraint("Q21510856", ["P2306": [prop("P585")]]),
+                constraint("Q54554025", [:]),
+                constraint("Q19474404", ["P4155": [prop("P585")]]),
+                constraint("Q53869507", ["P5314": [item("Q54828448"), item("Q54828449")], "P2316": [item("Q62026391")]]),
+                constraint("Q21502838", ["P2306": [prop("P31")]]), // conflicts with: not checkable → ignored
+            ],
+        ]]
+        let d = WikidataAPI.constraints(donations)
+        XCTAssertTrue(d.requiresUnit)
+        XCTAssertTrue(d.isCurrency)
+        XCTAssertEqual(d.units, [])
+        XCTAssertEqual(d.requiredQualifiers, ["P585"])
+        XCTAssertTrue(d.citationNeeded)
+        XCTAssertTrue(d.singleValue)
+        XCTAssertEqual(d.separators, ["P585"])
+        XCTAssertEqual(d.scope, [.main, .qualifier])
+        XCTAssertFalse(d.mandatory.contains(.scope))
+
+        let other: WikidataAPI.Entity = ["claims": ["P2302": [
+            constraint("Q21514353", ["P2305": [item("Q11573"), novalue]]),
+            constraint("Q21502404", ["P1793": [str("[0-9]{8}")], "P2316": [item("Q21502408")], "P2303": [item("Q42")]]),
+            constraint("Q21510860", ["P2313": [qty("+0")], "P2312": [qty("+100")]]),
+            constraint("Q21510851", ["P2306": [novalue]]),
+            constraint("Q21502410", [:], rank: "deprecated"),
+        ]]]
+        let o = WikidataAPI.constraints(other)
+        XCTAssertEqual(o.units, ["Q11573"])
+        XCTAssertFalse(o.requiresUnit)
+        XCTAssertEqual(o.formats, ["[0-9]{8}"])
+        XCTAssertTrue(o.mandatory.contains(.format))
+        XCTAssertEqual(o.exceptions[.format], ["Q42"])
+        XCTAssertEqual(o.minQuantity, 0)
+        XCTAssertEqual(o.maxQuantity, 100)
+        XCTAssertEqual(o.allowedQualifiers, [])
+        XCTAssertFalse(o.distinctValues) // veraltet
+        XCTAssertTrue(WikidataAPI.constraints(["claims": [:]]).isEmpty)
+
+        // Codable (Platten-Cache)
+        let back = try JSONDecoder().decode(WDConstraints.self, from: JSONEncoder().encode(o))
+        XCTAssertEqual(back, o)
     }
 
     func testMaxlagDetection() {
@@ -138,5 +198,37 @@ final class ExistingTests: XCTestCase {
         XCTAssertTrue(q.contains("p:P17"))
         let json = #"{"results":{"bindings":[{"item":{"type":"uri","value":"http://www.wikidata.org/entity/Q64"},"prop":{"type":"uri","value":"http://www.wikidata.org/prop/P17"}}]}}"#
         XCTAssertEqual(try WDExisting.parse(Data(json.utf8)), ["Q64": ["P17"]])
+    }
+
+    func testQualifiedQueryAndParse() throws {
+        let q = WDExisting.qualifiedQuery(items: ["Q1"], property: "P8093", qualifiers: ["P585", "P518"])
+        XCTAssertTrue(q.contains("?item p:P8093 ?st"))
+        XCTAssertTrue(q.contains(#"("P585" pq:P585 pqv:P585) ("P518" pq:P518 pqv:P518)"#))
+        let e = "http://www.wikidata.org/entity/"
+        let json = """
+        {"results":{"bindings":[
+          {"item":{"type":"uri","value":"\(e)Q1"},"st":{"type":"uri","value":"\(e)statement/Q1-a"},
+           "qual":{"type":"literal","value":"P585"},
+           "v":{"datatype":"http://www.w3.org/2001/XMLSchema#dateTime","type":"literal","value":"2023-01-01T00:00:00Z"},
+           "prec":{"datatype":"http://www.w3.org/2001/XMLSchema#integer","type":"literal","value":"9"}},
+          {"item":{"type":"uri","value":"\(e)Q1"},"st":{"type":"uri","value":"\(e)statement/Q1-a"},
+           "qual":{"type":"literal","value":"P518"},"v":{"type":"uri","value":"\(e)Q42"}},
+          {"item":{"type":"uri","value":"\(e)Q1"},"st":{"type":"uri","value":"\(e)statement/Q1-b"}},
+          {"item":{"type":"uri","value":"\(e)Q2"},"st":{"type":"uri","value":"\(e)statement/Q2-a"},
+           "qual":{"type":"literal","value":"P1"},"v":{"xml:lang":"de","type":"literal","value":"Hallo"}},
+          {"item":{"type":"uri","value":"\(e)Q2"},"st":{"type":"uri","value":"\(e)statement/Q2-b"},
+           "qual":{"type":"literal","value":"P2"},"v":{"datatype":"http://www.w3.org/2001/XMLSchema#decimal","type":"literal","value":"+12.5"}},
+          {"item":{"type":"uri","value":"\(e)Q2"},"st":{"type":"uri","value":"\(e)statement/Q2-c"},
+           "qual":{"type":"literal","value":"P625"},"v":{"datatype":"http://www.opengis.net/ont/geosparql#wktLiteral","type":"literal","value":"Point(13.4 52.5)"}}
+        ]}}
+        """
+        let r = try WDExisting.parseQualified(Data(json.utf8))
+        XCTAssertEqual(r["Q1"]?.count, 2)
+        XCTAssertEqual(r["Q1"]?[0]["P585"], [.time(WDTime.Parts(year: 2023, month: 1, day: 1, precision: 9))])
+        XCTAssertEqual(r["Q1"]?[0]["P518"], [.entity("Q42")])
+        XCTAssertEqual(r["Q1"]?[1], [:])
+        XCTAssertEqual(r["Q2"]?[0]["P1"], [.monolingual(lang: "de", text: "Hallo")])
+        XCTAssertEqual(r["Q2"]?[1]["P2"], [.number(12.5)])
+        XCTAssertEqual(r["Q2"]?[2]["P625"], [.coordinate(lat: 52.5, lon: 13.4)])
     }
 }

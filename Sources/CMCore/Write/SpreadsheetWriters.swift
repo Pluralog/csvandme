@@ -1,9 +1,9 @@
 import Foundation
 
-/// Gemeinsames: Zahlerkennung für den Export und XML-Escaping.
+/// Shared: number detection for the export and XML escaping.
 enum CellValue {
-    /// Zahl, wenn der Text eindeutig eine ist — führende Nullen („00123“)
-    /// bleiben Text, damit PLZ/Kennungen nicht verfälscht werden.
+    /// A number if the text is unambiguously one — leading zeros (“00123”) stay text so postal
+    /// codes/identifiers are not altered.
     static func number(_ s: String, _ np: NumberParser) -> Double? {
         guard let first = s.utf8.first, s.utf8.count <= 30 else { return nil }
         if first == 0x20 || s.utf8.last == 0x20 { return nil }
@@ -15,7 +15,7 @@ enum CellValue {
         return v
     }
 
-    /// Kanonische Zahl für XML-Attribute/-Werte („1234.5“).
+    /// Canonical number for XML attributes/values (“1234.5”).
     static func xmlNumber(_ v: Double) -> String {
         if v == v.rounded() && abs(v) < 1e15 { return String(Int64(v)) }
         return "\(v)"
@@ -29,7 +29,7 @@ enum CellValue {
             case 0x3E: out.append(contentsOf: "&gt;".utf8)
             case 0x22: out.append(contentsOf: "&quot;".utf8)
             case 0x09, 0x0A, 0x0D: out.append(b)
-            case 0..<0x20: break // in XML 1.0 nicht erlaubt
+            case 0..<0x20: break // not allowed in XML 1.0
             default: out.append(b)
             }
         }
@@ -70,7 +70,7 @@ public enum XLSXWriter {
             <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>\
             </Relationships>
             """.utf8))
-        // Stil 1 = fett für die Kopfzeile.
+        // Style 1 = bold for the header row.
         try zip.addDeflated("xl/styles.xml", Data("""
             <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
             <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">\
@@ -135,7 +135,7 @@ public enum ODSWriter {
     public static func write(_ t: TableSnapshot, numbers np: NumberParser, to url: URL,
                              progress: ((Double) -> Void)? = nil) throws {
         let zip = try ZipWriter(url: url)
-        // mimetype muss unkomprimiert der erste Eintrag sein.
+        // mimetype must be the first entry, uncompressed.
         try zip.addStored("mimetype", Data("application/vnd.oasis.opendocument.spreadsheet".utf8))
         try zip.addDeflated("META-INF/manifest.xml", Data("""
             <?xml version="1.0" encoding="UTF-8"?>

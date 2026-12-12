@@ -7,17 +7,17 @@ final class GRELTests: XCTestCase {
     func run(_ src: String, value: String = "", row: [String: String] = [:]) throws -> String {
         let p = try GREL.parse(src, columns: Array(row.keys))
         let out = ev.output(ev.evaluate(p, GRELContext(value: value, columnName: "x", rowIndex: 3, lookup: { row[$0] })))
-        if let m = out.message { return "FEHLER: \(m)" }
+        if let m = out.message { return "ERROR: \(m)" }
         return out.text ?? ""
     }
 
-    /// Jedes Beispiel der Hilfe muss stimmen.
+    /// Every example in the help must be correct.
     func testHelpExamples() throws {
         XCTAssertGreaterThan(GRELLibrary.docs.count, 70)
         for d in GRELLibrary.docs {
             XCTAssertEqual(try run(d.example), d.result, "\(d.name): \(d.example)")
         }
-        // jede dokumentierte Funktion ist auch aufrufbar
+        // every documented function is also callable
         for d in GRELLibrary.docs {
             XCTAssertFalse(try run("\(d.name)()").contains("Unbekannte Funktion"), d.name)
         }
@@ -46,7 +46,7 @@ final class GRELTests: XCTestCase {
         XCTAssertEqual(try run("columnName"), "x")
         XCTAssertEqual(try run("cell.value", value: "v"), "v")
         XCTAssertEqual(try run("[1, [2, 3]].length()"), "2")
-        XCTAssertEqual(try run("\"\".toDate()"), "FEHLER: „“ ist kein Datum")
+        XCTAssertEqual(try run("\"\".toDate()"), "ERROR: “” is not a date")
         XCTAssertEqual(try run("\"2024-03-12 08:05\".toDate()"), "2024-03-12 08:05:00")
         XCTAssertEqual(try run("\"12/03/2024\".toDate(true).toString(\"d.M.\")"), "3.12.")
         XCTAssertEqual(try run("\"03.2024\".toDate(\"MM.yyyy\").toString(\"yyyy-MM-dd\")"), "2024-03-01")
@@ -58,9 +58,9 @@ final class GRELTests: XCTestCase {
         XCTAssertEqual(try run("[Strasse] + \" \" + [Hausnummer]", row: row), "Domplatz 1")
         XCTAssertEqual(try run("round([einwohner gemeinde].toNumber() / 1000)", row: row), "1085")
         XCTAssertEqual(try run("row.cells[\"Strasse\"].value", row: row), "Domplatz")
-        // [x] ohne passende Spalte bleibt eine Liste
+        // [x] without a matching column stays a list
         XCTAssertEqual(try run("[value].length()", value: "a", row: row), "1")
-        XCTAssertEqual(try run("cells[\"Fehlt\"].value", row: row), "FEHLER: Spalte „Fehlt“ gibt es nicht")
+        XCTAssertEqual(try run("cells[\"Fehlt\"].value", row: row), "ERROR: Column “Fehlt” does not exist")
         let p = try GREL.parse("[Strasse] + cells[\"Hausnummer\"].value + cells.Ort.value", columns: Array(row.keys))
         XCTAssertEqual(p.referencedColumns, ["Strasse", "Hausnummer", "Ort"])
     }
@@ -71,12 +71,12 @@ final class GRELTests: XCTestCase {
         XCTAssertThrowsError(try GREL.parse("\"offen"))
         XCTAssertThrowsError(try GREL.parse("/(/"))
         XCTAssertThrowsError(try GREL.parse("1 2"))
-        XCTAssertEqual(try run("value.nope()"), "FEHLER: Unbekannte Funktion „nope“")
-        XCTAssertEqual(try run("1 / 0"), "FEHLER: Division durch 0")
-        XCTAssertEqual(try run("\"abc\".toNumber() + 1"), "FEHLER: „abc“ ist keine Zahl")
+        XCTAssertEqual(try run("value.nope()"), "ERROR: Unknown function “nope”")
+        XCTAssertEqual(try run("1 / 0"), "ERROR: Division by 0")
+        XCTAssertEqual(try run("\"abc\".toNumber() + 1"), "ERROR: “abc” is not a number")
         XCTAssertEqual(try run("if(isError(value.toNumber()), \"?\", value)", value: "x"), "?")
-        XCTAssertEqual(try run("trim()"), "FEHLER: trim erwartet 1 Argumente")
-        // faule Auswertung: der Fehlerzweig wird nicht berechnet
+        XCTAssertEqual(try run("trim()"), "ERROR: trim expects 1 arguments")
+        // lazy evaluation: the error branch is not computed
         XCTAssertEqual(try run("if(true, 1, 1 / 0)"), "1")
         XCTAssertEqual(try run("false && (1 / 0)"), "false")
     }

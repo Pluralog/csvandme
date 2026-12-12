@@ -1,11 +1,11 @@
 import Foundation
 
-/// Umgebung einer Zelle: aktueller Wert und Zugriff auf andere Spalten.
+/// Environment of a cell: current value and access to other columns.
 public struct GRELContext {
     public var value: String
     public var columnName: String
     public var rowIndex: Int
-    /// Spaltentitel → Zellwert (nil = Spalte gibt es nicht).
+    /// Column title → cell value (nil = column does not exist).
     public var lookup: (String) -> String?
 
     public init(value: String, columnName: String = "", rowIndex: Int = 0, lookup: @escaping (String) -> String? = { _ in nil }) {
@@ -16,10 +16,10 @@ public struct GRELContext {
     }
 }
 
-/// Wertet GREL-Programme aus. Nicht threadsicher (Caches) — je Thread eine
-/// Instanz anlegen; das Programm selbst ist teilbar.
+/// Evaluates GREL programs. Not thread-safe (caches) — create one instance per thread; the program
+/// itself can be shared.
 public final class GRELEvaluator {
-    /// Zahlformat der Datei: `toNumber()` liest es, Ausgaben schreiben es.
+    /// Number format of the file: `toNumber()` reads it, output writes it.
     public let numbers: NumberParser
     let plainNumbers = NumberParser(localeIdentifier: "en_US")
     let dates: DateParser
@@ -50,20 +50,20 @@ public final class GRELEvaluator {
         calendar = cal
     }
 
-    /// Ergebnis für eine Zelle.
+    /// Result for one cell.
     public func evaluate(_ p: GRELProgram, _ context: GRELContext) -> GValue {
         ctx = context
         vars = [:]
         return eval(p.root)
     }
 
-    /// Ergebnis als Zelltext; nil bei Fehler (`message` erklärt ihn).
+    /// Result as cell text; nil on error (`message` explains it).
     public func output(_ v: GValue) -> (text: String?, message: String?) {
         if case .error(let m) = v { return (nil, m) }
         return (text(v), nil)
     }
 
-    /// Text eines Werts für Zelle und Verkettung: Zahlen im Zahlformat der Datei.
+    /// Text of a value for cells and concatenation: numbers in the file's number format.
     public func text(_ v: GValue) -> String {
         switch v {
         case .null: ""
@@ -96,8 +96,8 @@ public final class GRELEvaluator {
         return f
     }
 
-    /// Für `formatNumber` — einen NumberFormatter je Zelle anzulegen kostet
-    /// über Millionen Zeilen Sekunden.
+    /// For `formatNumber` — creating a NumberFormatter per cell costs seconds over millions of
+    /// rows.
     func numberFormatter(digits: Int, english: Bool) -> NumberFormatter {
         let key = digits * 2 + (english ? 1 : 0)
         if let f = numberFormatters[key] { return f }
@@ -125,10 +125,10 @@ public final class GRELEvaluator {
             case "row": return .row
             case "rowIndex": return .number(Double(ctx.rowIndex))
             case "columnName": return .string(ctx.columnName)
-            default: return .error("Unbekannte Variable „\(name)“")
+            default: return .error(String(localized: "Unknown variable “\(name)”"))
             }
         case .column(let c):
-            return ctx.lookup(c).map { .string($0) } ?? .error("Spalte „\(c)“ gibt es nicht")
+            return ctx.lookup(c).map { .string($0) } ?? .error(String(localized: "Column “\(c)” does not exist"))
         case .array(let items):
             var out: [GValue] = []
             for it in items {
@@ -141,7 +141,7 @@ public final class GRELEvaluator {
             let v = eval(x)
             if v.isError { return v }
             if op == "!" { return .bool(!truthy(v)) }
-            guard let d = number(v) else { return .error("„-“ braucht eine Zahl") }
+            guard let d = number(v) else { return .error(String(localized: "“-” needs a number")) }
             return .number(-d)
         case .binary(let op, let a, let b):
             return binary(op, a, b)
@@ -153,7 +153,7 @@ public final class GRELEvaluator {
             let from = eval(a)
             if from.isError { return from }
             if case .cells = v {
-                guard case .string(let col) = from else { return .error("cells[…] braucht einen Spaltentitel") }
+                guard case .string(let col) = from else { return .error(String(localized: "cells[…] needs a column title")) }
                 return cellObject(col)
             }
             if !isSlice { return GRELLibrary.get(self, v, from, nil) }
@@ -166,7 +166,7 @@ public final class GRELEvaluator {
     }
 
     func cellObject(_ col: String) -> GValue {
-        ctx.lookup(col).map { .cell(.string($0)) } ?? .error("Spalte „\(col)“ gibt es nicht")
+        ctx.lookup(col).map { .cell(.string($0)) } ?? .error(String(localized: "Column “\(col)” does not exist"))
     }
 
     func member(_ v: GValue, _ name: String) -> GValue {
@@ -176,7 +176,7 @@ public final class GRELEvaluator {
         case (.cells, _): return cellObject(name)
         case (.row, "index"): return .number(Double(ctx.rowIndex))
         case (.row, "cells"): return .cells
-        default: return .error("„\(v.typeName)“ hat kein Feld „\(name)“")
+        default: return .error(String(localized: "“\(v.typeName)” has no field “\(name)”"))
         }
     }
 
@@ -190,7 +190,7 @@ public final class GRELEvaluator {
         }
     }
 
-    /// Zahl aus Zahl oder Text (Zahlformat der Datei, „.“ als Dezimalpunkt geht auch).
+    /// Number from a number or text (the file's number format; “.” as decimal point works too).
     func number(_ v: GValue) -> Double? {
         switch v {
         case .number(let d): return d
@@ -204,7 +204,7 @@ public final class GRELEvaluator {
     }
 
     func binary(_ op: String, _ a: GNode, _ b: GNode) -> GValue {
-        // && und || werten den rechten Teil nur bei Bedarf aus
+        // && and || evaluate the right side only when needed
         if op == "&&" {
             let l = eval(a)
             if l.isError { return l }
@@ -232,13 +232,13 @@ public final class GRELEvaluator {
         case "-", "*", "/", "%":
             if op == "-", case .date(let x) = l, case .date(let y) = r { return .number((x - y) / 86400) }
             guard let x = number(l), let y = number(r) else {
-                return .error("„\(op)“ braucht Zahlen (\(l.typeName) \(op) \(r.typeName))")
+                return .error(String(localized: "“\(op)” needs numbers (\(l.typeName) \(op) \(r.typeName))"))
             }
             switch op {
             case "-": return .number(x - y)
             case "*": return .number(x * y)
-            case "/": return y == 0 ? .error("Division durch 0") : .number(x / y)
-            default: return y == 0 ? .error("Division durch 0") : .number(x.truncatingRemainder(dividingBy: y))
+            case "/": return y == 0 ? .error(String(localized: "Division by 0")) : .number(x / y)
+            default: return y == 0 ? .error(String(localized: "Division by 0")) : .number(x.truncatingRemainder(dividingBy: y))
             }
         default:
             let c = compare(l, r)
@@ -253,7 +253,7 @@ public final class GRELEvaluator {
         }
     }
 
-    /// -1/0/1; nil = nicht vergleichbar (gilt als ungleich).
+    /// -1/0/1; nil = not comparable (counts as unequal).
     func compare(_ l: GValue, _ r: GValue) -> Int? {
         func cmp<T: Comparable>(_ a: T, _ b: T) -> Int { a < b ? -1 : (a > b ? 1 : 0) }
         switch (l, r) {
@@ -265,7 +265,7 @@ public final class GRELEvaluator {
         case (.bool(let a), .bool(let b)): return a == b ? 0 : nil
         case (.string(let a), .string(let b)): return cmp(a, b)
         case (.number(let a), .string), (.string, .number(let a)):
-            // „5“ == 5
+            // “5” == 5
             let other = number(l.isNumber ? r : l)
             guard let o = other else { return nil }
             return l.isNumber ? cmp(a, o) : cmp(o, a)
@@ -290,13 +290,13 @@ public final class GRELEvaluator {
             if c.isError { return c }
             return eval(truthy(c) ? args[1] : args[2])
         case "with":
-            guard args.count == 3, case .variable(let v) = args[1] else { return .error("with(Ausdruck, Variable, Ausdruck)") }
+            guard args.count == 3, case .variable(let v) = args[1] else { return .error(String(localized: "with(expression, variable, expression)")) }
             let x = eval(args[0])
             if x.isError { return x }
             return scoped([v: x]) { eval(args[2]) }
         case "forEach", "filter":
-            guard args.count == 3, case .variable(let v) = args[1] else { return .error("\(name)(Liste, Variable, Ausdruck)") }
-            guard case .array(let items) = eval(args[0]) else { return .error("\(name) braucht eine Liste") }
+            guard args.count == 3, case .variable(let v) = args[1] else { return .error(String(localized: "\(name)(list, variable, expression)")) }
+            guard case .array(let items) = eval(args[0]) else { return .error(String(localized: "\(name) needs a list")) }
             var out: [GValue] = []
             for it in items {
                 let r = scoped([v: it]) { eval(args[2]) }
@@ -306,9 +306,9 @@ public final class GRELEvaluator {
             return .array(out)
         case "forEachIndex":
             guard args.count == 4, case .variable(let iv) = args[1], case .variable(let v) = args[2] else {
-                return .error("forEachIndex(Liste, Index, Variable, Ausdruck)")
+                return .error(String(localized: "forEachIndex(list, index, variable, expression)"))
             }
-            guard case .array(let items) = eval(args[0]) else { return .error("forEachIndex braucht eine Liste") }
+            guard case .array(let items) = eval(args[0]) else { return .error(String(localized: "forEachIndex needs a list")) }
             var out: [GValue] = []
             for (k, it) in items.enumerated() {
                 let r = scoped([iv: .number(Double(k)), v: it]) { eval(args[3]) }
@@ -317,9 +317,9 @@ public final class GRELEvaluator {
             }
             return .array(out)
         case "forRange":
-            guard args.count == 5, case .variable(let v) = args[3] else { return .error("forRange(von, bis, Schritt, Variable, Ausdruck)") }
+            guard args.count == 5, case .variable(let v) = args[3] else { return .error(String(localized: "forRange(from, to, step, variable, expression)")) }
             guard let from = number(eval(args[0])), let to = number(eval(args[1])), let step = number(eval(args[2])), step != 0 else {
-                return .error("forRange braucht Zahlen und einen Schritt ≠ 0")
+                return .error(String(localized: "forRange needs numbers and a step ≠ 0"))
             }
             var out: [GValue] = []
             var x = from
@@ -328,7 +328,7 @@ public final class GRELEvaluator {
                 if r.isError { return r }
                 out.append(r)
                 x += step
-                if out.count > 100_000 { return .error("forRange: zu viele Schritte") }
+                if out.count > 100_000 { return .error(String(localized: "forRange: too many steps")) }
             }
             return .array(out)
         case "isError":
@@ -346,7 +346,7 @@ public final class GRELEvaluator {
         default:
             break
         }
-        guard let f = GRELLibrary.functions[name] else { return .error("Unbekannte Funktion „\(name)“") }
+        guard let f = GRELLibrary.functions[name] else { return .error(String(localized: "Unknown function “\(name)”")) }
         var values: [GValue] = []
         values.reserveCapacity(args.count)
         for a in args {
@@ -360,7 +360,7 @@ public final class GRELEvaluator {
         return f.body(self, values)
     }
 
-    func arity(_ name: String, _ n: String) -> GValue { .error("\(name) erwartet \(n) Argumente") }
+    func arity(_ name: String, _ n: String) -> GValue { .error(String(localized: "\(name) expects \(n) arguments")) }
 
     func scoped(_ bindings: [String: GValue], _ body: () -> GValue) -> GValue {
         let saved = vars

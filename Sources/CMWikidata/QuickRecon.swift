@@ -1,22 +1,22 @@
 import CMCore
 import Foundation
 
-/// Schneller Abgleich über eindeutige Identifier (Domain, Register-Nummern …):
-/// genau ein Item mit diesem Wert → bestätigt, keins → kein Treffer,
-/// mehrere → Kandidaten zur Auswahl. Über SPARQL (query.wikidata.org).
+/// Fast reconciliation via unique identifiers (domain, register numbers …): exactly one item with
+/// this value → confirmed, none → no match, several → candidates to choose from. Via SPARQL
+/// (query.wikidata.org).
 public enum QuickRecon {
     public static let sparqlURL = URL(string: "https://query.wikidata.org/sparql")!
-    /// Höchstens so viele Kandidaten bei mehreren Treffern.
+    /// At most this many candidates with several matches.
     public static let maxCandidates = 10
 
     public enum Mode: Sendable, Equatable {
-        /// Wert exakt (getrimmt) als Text
+        /// value exactly (trimmed) as text
         case exact
         /// Webseiten (Datentyp url): gleiche Domain (ohne www., Schema, Pfad)
         case domain
     }
 
-    /// Normalisierter Schlüssel eines Zellwerts; nil = unbrauchbar.
+    /// Normalized key of a cell value; nil = unusable.
     public static func key(_ raw: String, mode: Mode) -> String? {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty else { return nil }
@@ -26,7 +26,7 @@ public enum QuickRecon {
         }
     }
 
-    /// „https://www.Example.org/de/“ → „example.org“
+    /// “https://www.Example.org/de/” → “example.org”
     public static func domain(_ raw: String) -> String? {
         var s = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if let r = s.range(of: "://") { s = String(s[r.upperBound...]) }
@@ -41,7 +41,7 @@ public enum QuickRecon {
         return s
     }
 
-    /// Webseiten-Varianten einer Domain (http/https, mit/ohne www, mit/ohne „/“).
+    /// Website variants of a domain (http/https, with/without www, with/without “/”).
     public static func urlVariants(_ domain: String) -> [String] {
         var out: [String] = []
         for scheme in ["https://", "http://"] {
@@ -53,7 +53,7 @@ public enum QuickRecon {
         return out
     }
 
-    /// SPARQL-Abfrage für ein Paket von Schlüsseln.
+    /// SPARQL query for a batch of keys.
     public static func query(property: String, keys: [String], mode: Mode, languages: [String]) -> String {
         let values: String
         switch mode {
@@ -87,7 +87,7 @@ public enum QuickRecon {
         return o + "\""
     }
 
-    /// SPARQL-JSON → Schlüssel → Items (in Reihenfolge, ohne Doppelte).
+    /// SPARQL JSON → key → items (in order, without duplicates).
     public static func parse(_ data: Data, mode: Mode) throws -> [String: [WDEntityRef]] {
         guard let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let rows = (o["results"] as? [String: Any])?["bindings"] as? [[String: Any]] else {
@@ -107,7 +107,7 @@ public enum QuickRecon {
         return out
     }
 
-    /// Zelle aus den gefundenen Items.
+    /// Cell from the items found.
     public static func cell(query: String, items: [WDEntityRef]?) -> WDCell {
         guard let items else { return WDCell(query: query, status: .pending) }
         let cands = items.prefix(maxCandidates).map {
@@ -120,8 +120,8 @@ public enum QuickRecon {
         }
     }
 
-    /// Alle Schlüssel abfragen (Pakete à 100, zwei parallel). `onBatch` meldet
-    /// jedes Paket (Treffer je Schlüssel, ohne Treffer = leere Liste) oder seinen Fehler.
+    /// Query all keys (batches of 100, two in parallel). `onBatch` reports every batch (matches per
+    /// key, without matches = empty list) or its error.
     public static func run(property: String, keys: [String], mode: Mode, languages: [String], batchSize: Int = 100,
                            onBatch: @escaping @Sendable ([String], [String: [WDEntityRef]]?, Error?) -> Void) async throws {
         let size = mode == .domain ? max(1, batchSize / 4) : batchSize
@@ -158,8 +158,8 @@ public enum QuickRecon {
     }
 }
 
-/// Welche Items haben für welche Properties schon einen Wert? (QuickStatements:
-/// „nur einfügen, wenn kein Wert vorhanden“). Fragt nur QIDs/P-Nummern ab.
+/// Which items already have a value for which properties? (QuickStatements: “only add if no value
+/// exists”). Queries only QIDs/P numbers.
 public enum WDExisting {
     public static func query(items: [String], properties: [String]) -> String {
         let iv = items.map { "wd:\($0)" }.joined(separator: " ")
@@ -203,6 +203,108 @@ public enum WDExisting {
             out.merge(try parse(data)) { $0.union($1) }
             done += chunk.count
             progress?(Double(done) / Double(ids.count))
+        }
+        return out
+    }
+    // MARK: With qualifiers (“only if no value with the same qualifier exists”)
+
+    /// All statements of the property with the values of the given qualifiers; statements without
+    /// these qualifiers come as a row without `?qual`. Points in time via `pqv:` with precision.
+    public static func qualifiedQuery(items: [String], property: String, qualifiers: [String]) -> String {
+        let iv = items.map { "wd:\($0)" }.joined(separator: " ")
+        let qv = qualifiers.map { "(\"\($0)\" pq:\($0) pqv:\($0))" }.joined(separator: " ")
+        return """
+        SELECT ?item ?st ?qual ?v ?prec WHERE {
+          VALUES ?item { \(iv) }
+          ?item p:\(property) ?st .
+          OPTIONAL {
+            VALUES (?qual ?pq ?pqv) { \(qv) }
+            { ?st ?pq ?v . FILTER(!isLiteral(?v) || datatype(?v) != xsd:dateTime) }
+            UNION
+            { ?st ?pqv ?vn . ?vn wikibase:timeValue ?v ; wikibase:timePrecision ?prec . }
+          }
+        }
+        """
+    }
+
+    /// SPARQL response → item → statements (qualifier → values), in response order.
+    public static func parseQualified(_ data: Data) throws -> [String: [QSQualifierValues]] {
+        guard let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rows = (o["results"] as? [String: Any])?["bindings"] as? [[String: Any]] else {
+            throw WikidataError.badResponse("query.wikidata.org")
+        }
+        var order: [String] = []
+        var byStatement: [String: (item: String, values: QSQualifierValues)] = [:]
+        for row in rows {
+            guard let item = (row["item"] as? [String: Any])?["value"] as? String,
+                  let st = (row["st"] as? [String: Any])?["value"] as? String else { continue }
+            let id = (item as NSString).lastPathComponent
+            guard WDIDs.isItemID(id) else { continue }
+            if byStatement[st] == nil { order.append(st); byStatement[st] = (id, [:]) }
+            guard let qual = (row["qual"] as? [String: Any])?["value"] as? String, WDIDs.isPropertyID(qual),
+                  let v = row["v"] as? [String: Any], let mv = matchValue(v, precision: row["prec"] as? [String: Any])
+            else { continue }
+            byStatement[st]!.values[qual, default: []].append(mv)
+        }
+        var out: [String: [QSQualifierValues]] = [:]
+        for st in order {
+            let e = byStatement[st]!
+            out[e.item, default: []].append(e.values)
+        }
+        return out
+    }
+
+    /// Ein SPARQL-Binding → Vergleichswert.
+    static func matchValue(_ b: [String: Any], precision: [String: Any]?) -> QSMatchValue? {
+        guard let value = b["value"] as? String else { return nil }
+        let type = b["type"] as? String
+        if type == "uri" {
+            let prefix = "http://www.wikidata.org/entity/"
+            if value.hasPrefix(prefix) { return .entity(String(value.dropFirst(prefix.count))) }
+            return .text(value)
+        }
+        if type == "bnode" { return nil } // “unknown value”
+        if let lang = b["xml:lang"] as? String { return .monolingual(lang: lang, text: value) }
+        let dt = (b["datatype"] as? String) ?? ""
+        if dt.hasSuffix("#dateTime") {
+            guard var t = WDTime.parts(value) else { return nil }
+            t.precision = (precision?["value"] as? String).flatMap(Int.init) ?? 11
+            return .time(t)
+        }
+        if dt.hasSuffix("#decimal") || dt.hasSuffix("#integer") || dt.hasSuffix("#double") || dt.hasSuffix("#float") {
+            return Double(value).map(QSMatchValue.number) ?? .text(value)
+        }
+        if dt.hasSuffix("#wktLiteral") {
+            // Point(13.4 52.5) — longitude first
+            let inner = value.drop { $0 != "(" }.dropFirst().prefix { $0 != ")" }
+            let p = inner.split(separator: " ")
+            if p.count == 2, let lo = Double(p[0]), let la = Double(p[1]) { return .coordinate(lat: la, lon: lo) }
+            return nil
+        }
+        return .text(value)
+    }
+
+    /// Property → Qualifikatoren (`QSSchema.onlyIfEmptyQualified`) → Item → Property → vorhandene Aussagen.
+    public static func fetchQualified(items: [String], qualified: [String: [String]],
+                                      progress: (@Sendable (Double) -> Void)? = nil) async throws -> [String: [String: [QSQualifierValues]]] {
+        let ids = Array(Set(items.filter(WDIDs.isItemID))).sorted()
+        let props = qualified.keys.filter(WDIDs.isPropertyID).sorted()
+        guard !ids.isEmpty, !props.isEmpty else { return [:] }
+        var out: [String: [String: [QSQualifierValues]]] = [:]
+        let total = Double(ids.count * props.count)
+        var done = 0
+        for p in props {
+            let quals = (qualified[p] ?? []).filter(WDIDs.isPropertyID)
+            guard !quals.isEmpty else { continue }
+            for start in stride(from: 0, to: ids.count, by: 200) {
+                try Task.checkCancellation()
+                let chunk = Array(ids[start..<min(ids.count, start + 200)])
+                let data = try await WDHTTP.shared.postForm(QuickRecon.sparqlURL,
+                    ["query": qualifiedQuery(items: chunk, property: p, qualifiers: quals), "format": "json"])
+                for (item, sts) in try parseQualified(data) { out[item, default: [:]][p, default: []] += sts }
+                done += chunk.count
+                progress?(Double(done) / total)
+            }
         }
         return out
     }

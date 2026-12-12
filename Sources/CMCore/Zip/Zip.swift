@@ -10,15 +10,15 @@ public enum ZipError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notAZip: "Die Datei ist kein gültiges ZIP-Archiv."
-        case .missingEntry(let n): "Im Archiv fehlt „\(n)“."
-        case .unsupportedMethod(let m): "Nicht unterstützte Kompression (\(m))."
-        case .corrupt(let n): "„\(n)“ ist beschädigt."
+        case .notAZip: String(localized: "The file is not a valid ZIP archive.")
+        case .missingEntry(let n): String(localized: "“\(n)” is missing from the archive.")
+        case .unsupportedMethod(let m): String(localized: "Unsupported compression (\(m)).")
+        case .corrupt(let n): String(localized: "“\(n)” is damaged.")
         }
     }
 }
 
-/// Liest ZIP-Archive (stored/deflate) über das Central Directory.
+/// Reads ZIP archives (stored/deflate) via the central directory.
 public final class ZipReader {
     public struct Entry {
         public let name: String
@@ -28,7 +28,7 @@ public final class ZipReader {
         let localHeaderOffset: Int
     }
 
-    /// Obergrenze für einen entpackten Eintrag.
+    /// Upper limit for an extracted entry.
     static let maxEntrySize = 2 << 30
 
     private let data: Data
@@ -105,8 +105,8 @@ public final class ZipReader {
             return src
         case 8:
             if e.uncompressedSize == 0 { return Data() }
-            // Größe kommt aus der Datei: nicht blind reservieren (ZIP-Bombe).
-            // Deflate schafft höchstens ≈ 1032:1.
+            // The size comes from the file: don't reserve blindly (ZIP bomb). Deflate achieves at
+            // most ≈ 1032:1.
             guard e.compressedSize > 0, e.uncompressedSize <= Self.maxEntrySize,
                   e.uncompressedSize <= e.compressedSize * 1032 + 1024 else { throw ZipError.corrupt(name) }
             var out = Data(count: e.uncompressedSize)
@@ -126,8 +126,8 @@ public final class ZipReader {
     }
 }
 
-/// Schreibt ZIP-Archive direkt in eine Datei; Einträge werden gestreamt
-/// komprimiert, Größen/CRC danach im lokalen Header nachgetragen.
+/// Writes ZIP archives directly into a file; entries are compressed while streaming, sizes/CRC are
+/// filled into the local header afterwards.
 public final class ZipWriter {
     private let handle: FileHandle
     private var central = Data()
@@ -140,7 +140,7 @@ public final class ZipWriter {
         try handle.truncate(atOffset: 0)
     }
 
-    /// Unkomprimiert (für `mimetype` in ODS).
+    /// Uncompressed (for `mimetype` in ODS).
     public func addStored(_ name: String, _ data: Data) throws {
         let crc = data.withUnsafeBytes { b in
             UInt32(crc32(0, b.bindMemory(to: UInt8.self).baseAddress, uInt(data.count)))
@@ -225,7 +225,7 @@ public final class ZipWriter {
         count += 1
     }
 
-    /// Ein Eintrag, der in Stücken komprimiert wird.
+    /// An entry that is compressed in chunks.
     public final class DeflateEntry {
         private unowned let zip: ZipWriter
         private let name: String

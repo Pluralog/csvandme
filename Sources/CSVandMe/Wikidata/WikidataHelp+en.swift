@@ -1,0 +1,60 @@
+// English help page “Wikidata & QuickStatements” — CSVandME+ only (see HelpContent.pages).
+// The German translation is in WikidataHelp+de.swift — keep both in sync.
+extension HelpContent {
+    static let wikidataPageEN: [HelpBlock] = [
+        .p("The **Wikidata** menu reconciles a column with Wikidata (like “Reconcile” in OpenRefine), fetches values from Wikidata and exports statements for **QuickStatements**. Reconciliation always goes into a **new column** — the source column stays unchanged."),
+        .h("Reconcile column (⌥⌘W)"),
+        .bullets([
+            "**Type** (optional) narrows the search, e.g. city (Q515) or human (Q5). “Load Preview” queries 8 values and suggests the most frequent types.",
+            "**Conditions:** property = value from a column (e.g. country P17 = column “Country”, date of birth P569 = column “Born”) or a **fixed value** for all rows (e.g. P17 = Q183) — this separates places and persons with the same name.",
+            "**Several values per cell** (“Berlin; Hamburg”): every part is reconciled separately and collected in the same cell.",
+            "**Confirm automatically:** only if the service is certain (default), additionally at score ≥ 90 with a gap ≥ 10, or never.",
+            "Every different value is queried only once. Cancelling asks whether to keep the results so far; **“Continue Reconciliation”** on the Wikidata column fetches cells that were not queried (orange).",
+        ]),
+        .h("Reconcile via identifier"),
+        .p("For unique identifiers such as **website (domain)**, EU transparency register, LEI, GND, lobby register or tax number: Wikidata → **“Reconcile via Identifier…”**, choose the property (suggestions or search). There is either a match or none: **exactly one** item with this value is confirmed, none results in “no match”. If **several** items have the same value, they are offered as candidates and not assigned. The **name column** (guessed) is used as the name in the cell and for “New item” and search; without an identifier match the name can optionally be searched — that only yields candidates, never an assignment. Websites are compared by domain (without http(s), www. and path) — entries on Wikidata pointing to a subpage are not found. Queries go via SPARQL to query.wikidata.org."),
+        .h("Sidebar and facets"),
+        .bullets([
+            "**⌃⌘S** or the sidebar symbol at the left of the toolbar shows the Wikidata sidebar (automatically at the first reconciliation): the most important functions for the column with the cursor and the selected cells.",
+            "**Facets** as in OpenRefine, one card per Wikidata column: **judgment** (confirmed, candidates, no match, new, not queried, empty) to check, and **score of the best candidate** as a histogram with a range (two sliders) and “without score”.",
+            "Several facets — also of different columns — apply at the same time (AND). Each card counts over the rows that satisfy all *other* facets. “Remove All Filters” (⇧⌥⌘L) also resets the facets.",
+        ]),
+        .h("The Wikidata column"),
+        .bullets([
+            "Dot at the start of the cell: **green** confirmed, **yellow** candidates, **gray** no match, **blue** new item, **orange** not queried. The bar in the column header shows the proportions.",
+            "**Clicking the QID** opens the item on wikidata.org. The tooltip shows description and qualifiers.",
+            "**Candidates directly in the cell** (like OpenRefine): rows with open candidates get taller; per candidate **✓** confirms this cell, **✓✓** all identical cells of the column. Below: “New item” (✓/✓✓) and “Search…” — also for cells **without a match**. The name opens the item. Can be turned off in the sidebar; with more than 200,000 rows only via double-click.",
+            "**“All Unconfirmed as New Item”** (Wikidata menu, sidebar, column header) marks all cells of the column with candidates or without a match at once — one ⌘Z.",
+            "**Double-click or ↩** opens the candidates in a popover (the search is prefilled with the cell value): apply, add as a further value (+), search another item, “New Item”, “No Match” — by default for all identical cells of the column.",
+            "For the selection in the menu: confirm best candidate, mark as new item, reset, remove candidates (makes the file smaller). **“Show Unconfirmed”** hides everything else.",
+            "Sorting, filtering, statistics and duplicates work with the **labels**; file comparison compares the **QIDs**.",
+            "**“Use Column with QIDs”** turns a column with `Q64` or `https://www.wikidata.org/wiki/Q64` into a Wikidata column (without searching).",
+        ]),
+        .h("Add values"),
+        .p("On a Wikidata column: choose one or more properties (e.g. instance of P31, population P1082). Each property becomes a new column; a field can contain **several values**, each with qualifiers (none, all or selected ones like P580 start time). Rank “Best” takes preferred statements, otherwise normal ones; at most 50 values per cell."),
+        .h("Storage format"),
+        .p("A Wikidata cell is a small JSON starting with `{\"wd\":1`, e.g. `{\"wd\":1,\"q\":\"Berlin\",\"s\":\"m\",\"m\":[{\"id\":\"Q64\",\"l\":\"Berlin\"}]}` — `q` query, `s` status, `m` values, `c` up to three candidates, `p` property. This way reconciliation survives saving as CSV, XLSX or ODS. ⌘C copies the JSON, “Copy as Text” the labels; **“As Text (QID, Label)”** creates two plain columns for recipients without csv|and|me. In GREL: `wdIds(value)`, `wdLabels(value)`, `wdStatus(value)`, `wdQualifier(value, \"P580\")`, `wdValue(\"Q64\")`."),
+        .h("QuickStatements"),
+        .bullets([
+            "**“QuickStatements Schema…”**: item column (a Wikidata column), labels (label, description, alias per language) and statements: property = **fixed value**, **fixed QID** (with Wikidata search), **today** or a value from a column — each with qualifiers and references (e.g. P854 reference URL, P813 retrieved).",
+            "**Monolingual text** (e.g. title P1476): if the property is of this type, a **language** field appears next to the fixed value or column (prefilled with the Wikidata language from the settings). Example: reference P1476 title = fixed value “Annual report 2026”, language “en” → `S1476 en:\"Annual report 2026\"`. Without a valid language code the export reports the row as invalid.",
+            "**Quantities with unit or currency** (e.g. donations P8093, revenue P2139): next to the value a **currency** or **unit** field appears (search or list of allowed units). If the property requires a unit (type of unit P2876 or constraint “allowed units”), the schema cannot be saved without it. Example: donations = column “Amount” (1,500), currency euro → `P8093 1500U4916`. Wikidata cells that already carry a unit keep it.",
+            "**Constraint checks** (like the “issues” in OpenRefine): the export checks the commands against the constraints of the properties on Wikidata — format (e.g. GND ID), unit/currency, integer, range, allowed values, scope (statement, qualifier, reference), allowed and required qualifiers (e.g. point in time P585 for donations), citation needed, “single value” and “distinct value” (within this export). Violations are grouped under **“Constraints violated”** with an example and **“Show Rows”**; filled symbol = mandatory constraint. These are only warnings — the commands stay in the export. What can already be seen from the schema (missing required qualifier, missing reference) is shown directly below the statement in the schema dialog. Not checked is what would need data of other items (value type, “conflicts with”, values already on Wikidata).",
+            "**References** of a statement can be copied via ⋯, pasted into other statements (also in other documents) or applied to all statements.",
+            "**“Only add if the item has no value for this property yet”** per statement: before the export, SPARQL checks which items already have the property (only QIDs are queried); no line is written for those. With several rows of the same item, only the first counts. If the check fails, these statements are left out (better omitted than added twice).",
+            "**Distinguish by qualifier:** if the statement has qualifiers, “Distinguish by …” can be turned on per qualifier below it. Then only an existing value with the *same* qualifier value blocks, e.g. donations (P8093) with point in time (P585) 2024: it is written if there is only an entry for 2023, but not if there already is one for 2024. Points in time are compared at the coarser precision (2024 ≙ 2024-06-30), numbers by amount without unit. An existing statement without this qualifier at all only blocks rows that don't have it either. Within the table, too, the first row per item with the same combination counts.",
+            "The schema is saved as `‹file›.wikidata.json` **next to the table** and loaded again when opening; columns are found by their title.",
+            "**“Export QuickStatements…”** shows preview, counters and skipped rows (unconfirmed, invalid values — “Show Rows”) as a table, copies to the clipboard or saves a `.qs.txt` file (format v1) to paste at quickstatements.toolforge.org. The suggested name contains date and time (`Table_2026-12-12_10-38-12.qs.txt`), so a new export never overwrites an earlier one.",
+            "Several values in a field result in one statement each. Rows with “New item” result in `CREATE` and `LAST` lines; identical new cells become **one** item. Texts with quotes, tabs or line breaks are left out and reported.",
+            "**Item properties** (e.g. P31, P17): values without a QID — text like “unknown”, candidates, “no match”, “New item” — are **silently ignored**: no statement, no message. Only confirmed Wikidata cells and texts with a QID (Q64, Wikidata URL) result in statements; this also applies to qualifiers and references.",
+        ]),
+        .h("Privacy"),
+        .p("When reconciling (and in the preview), the **values of the column** and of the hint columns are sent to the reconciliation service (default: wikidata-reconciliation.wmcloud.org, configurable under Settings → Wikidata). The dialog states the number beforehand. Responses containing cell values are not cached on the Mac. “Add Values”, “Use Column with QIDs” and the export only query QIDs and property numbers at www.wikidata.org. Only reconcile personal data if you are allowed to."),
+        .example("Link places with Wikidata and add the country", [
+            "Select the column “City”, **⌥⌘W**, “Load Preview”, choose the type “municipality of Germany”, column “Country” → country (P17) as a hint, “Reconcile”.",
+            "Wikidata → “Show Unconfirmed” and check the yellow cells by double-click.",
+            "Wikidata → “QuickStatements Schema…”: item column “City (Wikidata)”, statement P17 → fixed value Q183, reference P813 → today.",
+            "“Save and Export…” → paste the `.qs.txt` at QuickStatements.",
+        ]),
+    ]
+}

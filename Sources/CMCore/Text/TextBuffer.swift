@@ -1,11 +1,11 @@
 import Foundation
 
-/// UTF-8-Bytes mit stabilem Zeiger — entweder die per mmap eingeblendete
-/// Originaldatei (UTF-8) oder eine einmal umkodierte Kopie.
+/// UTF-8 bytes with a stable pointer — either the original file mapped via mmap (UTF-8) or a copy
+/// transcoded once.
 public final class TextBuffer: @unchecked Sendable {
     private let storage: NSData
     public let base: UnsafePointer<UInt8>
-    /// Erstes Byte nach einer eventuellen BOM.
+    /// First byte after a possible BOM.
     public let start: Int
     public let end: Int
 
@@ -28,7 +28,7 @@ public final class TextBuffer: @unchecked Sendable {
 
     public var count: Int { end - start }
 
-    /// Zeichenkette für einen Byte-Bereich (UTF-8, fehlertolerant).
+    /// String for a byte range (UTF-8, error-tolerant).
     @inline(__always)
     public func string(_ from: Int, _ to: Int) -> String {
         if to <= from { return "" }
@@ -41,7 +41,7 @@ public final class TextBuffer: @unchecked Sendable {
 
     // MARK: Erzeugen
 
-    /// Baut aus den Rohbytes einer Datei einen UTF-8-Puffer.
+    /// Builds a UTF-8 buffer from the raw bytes of a file.
     public static func make(raw: NSData, encoding: TextEncoding) -> TextBuffer {
         let n = raw.length
         let p = n > 0 ? raw.bytes.assumingMemoryBound(to: UInt8.self) : UnsafePointer(emptyByte)
@@ -61,7 +61,7 @@ public final class TextBuffer: @unchecked Sendable {
         var buf = [UInt8]()
         buf.reserveCapacity(1 << 20)
         var i = 0
-        // BOM überspringen
+        // skip the BOM
         if n >= 2 && ((littleEndian && p[0] == 0xFF && p[1] == 0xFE) || (!littleEndian && p[0] == 0xFE && p[1] == 0xFF)) {
             i = 2
         }
@@ -111,7 +111,7 @@ public final class TextBuffer: @unchecked Sendable {
     }
 
     private static func transcodeSingleByte(_ p: UnsafePointer<UInt8>, _ n: Int, encoding: TextEncoding) -> NSData {
-        // Tabelle Byte → UTF-8-Sequenz, einmal aus Foundation abgeleitet.
+        // Table byte → UTF-8 sequence, derived once from Foundation.
         var table = [[UInt8]](repeating: [], count: 256)
         for b in 0..<256 {
             let s = String(bytes: [UInt8(b)], encoding: encoding.stringEncoding) ?? "\u{FFFD}"

@@ -1,1 +1,5 @@
-"CFBundleDisplayName" = "CSVandMe";
+/* German names of the document types (Info.plist is English). */
+"CSV" = "CSV";
+"Text" = "Text";
+"Excel workbook" = "Excel-Arbeitsmappe";
+"OpenDocument spreadsheet" = "OpenDocument-Tabelle";

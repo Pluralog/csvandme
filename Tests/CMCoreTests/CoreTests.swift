@@ -30,9 +30,8 @@ final class SnifferTests: XCTestCase {
         XCTAssertEqual(src.row(2)[0], "Özdemir")
     }
 
-    /// „18.992“ ist in de eine Tausendergruppe, kein englischer Dezimalpunkt —
-    /// sonst wurde einzelspenden.csv als en_US gelesen und „1118604,18“ fiel
-    /// aus der Summe.
+    /// “18.992” is a thousands group in de, not an English decimal point — otherwise a donations
+    /// CSV was read as en_US and “1118604,18” dropped out of the sum.
     func testLocaleWithGroupedIntegers() {
         let text = """
         Org1\t1.118.604,18\t18.992\t58,90 €
@@ -52,7 +51,7 @@ final class SnifferTests: XCTestCase {
         XCTAssertTrue(d.tab)
         XCTAssertEqual(d.localeIdentifier, "de_DE")
 
-        // Umgekehrt: „1,234“ ist mehrdeutig, „1,234,567“ und „12.5“ sind en.
+        // Conversely: “1,234” is ambiguous, “1,234,567” and “12.5” are en.
         var e = Dialect()
         e.localeIdentifier = "de_DE"
         DialectSniffer.sniffStructure("a\tb\tc\nx\t1,234\t1,234,567\ny\t2,345\t12.5\nz\t3,456\t$7.25\n", into: &e)
@@ -177,7 +176,7 @@ final class ModelTests: XCTestCase {
         let m = model([["n"], ["Zebra"], ["Ärger"], ["apfel"], ["Bär"], ["Azur"], ["Bar"], ["Öl"], ["Ozon"], ["Pirat"], ["Ufer"], ["Übel"], ["Vase"]])
         m.sortKeys = [SortKey(column: 0, ascending: true)]
         run(m)
-        // Umlaute als eigene Buchstaben direkt nach dem Grundbuchstaben: A < Ä < B.
+        // Umlauts as letters of their own directly after the base letter: A < Ä < B.
         XCTAssertEqual((0..<m.rowCount).map { m.value($0, 0) },
                        ["apfel", "Azur", "Ärger", "Bar", "Bär", "Ozon", "Öl", "Pirat", "Ufer", "Übel", "Vase", "Zebra"])
         m.sortKeys = [SortKey(column: 0, ascending: false)]
@@ -241,7 +240,7 @@ final class ModelTests: XCTestCase {
         let kind = ColumnTyper.kind(model([["a", "b"], ["x", "10"], ["y", "2,5"]]).pipelineInput(), column: 1)
         XCTAssertEqual(kind, .number)
         let m = model([["a"], ["1"]])
-        m.search = SearchSpec(text: "(", regex: true) // ungültig → kein Filter
+        m.search = SearchSpec(text: "(", regex: true) // invalid → no filter
         run(m)
         XCTAssertEqual(m.rowCount, 1)
     }
@@ -256,15 +255,15 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(m.rowCount, 3)
         XCTAssertEqual(m.value(2, 0), "c")
         XCTAssertTrue(m.hasStructuralChanges)
-        // Sortieren berücksichtigt neue Zeilen
+        // sorting takes new rows into account
         m.sortKeys = [SortKey(column: 1, ascending: false)]
         run(m)
         XCTAssertEqual((0..<m.rowCount).map { m.value($0, 0) }, ["c", "b", "a"])
-        // Anhängen in sortierter Sicht: neue Zeile erscheint am Ende
+        // appending in a sorted view: the new row appears at the end
         let r2 = m.appendRow()
         m.setSourceValue(r2, 0, "d")
         XCTAssertEqual(m.value(3, 0), "d")
-        // Sichern als CSV (Rohkopie für alte Zeilen, neue normal)
+        // save as CSV (raw copy for old rows, new ones normally)
         let snap = m.snapshot()
         XCTAssertEqual(snap.rowCount, 4)
         XCTAssertEqual(snap.rowValues(3), ["d", ""])
@@ -435,7 +434,7 @@ final class ColumnTransformTests: XCTestCase {
         XCTAssertEqual(suggestedColumnTitle(from: "Erstelle einen Seitentitel aus der URL in Spalte loc", excluding: ["loc"]), "Seitentitel")
         XCTAssertEqual(suggestedColumnTitle(from: "Domain aus E-Mail", excluding: ["E-Mail"]), "Domain")
         XCTAssertEqual(suggestedColumnTitle(from: "in Großbuchstaben", excluding: []), "Großbuchstaben")
-        XCTAssertEqual(suggestedColumnTitle(from: "anonymisieren", excluding: []), "Ergebnis")
+        XCTAssertEqual(suggestedColumnTitle(from: "anonymisieren", excluding: []), "Result")
     }
 
     func testReservedColumnIsEmptyAndWritten() throws {
@@ -513,7 +512,7 @@ final class DuplicateTests: XCTestCase {
         XCTAssertEqual(r.largest.first?.count, 3)
         XCTAssertEqual(r.largest.first?.values, ["Anna", "Köln"])
         r = try XCTUnwrap(Duplicates.find(m.pipelineInput(), rows: all, columns: [1], options: DuplicateOptions(skipEmpty: false)))
-        XCTAssertEqual(r.groupCount, 3) // Köln, Bonn, leer
+        XCTAssertEqual(r.groupCount, 3) // Köln, Bonn, empty
         XCTAssertEqual(r.repeats, [3, 5, 6])
 
         r = try XCTUnwrap(Duplicates.find(m.pipelineInput(), rows: all, columns: [0], options: DuplicateOptions(match: .fingerprint)))

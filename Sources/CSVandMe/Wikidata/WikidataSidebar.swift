@@ -2,7 +2,7 @@ import AppKit
 import CMCore
 import SwiftUI
 
-/// Zustand der Wikidata-Seitenleiste (links): Facetten je Wikidata-Spalte.
+/// State of the Wikidata sidebar (left): facets per Wikidata column.
 @MainActor
 final class WikidataPanelModel: ObservableObject {
     struct Column: Identifiable, Equatable {
@@ -12,9 +12,9 @@ final class WikidataPanelModel: ObservableObject {
 
     static let inlineKey = "wikidataInlineCandidates"
 
-    /// Wikidata-Spalten der Tabelle (in Ansichtsreihenfolge)
+    /// Wikidata columns of the table (in view order)
     @Published private(set) var columns: [Column] = []
-    /// Spalten mit eingeblendeter Facetten-Karte
+    /// columns with a visible facet card
     @Published private(set) var shown: [Int] = []
     @Published private(set) var facets: [Int: WDFacet] = [:]
     @Published private(set) var counts: [Int: WDFacetCounts] = [:]
@@ -28,7 +28,7 @@ final class WikidataPanelModel: ObservableObject {
     @Published var inlineDisabledReason: String?
 
     weak var grid: GridViewController?
-    /// vom Nutzer entfernte Karten (werden nicht automatisch wieder eingeblendet)
+    /// cards removed by the user (not shown again automatically)
     private var removed = Set<Int>()
 
     var anyActive: Bool { facets.values.contains { $0.isActive } }
@@ -40,7 +40,7 @@ final class WikidataPanelModel: ObservableObject {
         for c in columns where !s.contains(c.id) && !removed.contains(c.id) { s.append(c.id) }
         if s != shown { shown = s }
         self.counts = counts
-        // Facetten verschwundener Spalten fallen weg
+        // facets of vanished columns are dropped
         let stale = facets.keys.filter { !ids.contains($0) }
         if !stale.isEmpty {
             for k in stale { facets[k] = nil }
@@ -48,7 +48,7 @@ final class WikidataPanelModel: ObservableObject {
         }
     }
 
-    func title(_ c: Int) -> String { columns.first { $0.id == c }?.title ?? "Spalte" }
+    func title(_ c: Int) -> String { columns.first { $0.id == c }?.title ?? String(localized: "Column") }
 
     func setFacet(_ c: Int, _ f: WDFacet?) {
         facets[c] = (f?.isActive == true) ? f : nil
@@ -60,7 +60,7 @@ final class WikidataPanelModel: ObservableObject {
         grid?.applyWikidataFacets(facets)
     }
 
-    /// Von „Alle Filter entfernen“.
+    /// From “Remove All Filters”.
     func clearWithoutApplying() { facets = [:] }
 
     func remove(_ c: Int) {
@@ -89,7 +89,7 @@ final class WikidataPanelModel: ObservableObject {
         setFacet(c, f)
     }
 
-    /// Aktion für eine bestimmte Spalte (wie aus dem Kontextmenü des Spaltenkopfs).
+    /// Action for a specific column (like from the column header's context menu).
     func perform(_ action: (GridViewController) -> (Any?) -> Void, column c: Int?) {
         guard let grid else { return }
         var sender: Any? = nil
@@ -110,30 +110,30 @@ struct WikidataSidebarView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Label("Wikidata", systemImage: "globe").font(.headline)
 
-                section("Abgleichen") {
+                section(String(localized: "Reconcile")) {
                     if let t = model.cursorColumnTitle {
-                        Text("Spalte: \(t)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text("Column: \(t)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    action("Spalte abgleichen …", "magnifyingglass") { model.perform(GridViewController.csvWikidataReconcile, column: nil) }
-                    action("Über Identifier abgleichen …", "number") { model.perform(GridViewController.csvWikidataQuickReconcile, column: nil) }
-                    action("Spalte mit QIDs übernehmen", "q.circle") { model.perform(GridViewController.csvWikidataFromIDs, column: nil) }
-                    action("Werte hinzufügen …", "plus.rectangle.on.rectangle") { model.perform(GridViewController.csvWikidataExtend, column: nil) }
+                    action(String(localized: "Reconcile Column…"), "magnifyingglass") { model.perform(GridViewController.csvWikidataReconcile, column: nil) }
+                    action(String(localized: "Reconcile via Identifier…"), "number") { model.perform(GridViewController.csvWikidataQuickReconcile, column: nil) }
+                    action(String(localized: "Use Column with QIDs"), "q.circle") { model.perform(GridViewController.csvWikidataFromIDs, column: nil) }
+                    action(String(localized: "Add Values…"), "plus.rectangle.on.rectangle") { model.perform(GridViewController.csvWikidataExtend, column: nil) }
                 }
 
-                section("Markierte Zellen") {
-                    action("Besten Kandidaten bestätigen", "checkmark") { model.perform(GridViewController.csvWikidataConfirmBest, column: nil) }
-                    action("Als neues Item markieren", "plus.square") { model.perform(GridViewController.csvWikidataMarkNew, column: nil) }
-                    action("Abgleich zurücksetzen", "arrow.uturn.backward") { model.perform(GridViewController.csvWikidataReset, column: nil) }
-                    action("Alle unbestätigten der Spalte als neues Item", "plus.square.on.square") { model.perform(GridViewController.csvWikidataMarkUnconfirmedNew, column: nil) }
+                section(String(localized: "Selected Cells")) {
+                    action(String(localized: "Confirm Best Candidate"), "checkmark") { model.perform(GridViewController.csvWikidataConfirmBest, column: nil) }
+                    action(String(localized: "Mark as New Item"), "plus.square") { model.perform(GridViewController.csvWikidataMarkNew, column: nil) }
+                    action(String(localized: "Reset Reconciliation"), "arrow.uturn.backward") { model.perform(GridViewController.csvWikidataReset, column: nil) }
+                    action(String(localized: "All Unconfirmed in Column as New Item"), "plus.square.on.square") { model.perform(GridViewController.csvWikidataMarkUnconfirmedNew, column: nil) }
                 }
 
                 section("QuickStatements") {
-                    action("Schema …", "list.bullet.rectangle") { model.perform(GridViewController.csvQuickStatementsSchema, column: nil) }
-                    action("Exportieren …", "square.and.arrow.up") { model.perform(GridViewController.csvQuickStatementsExport, column: nil) }
+                    action(String(localized: "Schema…"), "list.bullet.rectangle") { model.perform(GridViewController.csvQuickStatementsSchema, column: nil) }
+                    action(String(localized: "Export…"), "square.and.arrow.up") { model.perform(GridViewController.csvQuickStatementsExport, column: nil) }
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Toggle("Kandidaten in der Tabelle zeigen", isOn: $model.inlineCandidates)
+                    Toggle("Show candidates in the table", isOn: $model.inlineCandidates)
                         .controlSize(.small)
                     if let r = model.inlineDisabledReason {
                         Text(r).font(.caption2).foregroundStyle(.secondary)
@@ -142,14 +142,14 @@ struct WikidataSidebarView: View {
 
                 Divider()
                 HStack {
-                    Text("Facetten").font(.subheadline.bold())
+                    Text("Facets").font(.subheadline.bold())
                     Spacer()
                     if model.anyActive {
-                        Button("Alle zurücksetzen") { model.resetAll() }.controlSize(.small)
+                        Button("Reset All") { model.resetAll() }.controlSize(.small)
                     }
                 }
                 if model.columns.isEmpty {
-                    Text("Noch keine Wikidata-Spalte. Gleiche eine Spalte ab, dann erscheinen hier Facetten nach Urteil und Score.")
+                    Text("No Wikidata column yet. Reconcile a column, then facets by judgment and score appear here.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -158,7 +158,7 @@ struct WikidataSidebarView: View {
                 }
                 let addable = model.columns.filter { !model.shown.contains($0.id) }
                 if !addable.isEmpty {
-                    Menu("Facette hinzufügen") {
+                    Menu("Add Facet") {
                         ForEach(addable) { c in Button(c.title) { model.add(c.id) } }
                     }
                     .controlSize(.small)
@@ -186,7 +186,7 @@ struct WikidataSidebarView: View {
     }
 }
 
-/// Karte je Spalte: Urteil (Status) und Score (Histogramm + Bereich).
+/// Card per column: judgment (status) and score (histogram + range).
 struct FacetCard: View {
     @ObservedObject var model: WikidataPanelModel
     let column: Int
@@ -208,20 +208,20 @@ struct FacetCard: View {
                 Text(model.title(column)).font(.callout.bold()).lineLimit(1)
                 Spacer(minLength: 0)
                 if facet.isActive {
-                    Button("Zurücksetzen") {
+                    Button("Reset") {
                         lo = 0; hi = 100; includeNoScore = true
                         model.setFacet(column, nil)
                     }
                     .buttonStyle(.link).font(.caption)
                 }
                 Menu {
-                    Button("Abgleich fortsetzen …") { model.perform(GridViewController.csvWikidataReconcile, column: column) }
-                    Button("Werte hinzufügen …") { model.perform(GridViewController.csvWikidataExtend, column: column) }
-                    Button("Unbestätigte zeigen") { model.perform(GridViewController.csvWikidataShowUnconfirmed, column: column) }
-                    Button("Alle unbestätigten als neues Item") { model.perform(GridViewController.csvWikidataMarkUnconfirmedNew, column: column) }
-                    Button("Als Text (QID, Label)") { model.perform(GridViewController.csvWikidataAsText, column: column) }
+                    Button("Continue Reconciliation…") { model.perform(GridViewController.csvWikidataReconcile, column: column) }
+                    Button("Add Values…") { model.perform(GridViewController.csvWikidataExtend, column: column) }
+                    Button("Show Unconfirmed") { model.perform(GridViewController.csvWikidataShowUnconfirmed, column: column) }
+                    Button("All Unconfirmed as New Item") { model.perform(GridViewController.csvWikidataMarkUnconfirmedNew, column: column) }
+                    Button("As Text (QID, Label)") { model.perform(GridViewController.csvWikidataAsText, column: column) }
                     Divider()
-                    Button("Facette entfernen") { model.remove(column) }
+                    Button("Remove Facet") { model.remove(column) }
                 } label: { Image(systemName: "ellipsis.circle") }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
@@ -246,7 +246,7 @@ struct FacetCard: View {
 
     private var judgmentList: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Urteil").font(.caption).foregroundStyle(.secondary)
+            Text("Judgment").font(.caption).foregroundStyle(.secondary)
             ForEach(WDFacet.Judgment.allCases) { j in
                 let n = counts.judgments[j] ?? 0
                 let selected = facet.judgments?.contains(j) == true
@@ -277,22 +277,22 @@ struct FacetCard: View {
     private var scoreFacet: some View {
         let total = counts.histogram.reduce(0, +)
         VStack(alignment: .leading, spacing: 4) {
-            Text("Score des besten Kandidaten").font(.caption).foregroundStyle(.secondary)
+            Text("Score of the best candidate").font(.caption).foregroundStyle(.secondary)
             if total == 0 {
-                Text("Keine Kandidaten mit Score.").font(.caption).foregroundStyle(.tertiary)
+                Text("No candidates with a score.").font(.caption).foregroundStyle(.tertiary)
             } else {
                 Histogram(bins: counts.histogram, lo: lo, hi: hi)
                     .frame(height: 46)
                 HStack {
                     Text("\(Int(lo)) – \(Int(hi))").font(.caption.monospacedDigit())
                     Spacer()
-                    Text("\(selectedCount.formatted()) Zellen").font(.caption).foregroundStyle(.secondary)
+                    Text("\(selectedCount.formatted()) cells").font(.caption).foregroundStyle(.secondary)
                 }
                 Slider(value: $lo, in: 0...100, step: 1) { editing in if !editing { applyScore() } }
                     .controlSize(.mini)
                 Slider(value: $hi, in: 0...100, step: 1) { editing in if !editing { applyScore() } }
                     .controlSize(.mini)
-                Toggle("Ohne Score (\(counts.noScore.formatted()))", isOn: $includeNoScore)
+                Toggle("Without score (\(counts.noScore.formatted()))", isOn: $includeNoScore)
                     .controlSize(.small)
                     .onChange(of: includeNoScore) { _, _ in applyScore() }
             }
@@ -311,7 +311,7 @@ struct FacetCard: View {
     }
 }
 
-/// Balken je Score (0…100), gewählter Bereich in Akzentfarbe.
+/// Bar per score (0…100), chosen range in the accent color.
 struct Histogram: View {
     let bins: [Int]
     let lo: Double
@@ -322,7 +322,7 @@ struct Histogram: View {
             let maxN = max(1, bins.max() ?? 1)
             let w = size.width / CGFloat(bins.count)
             for (i, n) in bins.enumerated() where n > 0 {
-                // Wurzel-Skala: einzelne Ausreißer bleiben sichtbar
+                // square-root scale: single outliers stay visible
                 let h = max(1, size.height * CGFloat((Double(n) / Double(maxN)).squareRoot()))
                 let r = CGRect(x: CGFloat(i) * w, y: size.height - h, width: max(1, w - 0.5), height: h)
                 let inside = Double(i) >= min(lo, hi) && Double(i) <= max(lo, hi)

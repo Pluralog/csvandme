@@ -1,6 +1,6 @@
 import Foundation
 
-/// Statistik über markierte Zellen (Statusleiste).
+/// Statistics over selected cells (status bar).
 public struct SelectionStats: Equatable, Sendable {
     public var cells = 0
     public var filled = 0
@@ -14,7 +14,7 @@ public struct SelectionStats: Equatable, Sendable {
 
     public var mean: Double? { numbers > 0 ? sum / Double(numbers) : nil }
 
-    /// `values` liefert (Text, Zahlwert) je Zelle.
+    /// `values` delivers (text, numeric value) per cell.
     public static func compute<S: Sequence>(_ values: S, cancel: CancelToken? = nil) -> SelectionStats?
     where S.Element == (String, Double?) {
         var s = SelectionStats()

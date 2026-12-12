@@ -2,8 +2,7 @@ import CMCore
 import CMWikidata
 import SwiftUI
 
-/// „Wikidata ▸ Werte hinzufügen …“: je Property eine neue Spalte mit
-/// (mehreren) Werten und Qualifikatoren.
+/// “Wikidata ▸ Add Values…”: one new column per property with (several) values and qualifiers.
 @MainActor
 final class ExtendModel: ObservableObject {
     enum QualifierChoice: String, CaseIterable, Identifiable {
@@ -11,9 +10,9 @@ final class ExtendModel: ObservableObject {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .none: "Keine"
-            case .all: "Alle"
-            case .selected: "Nur diese:"
+            case .none: String(localized: "None")
+            case .all: String(localized: "All")
+            case .selected: String(localized: "Only these:")
             }
         }
     }
@@ -114,7 +113,7 @@ final class ExtendModel: ObservableObject {
                 }
                 self.running = false
                 self.onApply?(ColumnBuild(afterViewCol: self.viewCol, titles: titles, rows: rows, values: values,
-                                          removeSourceColumns: [], actionName: "Werte aus Wikidata hinzufügen"))
+                                          removeSourceColumns: [], actionName: String(localized: "Add Values from Wikidata")))
                 self.onClose?()
             } catch is CancellationError {
                 self?.running = false
@@ -138,8 +137,8 @@ struct ExtendView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            header("plus.rectangle.on.rectangle", "Werte aus Wikidata hinzufügen",
-                   "Je Property eine neue Spalte rechts von „\(model.title)“")
+            header("plus.rectangle.on.rectangle", String(localized: "Add values from Wikidata"),
+                   String(localized: "One new column per property, right of “\(model.title)”"))
             Form {
                 Section {
                     LabeledContent("Properties") {
@@ -147,16 +146,16 @@ struct ExtendView: View {
                             ForEach(model.properties) { p in
                                 EntityChip(ref: p) { model.properties.removeAll { $0.id == p.id } }
                             }
-                            EntitySearchField(kind: .property, placeholder: "Property suchen, z. B. ist ein(e), Einwohnerzahl …") { p in
+                            EntitySearchField(kind: .property, placeholder: String(localized: "Search property, e.g. instance of, population …")) { p in
                                 if !model.properties.contains(where: { $0.id == p.id }) { model.properties.append(p) }
                             }
                         }
                     }
-                    Picker("Rang", selection: $model.rank) {
+                    Picker("Rank", selection: $model.rank) {
                         ForEach(WDClaims.RankMode.allCases) { Text($0.title).tag($0) }
                     }
                     HStack {
-                        Picker("Qualifikatoren", selection: $model.qualifiers) {
+                        Picker("Qualifiers", selection: $model.qualifiers) {
                             ForEach(ExtendModel.QualifierChoice.allCases) { Text($0.title).tag($0) }
                         }
                         if model.qualifiers == .selected {
@@ -168,7 +167,7 @@ struct ExtendView: View {
             .formStyle(.grouped)
             .frame(maxHeight: 340)
 
-            Label("Abgefragt werden nur die QIDs der bestätigten Zellen — bei www.wikidata.org. Höchstens \(WDClaims.maxValues) Werte je Zelle.",
+            Label("Only the QIDs of confirmed cells are queried — at www.wikidata.org. At most \(WDClaims.maxValues) values per cell.",
                   systemImage: "info.circle")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -181,13 +180,13 @@ struct ExtendView: View {
             }
             HStack {
                 if let n = model.itemCount {
-                    Text("\(n.formatted()) verschiedene Items").font(.caption).foregroundStyle(.secondary)
+                    Text("\(n.formatted()) different items").font(.caption).foregroundStyle(.secondary)
                 } else {
                     ProgressView().controlSize(.small)
                 }
                 Spacer()
-                Button("Abbrechen") { model.close() }.keyboardShortcut(.cancelAction)
-                Button("Hinzufügen") { model.start() }.keyboardShortcut(.defaultAction).disabled(!model.canStart)
+                Button("Cancel") { model.close() }.keyboardShortcut(.cancelAction)
+                Button("Add") { model.start() }.keyboardShortcut(.defaultAction).disabled(!model.canStart)
             }
         }
         .padding(18)
@@ -202,7 +201,7 @@ final class CandidateModel: ObservableObject {
     @Published var cell: WDCell
     @Published var applyToAll = true
     let identicalCount: Int
-    /// neue Zelle (nil = Zelle leeren), für alle gleichen?
+    /// new cell (nil = clear the cell), for all identical ones?
     var onCommit: ((WDCell?, Bool) -> Void)?
     var onEditRaw: (() -> Void)?
 
@@ -272,12 +271,12 @@ struct CandidateView: View {
                 Text(model.cell.status.title).font(.caption).foregroundStyle(.secondary)
             }
             if let p = model.cell.property {
-                Text("Werte von \(p)").font(.caption).foregroundStyle(.secondary)
+                Text("Values of \(p)").font(.caption).foregroundStyle(.secondary)
             }
 
             if !model.cell.values.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(model.cell.status == .candidates ? "Bereits bestätigt" : "Werte").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text(model.cell.status == .candidates ? "Already confirmed" : "Values").font(.caption.bold()).foregroundStyle(.secondary)
                     ForEach(Array(model.cell.values.enumerated()), id: \.offset) { _, v in
                         HStack(alignment: .firstTextBaseline) {
                             Text(v.displayText).lineLimit(1)
@@ -291,7 +290,7 @@ struct CandidateView: View {
                             Spacer()
                             if model.cell.property == nil {
                                 Button { model.remove(v) } label: { Image(systemName: "minus.circle") }
-                                    .buttonStyle(.plain).help("Wert entfernen")
+                                    .buttonStyle(.plain).help("Remove value")
                             }
                         }
                     }
@@ -300,7 +299,7 @@ struct CandidateView: View {
 
             if !model.cell.candidates.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Kandidaten").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text("Candidates").font(.caption.bold()).foregroundStyle(.secondary)
                     ForEach(Array(model.cell.candidates.enumerated()), id: \.offset) { _, c in
                         candidateRow(c)
                     }
@@ -309,8 +308,8 @@ struct CandidateView: View {
 
             if model.cell.property == nil {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Anderes Item suchen").font(.caption.bold()).foregroundStyle(.secondary)
-                    EntitySearchField(kind: .entity, placeholder: "Suchen oder QID eingeben",
+                    Text("Search other item").font(.caption.bold()).foregroundStyle(.secondary)
+                    EntitySearchField(kind: .entity, placeholder: String(localized: "Search or enter QID"),
                                       initialText: model.cell.query ?? "") { r in
                         model.choose(WDValue(id: r.id, label: r.name), add: false)
                     }
@@ -318,21 +317,21 @@ struct CandidateView: View {
 
                 Divider()
                 HStack {
-                    Button("Neues Item") { model.markNew(); close() }
-                    Button("Kein Treffer") { model.markNone(); close() }
-                    Button("Zurücksetzen") { model.reset() }
+                    Button("New Item") { model.markNew(); close() }
+                    Button("No Match") { model.markNone(); close() }
+                    Button("Reset") { model.reset() }
                     Spacer()
-                    Button("JSON bearbeiten …") { model.onEditRaw?() }
+                    Button("Edit JSON…") { model.onEditRaw?() }
                 }
                 .controlSize(.small)
                 if model.identicalCount > 1 {
-                    Toggle("Für alle \(model.identicalCount.formatted()) gleichen Zellen", isOn: $model.applyToAll)
+                    Toggle("For all \(model.identicalCount.formatted()) identical cells", isOn: $model.applyToAll)
                         .controlSize(.small)
                 }
             } else {
                 HStack {
                     Spacer()
-                    Button("JSON bearbeiten …") { model.onEditRaw?() }.controlSize(.small)
+                    Button("Edit JSON…") { model.onEditRaw?() }.controlSize(.small)
                 }
             }
         }
@@ -359,11 +358,11 @@ struct CandidateView: View {
                     .frame(width: 44)
                     .help("Score \(Int(s))")
             }
-            Button("Übernehmen") { model.choose(c, add: false); close() }
+            Button("Apply") { model.choose(c, add: false); close() }
                 .controlSize(.small)
             Button { model.choose(c, add: true) } label: { Image(systemName: "plus") }
                 .controlSize(.small)
-                .help("Als weiteren Wert hinzufügen")
+                .help("Add as further value")
         }
     }
 }

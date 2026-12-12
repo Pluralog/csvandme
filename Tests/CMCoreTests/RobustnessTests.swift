@@ -1,13 +1,12 @@
 import XCTest
 @testable import CMCore
 
-/// Kaputte oder bösartige Eingaben dürfen nur Fehler liefern, nie abstürzen
-/// oder hängen.
+/// Broken or malicious input may only produce errors, never crash or hang.
 final class RobustnessTests: XCTestCase {
     private func le16(_ v: Int) -> [UInt8] { [UInt8(v & 0xFF), UInt8(v >> 8 & 0xFF)] }
     private func le32(_ v: Int) -> [UInt8] { le16(v & 0xFFFF) + le16(v >> 16 & 0xFFFF) }
 
-    /// Lokaler Header + ein Central-Directory-Eintrag mit frei wählbaren Feldern.
+    /// Local header + a central directory entry with freely chosen fields.
     private func zip(nameLen: Int, name: [UInt8], method: Int = 0, csize: Int = 0, usize: Int = 0, offset: Int = 0) -> Data {
         var d: [UInt8] = [0x50, 0x4B, 0x03, 0x04] + Array(repeating: 0, count: 26)
         let cd = d.count
@@ -28,7 +27,7 @@ final class RobustnessTests: XCTestCase {
     }
 
     func testZipBombSizeRejected() throws {
-        // Behauptet 4 GB aus 0 Byte — darf nicht reserviert werden.
+        // Claims 4 GB from 0 bytes — must not be reserved.
         let z = try ZipReader(data: zip(nameLen: 1, name: [0x61], method: 8, csize: 0, usize: 0xFFFF_FFF0))
         XCTAssertThrowsError(try z.extract("a"))
     }
@@ -40,15 +39,15 @@ final class RobustnessTests: XCTestCase {
         XCTAssertThrowsError(try GREL.parse(String(repeating: "-", count: n) + "1"))
         XCTAssertThrowsError(try GREL.parse(Array(repeating: "1", count: n).joined(separator: "+")))
         XCTAssertThrowsError(try GREL.parse("value" + String(repeating: ".trim()", count: n)))
-        // Übliche Ausdrücke bleiben erlaubt.
+        // Common expressions stay allowed.
         XCTAssertNoThrow(try GREL.parse(Array(repeating: "1", count: 150).joined(separator: "+")))
         XCTAssertThrowsError(try GREL.parse(Array(repeating: "1", count: 250).joined(separator: "+")))
         XCTAssertNoThrow(try GREL.parse(String(repeating: "(", count: 50) + "1" + String(repeating: ")", count: 50)))
     }
 
     func testGRELEvaluatesAtLimitOnBackgroundThread() throws {
-        // Auswertung läuft im Hintergrund mit kleinem Stack (512 KB). Release
-        // schafft > 500 Ebenen, Debug-Frames sind viel größer — daher hier 100.
+        // Evaluation runs in the background with a small stack (512 KB). Release manages > 500
+        // levels, debug frames are much larger — hence 100 here.
         let p = try GREL.parse(Array(repeating: "1", count: 100).joined(separator: "+"))
         let done = expectation(description: "ausgewertet")
         DispatchQueue.global().async {
@@ -77,8 +76,8 @@ final class RobustnessTests: XCTestCase {
         }
     }
 
-    /// Wird das Original nach dem Öffnen gekürzt, bleibt der Inhalt lesbar
-    /// (APFS-Klon) — vorher: SIGBUS.
+    /// If the original is truncated after opening, the content stays readable (APFS clone) —
+    /// before: SIGBUS.
     func testMappedFileSurvivesTruncation() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

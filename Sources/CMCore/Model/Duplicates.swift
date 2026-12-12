@@ -1,30 +1,30 @@
 import Foundation
 
-/// Wie Werte verglichen werden.
+/// How values are compared.
 public enum DuplicateMatch: String, CaseIterable, Sendable {
-    /// Genau gleich (mit den Optionen Groß/klein, Leerzeichen).
+    /// Exactly equal (with the options case and spaces).
     case exact
-    /// OpenRefine-Fingerprint: Groß/klein, Akzente, Satzzeichen und Wortreihenfolge egal.
+    /// OpenRefine fingerprint: case, accents, punctuation and word order don't matter.
     case fingerprint
-    /// Kölner Phonetik je Wort: gleich klingende Schreibweisen (Meier/Mayr).
+    /// Cologne phonetics per word: spellings that sound alike (Meier/Mayr).
     case phonetic
 
     public var title: String {
         switch self {
-        case .exact: "Genau"
-        case .fingerprint: "Unscharf (Fingerprint)"
-        case .phonetic: "Gleicher Klang (Kölner Phonetik)"
+        case .exact: String(localized: "Exact")
+        case .fingerprint: String(localized: "Fuzzy (fingerprint)")
+        case .phonetic: String(localized: "Same sound (Cologne phonetics)")
         }
     }
 }
 
 public struct DuplicateOptions: Equatable, Sendable {
     public var match = DuplicateMatch.exact
-    /// Groß-/Kleinschreibung egal („Köln“ = „KÖLN“).
+    /// Ignore case (“Köln” = “KÖLN”).
     public var ignoreCase = false
-    /// Leerzeichen am Rand und mehrfache Leerzeichen egal.
+    /// Ignore surrounding and repeated spaces.
     public var trim = true
-    /// Zeilen, deren Vergleichsspalten alle leer sind, nicht als Duplikate zählen.
+    /// Don't count rows whose compared columns are all empty as duplicates.
     public var skipEmpty = true
 
     public init(match: DuplicateMatch = .exact, ignoreCase: Bool = false, trim: Bool = true, skipEmpty: Bool = true) {
@@ -36,31 +36,31 @@ public struct DuplicateOptions: Equatable, Sendable {
 }
 
 public struct DuplicateGroup: Sendable {
-    /// Werte der ersten Zeile in den Vergleichsspalten.
+    /// Values of the first row in the compared columns.
     public let values: [String]
     public let count: Int
 }
 
 public struct DuplicateResult: Sendable {
-    /// Gruppen mit mindestens zwei gleichen Zeilen.
+    /// Groups with at least two equal rows.
     public let groupCount: Int
-    /// Wiederholungen: jede Zeile einer Gruppe außer der ersten (zum Löschen).
+    /// Repetitions: every row of a group except the first (to delete).
     public let repeats: [Int32]
-    /// Alle Zeilen, die zu einer Gruppe gehören (in Tabellenreihenfolge).
+    /// All rows belonging to a group (in table order).
     public let members: [Int32]
-    /// Die größten Gruppen (höchstens 50) für die Anzeige.
+    /// The largest groups (at most 50) for display.
     public let largest: [DuplicateGroup]
 }
 
 public enum Duplicates {
-    /// Sucht gleiche Zeilen in `rows` (Quellzeilen in Tabellenreihenfolge),
-    /// verglichen über die Quellspalten `columns`.
+    /// Finds equal rows in `rows` (source rows in table order), compared via the source columns
+    /// `columns`.
     public static func find(_ input: PipelineInput, rows: [Int32], columns: [Int], options: DuplicateOptions,
                             cancel: CancelToken? = nil) -> DuplicateResult? {
         guard !columns.isEmpty else { return DuplicateResult(groupCount: 0, repeats: [], members: [], largest: []) }
         let reader = ValueReader(input)
         let n = rows.count
-        // Schlüssel parallel bauen (Feld lesen ist der teure Teil), dann zählen.
+        // Build keys in parallel (reading fields is the expensive part), then count.
         var keys = [String?](repeating: nil, count: n)
         let chunks = (n + Pipeline.chunk - 1) / Pipeline.chunk
         keys.withUnsafeMutableBufferPointer { buf in
@@ -126,7 +126,7 @@ public enum Duplicates {
             parts.append(v)
         }
         if o.skipEmpty && allEmpty { return nil }
-        // Trenner, der in Zelltexten praktisch nie vorkommt.
+        // Separator that practically never occurs in cell texts.
         return parts.joined(separator: "\u{1F}")
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Spalte, die in beiden Tabellen verglichen wird (Quellspalten).
+/// Column compared in both tables (source columns).
 public struct DiffColumn: Sendable, Equatable {
     public let title: String
     public let a: Int
@@ -24,18 +24,18 @@ public struct DiffOptions: Equatable, Sendable {
 public struct ChangedRow: Sendable {
     public let a: Int32
     public let b: Int32
-    /// Indizes in `columns` mit unterschiedlichem Wert.
+    /// Indices into `columns` with different values.
     public let columns: [Int]
 }
 
 public struct TableDiffResult: Sendable {
-    /// Nur in B (der anderen Datei) — Quellzeilen von B.
+    /// Only in B (the other file) — source rows of B.
     public let added: [Int32]
-    /// Nur in A (diese Datei) — Quellzeilen von A.
+    /// Only in A (this file) — source rows of A.
     public let removed: [Int32]
     public let changed: [ChangedRow]
     public let unchanged: Int
-    /// Schlüssel, die in A bzw. B mehrfach vorkommen (in Reihenfolge gepaart).
+    /// Keys that occur several times in A or B (paired in order).
     public let duplicateKeysA: Int
     public let duplicateKeysB: Int
 
@@ -43,13 +43,13 @@ public struct TableDiffResult: Sendable {
     public var isEqual: Bool { added.isEmpty && removed.isEmpty && changed.isEmpty }
 }
 
-/// Vergleicht zwei Tabellen: über Schlüsselspalten (leer = Zeilenposition).
+/// Compares two tables: via key columns (empty = row position).
 public enum TableDiff {
     public static func compare(a: TableSnapshot, aRows: [Int32], b: TableSnapshot, bRows: [Int32],
                                keys: [DiffColumn], columns: [DiffColumn], options: DiffOptions = DiffOptions(),
                                cancel: CancelToken? = nil) -> TableDiffResult? {
         func norm(_ s: String) -> String {
-            // Wikidata-Zellen: gleich, wenn die QIDs gleich sind
+            // Wikidata cells: equal if the QIDs are equal
             let s = CellDisplay.compareKey(s)
             var v = options.trim ? s.trimmingCharacters(in: .whitespacesAndNewlines) : s
             if options.ignoreCase { v = v.lowercased() }
@@ -93,7 +93,7 @@ public enum TableDiff {
             added = bRows.filter { !used.contains($0) }
         }
 
-        // Werte vergleichen — parallel über Blöcke
+        // compare values — in parallel over chunks
         let n = pairs.count
         let chunk = 16_384
         let chunks = max(1, (n + chunk - 1) / chunk)
@@ -120,22 +120,22 @@ public enum TableDiff {
                                duplicateKeysA: dupA, duplicateKeysB: dupB)
     }
 
-    /// Bericht als Tabelle: eine Zeile je Unterschied.
+    /// Report as a table: one row per difference.
     public static func report(_ r: TableDiffResult, a: TableSnapshot, b: TableSnapshot,
                               keys: [DiffColumn], columns: [DiffColumn]) -> [[String]] {
         func keyText(_ t: TableSnapshot, _ row: Int32, _ useA: Bool) -> String {
-            if keys.isEmpty { return "Zeile \(row + 1)" }
+            if keys.isEmpty { return String(localized: "Row \(row + 1)") }
             return keys.map { t.value(Int(row), useA ? $0.a : $0.b) }.joined(separator: " | ")
         }
-        var out: [[String]] = [["Status", "Schlüssel", "Spalte", "Wert hier", "Wert in anderer Datei"]]
+        var out: [[String]] = [[String(localized: "Status"), String(localized: "Key"), String(localized: "Column"), String(localized: "Value here"), String(localized: "Value in other file")]]
         for c in r.changed {
             for j in c.columns {
                 let col = columns[j]
-                out.append(["geändert", keyText(a, c.a, true), col.title, a.value(Int(c.a), col.a), b.value(Int(c.b), col.b)])
+                out.append([String(localized: "changed"), keyText(a, c.a, true), col.title, a.value(Int(c.a), col.a), b.value(Int(c.b), col.b)])
             }
         }
-        for row in r.removed { out.append(["nur hier", keyText(a, row, true), "", "", ""]) }
-        for row in r.added { out.append(["nur in anderer Datei", keyText(b, row, false), "", "", ""]) }
+        for row in r.removed { out.append([String(localized: "only here"), keyText(a, row, true), "", "", ""]) }
+        for row in r.added { out.append([String(localized: "only in other file"), keyText(b, row, false), "", "", ""]) }
         return out
     }
 }

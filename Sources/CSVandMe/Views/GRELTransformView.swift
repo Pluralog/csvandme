@@ -1,46 +1,46 @@
 import CMCore
 import SwiftUI
 
-/// Fertige Umwandlungen als GREL-Vorlagen (ersetzen eigene „feste“ Funktionen).
+/// Ready-made transformations as GREL templates (replace dedicated “fixed” functions).
 struct GRELTemplate: Identifiable {
     var id: String { title }
     let title: String
     let expression: String
 
     static let all: [(group: String, items: [GRELTemplate])] = [
-        ("Text", [
-            GRELTemplate(title: "Leerzeichen bereinigen", expression: "value.trim().replace(/\\s+/, \" \")"),
-            GRELTemplate(title: "GROSSBUCHSTABEN", expression: "value.toUppercase()"),
-            GRELTemplate(title: "kleinbuchstaben", expression: "value.toLowercase()"),
-            GRELTemplate(title: "Wörter Groß Schreiben", expression: "value.toTitlecase()"),
-            GRELTemplate(title: "HTML-Entities auflösen (&amp;uuml; → ü)", expression: "value.unescape(\"html\")"),
-            GRELTemplate(title: "Nur Ziffern behalten", expression: "value.replace(/\\D/, \"\")"),
-            GRELTemplate(title: "Postleitzahl auf 5 Stellen", expression: "value.trim().padLeft(5)"),
+        (String(localized: "Text"), [
+            GRELTemplate(title: String(localized: "Clean up spaces"), expression: "value.trim().replace(/\\s+/, \" \")"),
+            GRELTemplate(title: String(localized: "UPPERCASE"), expression: "value.toUppercase()"),
+            GRELTemplate(title: String(localized: "lowercase"), expression: "value.toLowercase()"),
+            GRELTemplate(title: String(localized: "Capitalize Words"), expression: "value.toTitlecase()"),
+            GRELTemplate(title: String(localized: "Decode HTML entities (&amp;uuml; → ü)"), expression: "value.unescape(\"html\")"),
+            GRELTemplate(title: String(localized: "Keep only digits"), expression: "value.replace(/\\D/, \"\")"),
+            GRELTemplate(title: String(localized: "Postal code to 5 digits"), expression: "value.trim().padLeft(5)"),
         ]),
-        ("Datum", [
-            GRELTemplate(title: "Datum → 12.03.2024", expression: "value.toDate().toString(\"dd.MM.yyyy\")"),
-            GRELTemplate(title: "Datum → 2024-03-12 (ISO)", expression: "value.toDate().toString(\"yyyy-MM-dd\")"),
-            GRELTemplate(title: "Datum → Jahr", expression: "value.toDate().datePart(\"years\")"),
-            GRELTemplate(title: "Datum → Wochentag", expression: "value.toDate().datePart(\"weekday\")"),
-            GRELTemplate(title: "Alter in Jahren", expression: "diff(now(), value.toDate(), \"years\")"),
+        (String(localized: "Date"), [
+            GRELTemplate(title: String(localized: "Date → 12.03.2024"), expression: "value.toDate().toString(\"dd.MM.yyyy\")"),
+            GRELTemplate(title: String(localized: "Date → 2024-03-12 (ISO)"), expression: "value.toDate().toString(\"yyyy-MM-dd\")"),
+            GRELTemplate(title: String(localized: "Date → year"), expression: "value.toDate().datePart(\"years\")"),
+            GRELTemplate(title: String(localized: "Date → weekday"), expression: "value.toDate().datePart(\"weekday\")"),
+            GRELTemplate(title: String(localized: "Age in years"), expression: "diff(now(), value.toDate(), \"years\")"),
         ]),
-        ("Zahlen", [
-            GRELTemplate(title: "Text → Zahl (Dateiformat)", expression: "value.toNumber()"),
-            GRELTemplate(title: "Zahl → englisch (1234.56)", expression: "value.toNumber().toString()"),
-            GRELTemplate(title: "Zahl → deutsch, 2 Stellen (1.234,56)", expression: "formatNumber(value.toNumber(), 2)"),
-            GRELTemplate(title: "Runden auf 2 Stellen", expression: "round(value.toNumber(), 2)"),
+        (String(localized: "Numbers"), [
+            GRELTemplate(title: String(localized: "Text → number (file format)"), expression: "value.toNumber()"),
+            GRELTemplate(title: String(localized: "Number → English (1234.56)"), expression: "value.toNumber().toString()"),
+            GRELTemplate(title: String(localized: "Number → file format, 2 decimals (1.234,56)"), expression: "formatNumber(value.toNumber(), 2)"),
+            GRELTemplate(title: String(localized: "Round to 2 decimals"), expression: "round(value.toNumber(), 2)"),
         ]),
-        ("Teilen & Extrahieren", [
-            GRELTemplate(title: "Teil vor dem ersten Komma", expression: "value.split(\",\")[0].trim()"),
-            GRELTemplate(title: "Letztes Wort", expression: "value.trim().split(\" \")[-1]"),
-            GRELTemplate(title: "Domain aus E-Mail", expression: "value.partition(\"@\")[2]"),
-            GRELTemplate(title: "Domain aus URL", expression: "value.replace(/^\\w+:\\/\\/(www\\.)?/, \"\").split(\"/\")[0]"),
-            GRELTemplate(title: "Letzter Pfadteil einer URL", expression: "value.chomp(\"/\").split(\"/\")[-1]"),
+        (String(localized: "Split & Extract"), [
+            GRELTemplate(title: String(localized: "Part before the first comma"), expression: "value.split(\",\")[0].trim()"),
+            GRELTemplate(title: String(localized: "Last word"), expression: "value.trim().split(\" \")[-1]"),
+            GRELTemplate(title: String(localized: "Domain from email"), expression: "value.partition(\"@\")[2]"),
+            GRELTemplate(title: String(localized: "Domain from URL"), expression: "value.replace(/^\\w+:\\/\\/(www\\.)?/, \"\").split(\"/\")[0]"),
+            GRELTemplate(title: String(localized: "Last path segment of a URL"), expression: "value.chomp(\"/\").split(\"/\")[-1]"),
         ]),
-        ("Vergleichen", [
-            GRELTemplate(title: "Vergleichsschlüssel (Fingerprint)", expression: "value.fingerprint()"),
-            GRELTemplate(title: "Lautschlüssel (Kölner Phonetik)", expression: "value.phonetic(\"cologne\")"),
-            GRELTemplate(title: "Leer → „k. A.“", expression: "if(isBlank(value), \"k. A.\", value)"),
+        (String(localized: "Compare"), [
+            GRELTemplate(title: String(localized: "Comparison key (fingerprint)"), expression: "value.fingerprint()"),
+            GRELTemplate(title: String(localized: "Sound key (Cologne phonetics)"), expression: "value.phonetic(\"cologne\")"),
+            GRELTemplate(title: String(localized: "Empty → “n/a”"), expression: String(localized: "if(isBlank(value), \"n/a\", value)")),
         ]),
     ]
 }
@@ -52,9 +52,9 @@ final class GRELTransformModel: ObservableObject {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .keep: "Originalwert behalten"
-            case .blank: "Zelle leeren"
-            case .message: "Fehlermeldung eintragen"
+            case .keep: String(localized: "Keep original value")
+            case .blank: String(localized: "Clear cell")
+            case .message: String(localized: "Enter error message")
             }
         }
     }
@@ -86,7 +86,7 @@ final class GRELTransformModel: ObservableObject {
     private var program: GRELProgram?
     private var work: DispatchWorkItem?
     private var token: CancelToken?
-    /// Ergebnis des letzten vollständigen Laufs (für „Übernehmen“).
+    /// Result of the last complete run (for “Apply”).
     private var computed: (key: String, changes: [(row: Int, col: Int, value: String?)])?
 
     init(targets: [AITarget], columns: [AIColumn], reader: CellReader, expression: String = "") {
@@ -95,7 +95,7 @@ final class GRELTransformModel: ObservableObject {
         self.reader = reader
         cellCount = targets.reduce(0) { $0 + $1.viewRows.count }
         self.expression = expression
-        newColumnTitle = targets.count == 1 ? targets[0].title + " (neu)" : ""
+        newColumnTitle = targets.count == 1 ? targets[0].title + String(localized: " (new)") : ""
         schedule(immediately: true)
     }
 
@@ -104,8 +104,8 @@ final class GRELTransformModel: ObservableObject {
 
     var scopeText: String {
         let cells = "\(cellCount.formatted()) \(cellCount == 1 ? "Zelle" : "Zellen")"
-        if targets.count == 1 { return "Spalte „\(targets[0].title)“ · \(cells)" }
-        return "\(targets.count) Spalten · \(cells)"
+        if targets.count == 1 { return String(localized: "Column “\(targets[0].title)” · \(cells)") }
+        return String(localized: "\(targets.count) columns · \(cells)")
     }
 
     var columnTitles: [String] { columns.map(\.title) }
@@ -145,7 +145,7 @@ final class GRELTransformModel: ObservableObject {
         }
         let job = makeJob()
         preview = job.previewRows()
-        // Alle Zellen im Hintergrund: Zahl der Änderungen und Fehler
+        // All cells in the background: number of changes and errors
         let token = CancelToken()
         self.token = token
         computing = true
@@ -156,10 +156,10 @@ final class GRELTransformModel: ObservableObject {
                 guard let self, self.token === token, let r else { return }
                 self.computing = false
                 self.computed = (key, r.changes)
-                var s = "\(r.changes.count.formatted()) von \(self.cellCount.formatted()) Zellen ändern sich"
+                var s = String(localized: "\(r.changes.count.formatted()) of \(self.cellCount.formatted()) cells change")
                 if r.errors > 0 {
-                    s += " · \(r.errors.formatted()) Fehler"
-                    if let m = r.firstError { s += " (z. B. \(m))" }
+                    s += String(localized: " · \(r.errors.formatted()) errors")
+                    if let m = r.firstError { s += String(localized: " (e.g. \(m))") }
                 }
                 self.stats = s
             }
@@ -175,9 +175,9 @@ final class GRELTransformModel: ObservableObject {
 
     func apply() {
         guard canApply else { return }
-        let name = "GREL: " + (expression.count > 40 ? String(expression.prefix(40)) + "…" : expression)
+        let name = String(localized: "GREL: ") + (expression.count > 40 ? String(expression.prefix(40)) + "…" : expression)
         let title = newColumn && canCreateColumn ? (newColumnTitle.trimmingCharacters(in: .whitespaces).isEmpty
-            ? "Ergebnis" : newColumnTitle.trimmingCharacters(in: .whitespaces)) : nil
+            ? String(localized: "Result") : newColumnTitle.trimmingCharacters(in: .whitespaces)) : nil
         if let c = computed, c.key == key {
             onApply?(c.changes, name, title)
             onClose?()
@@ -201,7 +201,7 @@ final class GRELTransformModel: ObservableObject {
     }
 }
 
-/// Auswertung eines Ausdrucks über die Zielzellen (threadsicher: je Block ein Evaluator).
+/// Evaluation of an expression over the target cells (thread-safe: one evaluator per chunk).
 struct GRELJob: @unchecked Sendable {
     let program: GRELProgram
     let targets: [AITarget]
@@ -222,7 +222,7 @@ struct GRELJob: @unchecked Sendable {
         switch onError {
         case .keep: return (newColumn ? "" : v, out.message)
         case .blank: return ("", out.message)
-        case .message: return ("#FEHLER: " + (out.message ?? ""), out.message)
+        case .message: return (String(localized: "#ERROR: ") + (out.message ?? ""), out.message)
         }
     }
 
@@ -293,24 +293,24 @@ struct GRELTransformView: View {
                     .font(.title2)
                     .foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Spalte umwandeln (GREL)").font(.headline)
+                    Text("Transform Column (GREL)").font(.headline)
                     Text(model.scopeText).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
                 templatesMenu
                 Button { model.onHelp?() } label: { Image(systemName: "questionmark.circle") }
                     .buttonStyle(.borderless)
-                    .help("GREL-Hilfe: alle Funktionen mit Beispielen")
+                    .help("GREL help: all functions with examples")
             }
 
-            TextField("z. B. value.trim().toTitlecase()", text: $model.expression, axis: .vertical)
+            TextField("e.g. value.trim().toTitlecase()", text: $model.expression, axis: .vertical)
                 .font(.system(.body, design: .monospaced))
                 .lineLimit(2...6)
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
                 .autocorrectionDisabled()
             HStack(spacing: 4) {
-                Text("value = Zellwert · [Spalte] = andere Spalte · Text in \"…\" · Regex /…/")
+                Text("value = cell value · [Column] = other column · text in \"…\" · regex /…/")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 columnsMenu
@@ -320,13 +320,13 @@ struct GRELTransformView: View {
             }
 
             HStack(spacing: 16) {
-                Picker("Bei Fehler:", selection: $model.onError) {
+                Picker("On error:", selection: $model.onError) {
                     ForEach(GRELTransformModel.OnError.allCases) { Text($0.title).tag($0) }
                 }
                 .fixedSize()
                 if model.canCreateColumn {
-                    Toggle("In neue Spalte:", isOn: $model.newColumn)
-                    TextField("Titel", text: $model.newColumnTitle)
+                    Toggle("Into new column:", isOn: $model.newColumn)
+                    TextField("Title", text: $model.newColumnTitle)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 160)
                         .disabled(!model.newColumn)
@@ -340,11 +340,11 @@ struct GRELTransformView: View {
             }
 
             HStack {
-                Text("Kompatibel mit OpenRefine-GREL").font(.caption).foregroundStyle(.secondary)
+                Text("Compatible with OpenRefine GREL").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Abbrechen") { model.close() }
+                Button("Cancel") { model.close() }
                     .keyboardShortcut(.cancelAction)
-                Button("Übernehmen") { model.apply() }
+                Button("Apply") { model.apply() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!model.canApply)
             }
@@ -355,7 +355,7 @@ struct GRELTransformView: View {
     }
 
     private var templatesMenu: some View {
-        Menu("Vorlagen") {
+        Menu("Templates") {
             ForEach(GRELTemplate.all, id: \.group) { g in
                 Section(g.group) {
                     ForEach(g.items) { t in
@@ -368,7 +368,7 @@ struct GRELTransformView: View {
     }
 
     private var columnsMenu: some View {
-        Menu("Spalte einfügen") {
+        Menu("Insert Column") {
             ForEach(model.columnTitles, id: \.self) { t in
                 Button(t) { model.insert("[\(t)]") }
             }
@@ -380,9 +380,9 @@ struct GRELTransformView: View {
     private var previewTable: some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
             GridRow {
-                Text("Vorher").font(.caption.bold()).foregroundStyle(.secondary)
+                Text("Before").font(.caption.bold()).foregroundStyle(.secondary)
                 Text("")
-                Text(model.newColumn && model.canCreateColumn ? "Neue Spalte" : "Nachher")
+                Text(model.newColumn && model.canCreateColumn ? "New column" : "After")
                     .font(.caption.bold()).foregroundStyle(.secondary)
             }
             Divider()

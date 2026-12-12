@@ -1,18 +1,18 @@
 import Foundation
 
-/// Übersetzungstabelle für „Durch IDs ersetzen“: jede Wertekombination der
-/// ersetzten Spalten bekommt eine zufällige ID. Als CSV gespeichert:
-/// erste Spalte = ID (Titel = Titel der ID-Spalte), danach die Originalspalten.
+/// Translation table for “Replace with IDs”: every value combination of the replaced columns gets a
+/// random ID. Saved as CSV: first column = ID (title = title of the ID column), then the original
+/// columns.
 public struct PseudonymKey: Sendable {
-    /// Titel der ID-Spalte in der weitergegebenen Tabelle.
+    /// Title of the ID column in the table that is passed on.
     public var idTitle: String
-    /// Titel der ersetzten Originalspalten.
+    /// Titles of the replaced original columns.
     public var titles: [String]
-    /// IDs in Reihenfolge der Vergabe.
+    /// IDs in order of assignment.
     public private(set) var ids: [String] = []
     /// ID → Originalwerte.
     public private(set) var values: [String: [String]] = [:]
-    /// Wertekombination (mit U+001F verbunden) → ID.
+    /// Value combination (joined with U+001F) → ID.
     private var byKey: [String: String] = [:]
 
     public init(idTitle: String, titles: [String]) {
@@ -24,8 +24,8 @@ public struct PseudonymKey: Sendable {
 
     public func id(for values: [String]) -> String? { byKey[Self.join(values)] }
 
-    /// Originalwerte zu einer ID; Leerzeichen am Rand und Groß/klein egal
-    /// (falls die Empfängerseite die IDs angefasst hat).
+    /// Original values for an ID; surrounding spaces and case don't matter (in case the recipient
+    /// touched the IDs).
     public func values(for id: String) -> [String]? {
         let t = id.trimmingCharacters(in: .whitespaces)
         return values[t] ?? values[t.uppercased()]
@@ -40,14 +40,14 @@ public struct PseudonymKey: Sendable {
 
     static func join(_ v: [String]) -> String { v.joined(separator: "\u{1F}") }
 
-    // MARK: Datei
+    // MARK: File
 
-    /// Als Tabelle zum Schreiben (CSV über `TableWriter`).
+    /// As a table for writing (CSV via `TableWriter`).
     public func snapshot(dialect: Dialect = Dialect()) -> TableSnapshot {
         TableSnapshot.from(rows: [[idTitle] + titles] + ids.map { [$0] + values[$0]! }, hasHeader: true, dialect: dialect)
     }
 
-    /// Aus einer geladenen Schlüsseldatei (erste Zeile = Titel, erste Spalte = ID).
+    /// From a loaded key file (first row = titles, first column = ID).
     public static func read(_ src: SourceTable) throws -> PseudonymKey {
         let table = src.hasHeader ? src : SourceTable(provider: src.provider, fromRow: src.firstRecord + 1, hasHeader: true)
         guard let header = table.headers, header.count >= 2 else { throw PseudonymError.notAKeyFile }
@@ -70,35 +70,35 @@ public enum PseudonymError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notAKeyFile:
-            "Die Datei ist keine Schlüsseldatei (erwartet: erste Spalte ID, danach die Originalspalten, mit Kopfzeile)."
+            String(localized: "The file is not a key file (expected: first column ID, then the original columns, with a header row).")
         case .columnMismatch(let t):
-            "Die Schlüsseldatei gehört zu anderen Spalten (\(t.joined(separator: ", ")))."
+            String(localized: "The key file belongs to other columns (\(t.joined(separator: ", "))).")
         }
     }
 }
 
 public struct PseudonymizeResult: Sendable {
-    /// ID je Zeile aus `rows` ("" für Zeilen, deren Spalten alle leer sind).
+    /// ID per row of `rows` ("" for rows whose columns are all empty).
     public let ids: [String]
     public let key: PseudonymKey
-    /// Neu vergebene IDs (bei fortgeführter Schlüsseldatei).
+    /// Newly assigned IDs (with a continued key file).
     public let added: Int
 }
 
 public struct ResolveResult: Sendable {
-    /// Originalwerte je Zeile aus `rows` (leer bei leerer oder unbekannter ID).
+    /// Original values per row of `rows` (empty for an empty or unknown ID).
     public let values: [[String]]
-    /// Zeilen mit ID, die nicht in der Schlüsseldatei steht.
+    /// Rows with an ID that is not in the key file.
     public let unknown: [Int32]
     public let resolved: Int
 }
 
 public enum Pseudonyms {
-    /// Ohne 0/O und 1/I, damit IDs abgetippt werden können; mit Buchstaben,
-    /// damit Excel sie nicht als Zahl umformatiert.
+    /// Without 0/O and 1/I so IDs can be typed; with letters so Excel doesn't reformat them as
+    /// numbers.
     static let alphabet = Array("23456789ABCDEFGHJKLMNPQRSTUVWXYZ")
     public static let idPrefix = "ID-"
-    static let idLength = 8   // 32^8 ≈ 10^12 — Kollisionen werden ohnehin geprüft
+    static let idLength = 8   // 32^8 ≈ 10^12 — collisions are checked anyway
 
     static func randomID<G: RandomNumberGenerator>(_ g: inout G) -> String {
         var s = idPrefix
@@ -106,8 +106,8 @@ public enum Pseudonyms {
         return s
     }
 
-    /// Vergibt IDs für die Spalten `columns` über `rows` (Quellzeilen).
-    /// Werte bleiben unverändert (kein Trimmen), damit „Auflösen“ sie exakt zurückgibt.
+    /// Assigns IDs for the columns `columns` over `rows` (source rows). Values stay unchanged (no
+    /// trimming) so “Resolve” returns them exactly.
     public static func pseudonymize(_ input: PipelineInput, rows: [Int32], columns: [Int], titles: [String],
                                     idTitle: String, extending existing: PseudonymKey? = nil,
                                     cancel: CancelToken? = nil) throws -> PseudonymizeResult? {
@@ -157,7 +157,7 @@ public enum Pseudonyms {
         return PseudonymizeResult(ids: ids, key: key, added: key.count - before)
     }
 
-    /// Liest die ID-Spalte `idColumn` über `rows` und schlägt die Originalwerte nach.
+    /// Reads the ID column `idColumn` over `rows` and looks up the original values.
     public static func resolve(_ input: PipelineInput, rows: [Int32], idColumn: Int, key: PseudonymKey,
                                cancel: CancelToken? = nil) -> ResolveResult? {
         let reader = ValueReader(input)
@@ -179,8 +179,8 @@ public enum Pseudonyms {
         return ResolveResult(values: values, unknown: unknown, resolved: resolved)
     }
 
-    /// Wie viele der ersten `sample` Zeilen in Spalte `column` eine bekannte ID haben
-    /// (zum Finden der ID-Spalte, falls sie umbenannt wurde).
+    /// How many of the first `sample` rows in column `column` have a known ID (to find the ID
+    /// column if it was renamed).
     public static func matchCount(_ input: PipelineInput, rows: [Int32], column: Int, key: PseudonymKey, sample: Int = 200) -> Int {
         let reader = ValueReader(input)
         return rows.prefix(sample).reduce(0) { $0 + (key.values(for: reader.value(Int($1), column)) != nil ? 1 : 0) }

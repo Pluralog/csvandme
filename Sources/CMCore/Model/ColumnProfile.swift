@@ -1,12 +1,14 @@
 import Foundation
 
-/// Auffälligkeit in einer Spalte; `rows` sind Quellzeilen (zum Anzeigen per Zeilen-Filter).
+/// Issue in a column; `rows` are source rows (to show them via the row filter).
 public struct ProfileIssue: Sendable, Identifiable {
-    public var id: String { title }
+    public enum Kind: Int, CaseIterable, Sendable { case notNumber, notDate, edgeSpace, doubleSpace, lineBreak, email, url, plz, variant }
+    public var id: Kind { kind }
+    public let kind: Kind
     public let title: String
     public let explanation: String
     public let rows: [Int32]
-    /// Beispielwerte (höchstens 3).
+    /// Example values (at most 3).
     public let examples: [String]
 }
 
@@ -16,7 +18,7 @@ public struct ColumnProfile: Sendable {
     public let empty: Int
     public let distinct: Int
     public let kind: ColumnKind
-    /// Anteil (0…1) der gefüllten Zellen, die als Zahl bzw. Datum lesbar sind.
+    /// Share (0…1) of the filled cells readable as a number or date.
     public let numberShare: Double
     public let dateShare: Double
     public let min: Double?
@@ -27,7 +29,7 @@ public struct ColumnProfile: Sendable {
     public let lengthMin: Int
     public let lengthMax: Int
     public let lengthMean: Double
-    /// Häufigste Werte (höchstens 15).
+    /// Most frequent values (at most 15).
     public let top: [(value: String, count: Int)]
     public let issues: [ProfileIssue]
 
@@ -35,7 +37,7 @@ public struct ColumnProfile: Sendable {
     public var isUnique: Bool { distinct == filled && filled > 0 }
 }
 
-/// Spaltenprofil: Typ, Füllgrad, Kennzahlen, häufigste Werte und Auffälligkeiten.
+/// Column profile: type, fill level, key figures, most frequent values and issues.
 public enum ColumnProfiler {
     static let emailRegex = try! NSRegularExpression(pattern: "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$")
     static let urlRegex = try! NSRegularExpression(pattern: "^(https?|ftp)://[^\\s/$.?#][^\\s]*$", options: .caseInsensitive)
@@ -57,7 +59,7 @@ public enum ColumnProfiler {
         let n = rows.count
         let chunks = Swift.max(1, (n + Pipeline.chunk - 1) / Pipeline.chunk)
 
-        // 1. Durchlauf: zählen und Typ bestimmen
+        // Pass 1: count and determine the type
         var parts = [Pass1](repeating: Pass1(), count: chunks)
         parts.withUnsafeMutableBufferPointer { buf in
             let base = buf.baseAddress!
@@ -92,18 +94,18 @@ public enum ColumnProfiler {
         let filled = n - all.empty
         let numberShare = filled > 0 ? Double(all.numbers.count) / Double(filled) : 0
         let dateShare = filled > 0 ? Double(all.dates) / Double(filled) : 0
-        // Erwartetes Format aus Titel bzw. Inhalt
+        // expected format from title or content
         let lowerTitle = title.lowercased()
         let isEmail = filled > 0 && (lowerTitle.contains("mail") || Double(all.at) / Double(filled) >= 0.8)
         let isURL = filled > 0 && (lowerTitle == "url" || lowerTitle == "loc" || lowerTitle.contains("website")
                                    || Double(all.http) / Double(filled) >= 0.8)
         let isPLZ = filled > 0 && (lowerTitle.contains("plz") || lowerTitle.contains("postleitzahl")
                                    || (lowerTitle.contains("zip") && Double(all.fourFiveDigits) / Double(filled) >= 0.5))
-        // Postleitzahlen sind Kennungen, keine Mengen — keine Summe/Mittelwert
+        // postal codes are identifiers, not quantities — no sum/mean
         let kind: ColumnKind = isPLZ ? .text : numberShare >= 0.9 ? .number : (dateShare >= 0.9 ? .date : .text)
 
         // Schreibvarianten: gleicher Fingerprint, verschiedene Schreibung → Minderheiten
-        var variants: [String: String] = [:] // Minderheitswert → häufigste Schreibung
+        var variants: [String: String] = [:] // minority value → most frequent spelling
         if kind == .text {
             var groups: [String: [(String, Int)]] = [:]
             for (v, c) in all.counts { groups[TextKeys.fingerprint(v), default: []].append((v, c)) }
@@ -113,8 +115,8 @@ public enum ColumnProfiler {
             }
         }
 
-        // 2. Durchlauf: betroffene Zeilen der Auffälligkeiten
-        enum Kind: Int, CaseIterable { case notNumber, notDate, edgeSpace, doubleSpace, lineBreak, email, url, plz, variant }
+        // Pass 2: affected rows of the issues
+        typealias Kind = ProfileIssue.Kind
         var hits = [[[Int32]]](repeating: Array(repeating: [], count: Kind.allCases.count), count: chunks)
         hits.withUnsafeMutableBufferPointer { buf in
             let base = buf.baseAddress!
@@ -159,18 +161,18 @@ public enum ColumnProfiler {
         func add(_ k: Kind, _ title: String, _ explanation: String) {
             let rs = rowsOf(k)
             guard !rs.isEmpty else { return }
-            issues.append(ProfileIssue(title: title, explanation: explanation, rows: rs, examples: examples(rs)))
+            issues.append(ProfileIssue(kind: k, title: title, explanation: explanation, rows: rs, examples: examples(rs)))
         }
-        add(.notNumber, "Keine Zahl", "Die Spalte enthält fast nur Zahlen, diese Werte lassen sich nicht als Zahl lesen.")
-        add(.notDate, "Kein lesbares Datum", "Die Spalte enthält fast nur Datumswerte, diese sind nicht lesbar.")
-        add(.email, "Ungültige E-Mail-Adresse", "Erwartet: name@domain.tld")
-        add(.url, "Ungültige URL", "Erwartet: https://…")
-        add(.plz, "Keine 5-stellige Postleitzahl", "Deutsche PLZ haben 5 Ziffern (führende Null fehlt?).")
-        add(.variant, "Abweichende Schreibweise", "Gleicher Wert in anderer Schreibung, Groß/klein oder Satzzeichen — häufigste Schreibung: "
-            + (variants.first.map { "„\($0.value)“" } ?? ""))
-        add(.edgeSpace, "Leerzeichen am Anfang/Ende", "Unsichtbar, stört aber Filter, Sortierung und Duplikat-Suche.")
-        add(.doubleSpace, "Doppelte Leerzeichen", "Mehrere Leerzeichen hintereinander.")
-        add(.lineBreak, "Zeilenumbruch in der Zelle", "Mehrzeilige Werte — andere Programme lesen sie oft falsch.")
+        add(.notNumber, String(localized: "Not a number"), String(localized: "The column contains almost only numbers; these values cannot be read as a number."))
+        add(.notDate, String(localized: "No readable date"), String(localized: "The column contains almost only dates; these are not readable."))
+        add(.email, String(localized: "Invalid email address"), String(localized: "Expected: name@domain.tld"))
+        add(.url, String(localized: "Invalid URL"), String(localized: "Expected: https://…"))
+        add(.plz, String(localized: "Not a 5-digit postal code"), String(localized: "German postal codes have 5 digits (leading zero missing?)."))
+        add(.variant, String(localized: "Different spelling"), String(localized: "Same value with different spelling, case or punctuation — most common spelling: ")
+            + (variants.first.map { "“\($0.value)”" } ?? ""))
+        add(.edgeSpace, String(localized: "Spaces at start/end"), String(localized: "Invisible, but disturbs filters, sorting and duplicate search."))
+        add(.doubleSpace, String(localized: "Double spaces"), String(localized: "Several spaces in a row."))
+        add(.lineBreak, String(localized: "Line break in cell"), String(localized: "Multi-line values — other programs often read them incorrectly."))
 
         var nums = all.numbers
         var stats: (Double, Double, Double, Double, Double)?

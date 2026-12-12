@@ -3,8 +3,8 @@ import CMCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// „Durch IDs ersetzen“: Spalten wählen, Titel der ID-Spalte, optional eine
-/// bestehende Schlüsseldatei fortführen. Rechnen und Sichern macht der Controller.
+/// “Replace with IDs”: choose columns, title of the ID column, optionally continue an existing key
+/// file. The controller does the computing and saving.
 @MainActor
 final class PseudonymModel: ObservableObject {
     struct Column: Identifiable {
@@ -15,7 +15,7 @@ final class PseudonymModel: ObservableObject {
     }
 
     struct Request {
-        /// Quellspalten in Ansichtsreihenfolge (bzw. Reihenfolge der Schlüsseldatei)
+        /// source columns in view order (or the order of the key file)
         let columns: [Int]
         let titles: [String]
         let idTitle: String
@@ -45,8 +45,8 @@ final class PseudonymModel: ObservableObject {
     func chooseExisting(window: NSWindow?) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType.commaSeparatedText, .tabSeparatedText, .plainText]
-        panel.message = "Schlüsseldatei wählen, deren IDs weiterverwendet werden"
-        panel.prompt = "Fortführen"
+        panel.message = String(localized: "Choose the key file whose IDs should be reused")
+        panel.prompt = String(localized: "Reuse")
         let handle: (NSApplication.ModalResponse) -> Void = { [weak self] resp in
             guard resp == .OK, let url = panel.url else { return }
             self?.loadExisting(url)
@@ -55,7 +55,7 @@ final class PseudonymModel: ObservableObject {
     }
 
     private func loadExisting(_ url: URL) {
-        message = "Lade „\(url.lastPathComponent)“ …"
+        message = String(localized: "Loading “\(url.lastPathComponent)”…")
         DispatchQueue.global(qos: .userInitiated).async {
             let loaded = Result { try PseudonymKey.read(Converter.load(url).0) }
             DispatchQueue.main.async { [weak self] in self?.adopt(loaded, url: url) }
@@ -65,7 +65,7 @@ final class PseudonymModel: ObservableObject {
     private func adopt(_ loaded: Result<PseudonymKey, Error>, url: URL) {
         do {
             let key = try loaded.get()
-            // Spalten über ihre Titel zuordnen
+            // match columns by their titles
             var missing: [String] = []
             var picked = Set<Int>()
             for t in key.titles {
@@ -76,7 +76,7 @@ final class PseudonymModel: ObservableObject {
                 }
             }
             guard missing.isEmpty else {
-                message = "Spalten der Schlüsseldatei fehlen in dieser Tabelle: \(missing.joined(separator: ", "))"
+                message = String(localized: "Columns of the key file are missing in this table: \(missing.joined(separator: ", "))")
                 return
             }
             for i in columns.indices { columns[i].selected = picked.contains(columns[i].id) }
@@ -97,7 +97,7 @@ final class PseudonymModel: ObservableObject {
     func apply() {
         let req: Request
         if let existing {
-            // Reihenfolge der Schlüsseldatei
+            // order of the key file
             var picked = Set<Int>()
             let cols = existing.titles.compactMap { t -> Column? in
                 guard let c = columns.first(where: { $0.title == t && $0.selected && !picked.contains($0.id) }) else { return nil }
@@ -105,7 +105,7 @@ final class PseudonymModel: ObservableObject {
                 return c
             }
             guard cols.count == existing.titles.count, cols.count == selectedCount else {
-                message = "Die gewählten Spalten passen nicht zur Schlüsseldatei (\(existing.titles.joined(separator: ", ")))."
+                message = String(localized: "The chosen columns don't match the key file (\(existing.titles.joined(separator: ", "))).")
                 return
             }
             req = Request(columns: cols.map(\.id), titles: existing.titles, idTitle: idTitle.trimmingCharacters(in: .whitespaces),
@@ -132,8 +132,8 @@ struct PseudonymView: View {
                     .font(.title2)
                     .foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Durch IDs ersetzen").font(.headline)
-                    Text("Die gewählten Spalten werden durch eine ID-Spalte ersetzt. Gleiche Wertekombinationen bekommen dieselbe ID. Die Zuordnung wird als Schlüsseldatei gesichert und mit „IDs auflösen …“ wieder eingesetzt.")
+                    Text("Replace with IDs").font(.headline)
+                    Text("The chosen columns are replaced by an ID column. Equal value combinations get the same ID. The mapping is saved as a key file and restored with “Resolve IDs…”.")
                         .font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -142,9 +142,9 @@ struct PseudonymView: View {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text("Zu ersetzende Spalten").font(.subheadline.bold())
+                        Text("Columns to replace").font(.subheadline.bold())
                         Spacer()
-                        Button("Keine") { for i in model.columns.indices { model.columns[i].selected = false } }
+                        Button("None") { for i in model.columns.indices { model.columns[i].selected = false } }
                             .disabled(model.existing != nil)
                     }
                     .controlSize(.small)
@@ -167,31 +167,31 @@ struct PseudonymView: View {
                 .frame(width: 240)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("ID-Spalte").font(.subheadline.bold())
-                    TextField("Titel", text: $model.idTitle)
+                    Text("ID column").font(.subheadline.bold())
+                    TextField("Title", text: $model.idTitle)
                         .frame(width: 200)
                         .disabled(model.existing != nil)
-                    Text("IDs sehen so aus: \(Pseudonyms.idPrefix)7K3QX9AB")
+                    Text("IDs look like this: \(Pseudonyms.idPrefix)7K3QX9AB")
                         .font(.caption).foregroundStyle(.secondary)
 
-                    Text("Schlüsseldatei").font(.subheadline.bold()).padding(.top, 6)
+                    Text("Key file").font(.subheadline.bold()).padding(.top, 6)
                     if let url = model.existingURL, let key = model.existing {
-                        Text("Fortführen: „\(url.lastPathComponent)“ (\(key.count.formatted()) IDs)")
+                        Text("Continue: “\(url.lastPathComponent)” (\(key.count.formatted()) IDs)")
                             .font(.callout)
                             .lineLimit(2)
-                        Button("Neue Schlüsseldatei anlegen") { model.clearExisting() }
+                        Button("Create New Key File") { model.clearExisting() }
                             .controlSize(.small)
                     } else {
-                        Text("Wird im nächsten Schritt neu angelegt.").font(.callout).foregroundStyle(.secondary)
-                        Button("Bestehende fortführen …") { model.chooseExisting(window: window) }
+                        Text("Will be created in the next step.").font(.callout).foregroundStyle(.secondary)
+                        Button("Continue Existing…") { model.chooseExisting(window: window) }
                             .controlSize(.small)
-                            .help("Bei wiederholter Weitergabe derselben Daten: gleiche Personen behalten ihre ID")
+                            .help("When passing on the same data repeatedly: the same persons keep their ID")
                     }
                 }
                 .frame(width: 260, alignment: .leading)
             }
 
-            Label("Das ist eine Pseudonymisierung: Mit der Schlüsseldatei lassen sich die Daten wieder zuordnen – sie darf nicht mitgegeben werden. Prüfe auch die übrigen Spalten (z. B. PLZ, Geburtsdatum), ob sie Personen erkennbar machen.",
+            Label("This is pseudonymization: with the key file the data can be re-identified – it must not be passed on. Also check the other columns (e.g. postal code, date of birth) whether they make persons identifiable.",
                   systemImage: "exclamationmark.shield")
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -204,9 +204,9 @@ struct PseudonymView: View {
 
             HStack {
                 Spacer()
-                Button("Abbrechen") { model.close() }
+                Button("Cancel") { model.close() }
                     .keyboardShortcut(.cancelAction)
-                Button("Ersetzen und Schlüssel sichern …") { model.apply() }
+                Button("Replace and Save Key…") { model.apply() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!model.canApply)
             }
@@ -217,7 +217,7 @@ struct PseudonymView: View {
     }
 }
 
-/// Liefert das Fenster der SwiftUI-Ansicht (für Panels als Sheet).
+/// Returns the window of the SwiftUI view (for panels as a sheet).
 private struct WindowReader: NSViewRepresentable {
     @Binding var window: NSWindow?
     func makeNSView(context: Context) -> NSView {

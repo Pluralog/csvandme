@@ -2,8 +2,7 @@ import CMCore
 import CMWikidata
 import SwiftUI
 
-/// „Wikidata ▸ Spalte abgleichen …“ — neue Spalte, oder in einer
-/// Wikidata-Spalte die fehlenden Zellen nachholen.
+/// “Wikidata ▸ Reconcile Column…” — new column, or in a Wikidata column fetch the missing cells.
 @MainActor
 final class ReconcileModel: ObservableObject {
     struct Column: Identifiable, Hashable {
@@ -11,16 +10,16 @@ final class ReconcileModel: ObservableObject {
         let title: String
     }
 
-    /// Bedingung: Property = Wert aus Spalte oder fester Wert (z. B. P17 = Q183).
+    /// Condition: property = value from a column or a fixed value (e.g. P17 = Q183).
     struct Hint: Identifiable {
         let id = UUID()
-        /// nil = fester Wert
+        /// nil = fixed value
         var column: Int?
         var constant = ""
         var property: WDEntityRef?
     }
 
-    /// Eine Zeile: Anfrage (Text der Zelle) und ihre Teile.
+    /// One row: query (text of the cell) and its parts.
     struct RowJob {
         let row: Int32
         let query: String
@@ -33,7 +32,7 @@ final class ReconcileModel: ObservableObject {
     let columns: [Column]
     let snapshot: TableSnapshot
     let rows: [Int32]
-    /// Die Spalte ist schon eine Wikidata-Spalte → nur fehlende nachholen.
+    /// The column already is a Wikidata column → only fetch the missing ones.
     let resume: Bool
 
     @Published var type: WDEntityRef?
@@ -64,7 +63,7 @@ final class ReconcileModel: ObservableObject {
     private var task: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
     private var countToken: CancelToken?
-    /// Ergebnisse dieser Sitzung (Vorschau + Lauf) — nur im Speicher.
+    /// Results of this session (preview + run) — in memory only.
     private var cache: [ReconQuery: [ReconCandidate]] = [:]
     private var jobs: [RowJob] = []
 
@@ -139,7 +138,7 @@ final class ReconcileModel: ObservableObject {
         return out
     }
 
-    /// Anzahl Zeilen und verschiedener Anfragen (für den Datenschutzhinweis).
+    /// Number of rows and distinct queries (for the privacy notice).
     func recount() {
         countToken?.cancel()
         let token = CancelToken()
@@ -161,9 +160,9 @@ final class ReconcileModel: ObservableObject {
 
     var privacyNote: String {
         let cols = [title] + hints.compactMap { h in h.property == nil || h.column == nil ? nil : columns.first { $0.id == h.column }?.title }
-        let what = cols.count == 1 ? "der Spalte „\(title)“" : "der Spalten " + cols.map { "„\($0)“" }.joined(separator: ", ")
-        let n = distinctCount.map { "\($0.formatted()) verschiedene Werte" } ?? "Die Werte"
-        return "\(n) \(what) werden an \(WikidataPrefs.serviceHost) gesendet (Wikidata-Abgleichsdienst, wie in OpenRefine). Nichts davon wird auf dem Mac zwischengespeichert."
+        let what = cols.count == 1 ? String(localized: "the column “\(title)”") : String(localized: "the columns ") + cols.map { "“\($0)”" }.joined(separator: ", ")
+        let n = distinctCount.map { String(localized: "\($0.formatted()) different values") } ?? String(localized: "The values")
+        return String(localized: "\(n) of \(what) are sent to \(WikidataPrefs.serviceHost) (Wikidata reconciliation service, as in OpenRefine). Nothing of it is cached on the Mac.")
     }
 
     // MARK: Vorschau
@@ -200,7 +199,7 @@ final class ReconcileModel: ObservableObject {
         }
     }
 
-    /// Häufigste Typen der besten Kandidaten (wie OpenRefine).
+    /// Most frequent types of the best candidates (as in OpenRefine).
     private func suggestTypes(from res: [[ReconCandidate]]) {
         guard type == nil || suggestedTypes.isEmpty else { return }
         var count: [WDEntityRef: Int] = [:]
@@ -257,7 +256,7 @@ final class ReconcileModel: ObservableObject {
                 self.running = false
                 self.finish()
             } catch {
-                // Abgebrochen: Ergebnisse bis hier behalten, Rückfrage im Dialog
+                // cancelled: keep the results so far, ask in the dialog
                 self.cache = results.with { $0 }
                 self.running = false
                 self.cancelled = true
@@ -267,7 +266,7 @@ final class ReconcileModel: ObservableObject {
 
     func cancel() { task?.cancel() }
 
-    /// Nach Abbruch: Bisheriges übernehmen (Rest „nicht abgefragt“, später fortsetzbar).
+    /// After cancelling: keep what we have (the rest “not queried”, can be continued later).
     func applyPartial() { finish() }
 
     private func finish() {
@@ -280,11 +279,11 @@ final class ReconcileModel: ObservableObject {
         }
         if resume {
             let changes = cellOf.map { (row: Int($0.key), col: sourceCol, value: Optional($0.value)) }
-            onApplyCells?(changes, "Wikidata-Abgleich fortsetzen")
+            onApplyCells?(changes, String(localized: "Continue Wikidata Reconciliation"))
         } else {
             let values = rows.map { [cellOf[$0] ?? ""] }
             onApplyColumn?(ColumnBuild(afterViewCol: viewCol, titles: [columnTitle], rows: rows, values: values,
-                                       removeSourceColumns: [], actionName: "Mit Wikidata abgleichen"))
+                                       removeSourceColumns: [], actionName: String(localized: "Reconcile with Wikidata")))
         }
         onClose?()
     }
@@ -297,8 +296,8 @@ final class ReconcileModel: ObservableObject {
     }
 
     var statusText: String {
-        var t = "\(done.formatted()) von \(total.formatted())"
-        if failedBatches > 0 { t += " · \(failedBatches) Fehler" }
+        var t = String(localized: "\(done.formatted()) of \(total.formatted())")
+        if failedBatches > 0 { t += String(localized: " · \(failedBatches) errors") }
         return t
     }
 }
@@ -308,17 +307,17 @@ struct ReconcileView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header("globe", model.resume ? "Wikidata-Abgleich fortsetzen" : "Mit Wikidata abgleichen",
-                   model.resume ? "Nicht abgefragte Zellen in „\(model.title)“ erneut abfragen"
-                                : "„\(model.title)“ → neue Spalte „\(model.columnTitle)“")
+            header("globe", model.resume ? String(localized: "Continue Wikidata reconciliation") : String(localized: "Reconcile with Wikidata"),
+                   model.resume ? String(localized: "Query unqueried cells in “\(model.title)” again")
+                                : String(localized: "“\(model.title)” → new column “\(model.columnTitle)”"))
                 .padding(.bottom, 14)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    StepSection(1, "Wonach wird gesucht?", "Ein Typ grenzt die Suche ein (optional).") { typeStep }
-                    StepSection(2, "Bedingungen", "Werte, die das gesuchte Item haben sollte — aus einer Spalte oder fest, z. B. Staat (P17) = Q183.") { hintStep }
-                    StepSection(3, "Optionen", nil) { optionStep }
-                    StepSection(4, "Vorschau", nil) { previewBox }
+                    StepSection(1, String(localized: "What are you looking for?"), String(localized: "A type narrows the search (optional).")) { typeStep }
+                    StepSection(2, String(localized: "Conditions"), String(localized: "Values the item should have — from a column or fixed, e.g. country (P17) = Q183.")) { hintStep }
+                    StepSection(3, String(localized: "Options"), nil) { optionStep }
+                    StepSection(4, String(localized: "Preview"), nil) { previewBox }
                 }
                 .padding(.trailing, 6)
             }
@@ -336,25 +335,25 @@ struct ReconcileView: View {
     private var typeStep: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text("Typ").frame(width: 70, alignment: .leading).foregroundStyle(.secondary)
+                Text("Type").frame(width: 70, alignment: .leading).foregroundStyle(.secondary)
                 if let t = model.type {
                     EntityChip(ref: t) { model.type = nil }
                 } else {
-                    Text("kein Typ").foregroundStyle(.tertiary)
+                    Text("no type").foregroundStyle(.tertiary)
                 }
                 Spacer()
             }
             if !model.suggestedTypes.isEmpty {
                 HStack(alignment: .top, spacing: 8) {
-                    Text("Vorschläge").frame(width: 70, alignment: .leading).foregroundStyle(.secondary).font(.caption)
+                    Text("Suggestions").frame(width: 70, alignment: .leading).foregroundStyle(.secondary).font(.caption)
                     FlowRow(model.suggestedTypes.filter { $0.id != model.type?.id }) { t in
                         Button(t.display) { model.type = t }.controlSize(.small)
                     }
                 }
             }
             HStack(alignment: .top, spacing: 8) {
-                Text("Suchen").frame(width: 70, alignment: .leading).foregroundStyle(.secondary).padding(.top, 4)
-                EntitySearchField(kind: .type, placeholder: "z. B. Stadt, Mensch, Organisation …") { model.type = $0 }
+                Text("Search").frame(width: 70, alignment: .leading).foregroundStyle(.secondary).padding(.top, 4)
+                EntitySearchField(kind: .type, placeholder: String(localized: "e.g. city, human, organization …")) { model.type = $0 }
             }
         }
     }
@@ -366,7 +365,7 @@ struct ReconcileView: View {
                     GridRow {
                         Text("Property").font(.caption).foregroundStyle(.secondary)
                         Text("")
-                        Text("Wert").font(.caption).foregroundStyle(.secondary)
+                        Text("Value").font(.caption).foregroundStyle(.secondary)
                         Text("")
                     }
                     ForEach($model.hints) { $h in
@@ -375,21 +374,21 @@ struct ReconcileView: View {
                                 if let p = h.property {
                                     EntityChip(ref: p) { h.property = nil }
                                 } else {
-                                    EntitySearchField(kind: .property, placeholder: "Property suchen") { h.property = $0 }
+                                    EntitySearchField(kind: .property, placeholder: String(localized: "Search property")) { h.property = $0 }
                                 }
                             }
                             .frame(width: 250, alignment: .leading)
                             Text("=").foregroundStyle(.secondary).padding(.top, 4)
                             HStack {
                                 Picker("", selection: $h.column) {
-                                    Text("Fester Wert").tag(Int?.none)
+                                    Text("Fixed value").tag(Int?.none)
                                     Divider()
-                                    ForEach(model.columns) { Text("Spalte „\($0.title)“").tag(Int?.some($0.id)) }
+                                    ForEach(model.columns) { Text("Column “\($0.title)”").tag(Int?.some($0.id)) }
                                 }
                                 .labelsHidden()
                                 .frame(width: 170)
                                 if h.column == nil {
-                                    TextField("z. B. Q183 oder Text", text: $h.constant).frame(width: 130)
+                                    TextField("e.g. Q183 or text", text: $h.constant).frame(width: 130)
                                 }
                             }
                             Button { model.hints.removeAll { $0.id == h.id } } label: { Image(systemName: "minus.circle") }
@@ -400,7 +399,7 @@ struct ReconcileView: View {
             }
             Button {
                 model.hints.append(.init(column: model.columns.first?.id))
-            } label: { Label("Bedingung hinzufügen", systemImage: "plus") }
+            } label: { Label("Add Condition", systemImage: "plus") }
                 .controlSize(.small)
         }
     }
@@ -408,15 +407,15 @@ struct ReconcileView: View {
     private var optionStep: some View {
         VStack(alignment: .leading, spacing: 8) {
             if model.resume {
-                Toggle("Auch Zellen ohne Treffer erneut abfragen", isOn: $model.requeryNone)
+                Toggle("Query cells without match again too", isOn: $model.requeryNone)
             } else {
                 HStack {
-                    Toggle("Mehrere Werte je Zelle, getrennt durch", isOn: $model.splitParts)
+                    Toggle("Several values per cell, separated by", isOn: $model.splitParts)
                     TextField("", text: $model.separator).frame(width: 40).disabled(!model.splitParts)
                 }
             }
             HStack {
-                Text("Automatisch bestätigen")
+                Text("Confirm automatically")
                 Picker("", selection: $model.autoMatch) {
                     ForEach(AutoMatch.allCases) { Text($0.title).tag($0) }
                 }
@@ -426,7 +425,7 @@ struct ReconcileView: View {
         }
     }
 
-    // MARK: Fuß
+    // MARK: Footer
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -440,26 +439,26 @@ struct ReconcileView: View {
                               cancel: model.cancel)
             }
             if let e = model.lastError {
-                Text("Letzter Fehler: \(e)").font(.caption).foregroundStyle(.red)
+                Text("Last error: \(e)").font(.caption).foregroundStyle(.red)
             }
             if model.cancelled {
                 HStack {
-                    Text("Abgebrochen nach \(model.done.formatted()) von \(model.total.formatted()) Anfragen.")
+                    Text("Cancelled after \(model.done.formatted()) of \(model.total.formatted()) requests.")
                     Spacer()
-                    Button("Verwerfen") { model.close() }
-                    Button("Bisherige übernehmen") { model.applyPartial() }.keyboardShortcut(.defaultAction)
+                    Button("Discard") { model.close() }
+                    Button("Keep Results So Far") { model.applyPartial() }.keyboardShortcut(.defaultAction)
                 }
             } else {
                 HStack {
                     if let n = model.distinctCount {
-                        Text("\(model.rowCount.formatted()) Zeilen · \(n.formatted()) verschiedene Werte")
+                        Text("\(model.rowCount.formatted()) rows · \(n.formatted()) different values")
                             .font(.caption).foregroundStyle(.secondary)
                     } else {
                         ProgressView().controlSize(.small)
                     }
                     Spacer()
-                    Button("Abbrechen") { model.close() }.keyboardShortcut(.cancelAction)
-                    Button(model.resume ? "Fortsetzen" : "Abgleichen") { model.start() }
+                    Button("Cancel") { model.close() }.keyboardShortcut(.cancelAction)
+                    Button(model.resume ? "Continue" : "Reconcile") { model.start() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(!model.canStart)
                 }
@@ -470,12 +469,12 @@ struct ReconcileView: View {
     private var previewBox: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(model.preview.isEmpty ? "Fragt die ersten 8 verschiedenen Werte ab und schlägt passende Typen vor."
-                                           : "Erste \(model.preview.count) Werte mit dem besten Kandidaten")
+                Text(model.preview.isEmpty ? "Queries the first 8 different values and suggests matching types."
+                                           : "First \(model.preview.count) values with the best candidate")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 if model.previewLoading { ProgressView().controlSize(.small) }
-                Button(model.preview.isEmpty ? "Vorschau laden" : "Aktualisieren") { model.loadPreview() }
+                Button(model.preview.isEmpty ? "Load Preview" : "Refresh") { model.loadPreview() }
                     .controlSize(.small)
                     .disabled(model.previewLoading || model.running)
             }
@@ -485,9 +484,9 @@ struct ReconcileView: View {
             if !model.preview.isEmpty {
                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
                     GridRow {
-                        Text("Wert").font(.caption.bold())
+                        Text("Value").font(.caption.bold())
                         Text("").font(.caption)
-                        Text("Bester Kandidat").font(.caption.bold())
+                        Text("Best candidate").font(.caption.bold())
                         Text("Score").font(.caption.bold())
                     }
                     .foregroundStyle(.secondary)
@@ -509,7 +508,7 @@ struct ReconcileView: View {
                                 Text("\(Int(best.score))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                             } else {
                                 Circle().fill(Color(nsColor: WDColors.color(.none))).frame(width: 7, height: 7)
-                                Text("kein Treffer").foregroundStyle(.secondary)
+                                Text("no match").foregroundStyle(.secondary)
                                 Text("")
                             }
                         }
@@ -524,7 +523,7 @@ struct ReconcileView: View {
     }
 }
 
-/// Nummerierter Abschnitt eines Dialogs.
+/// Numbered section of a dialog.
 struct StepSection<Content: View>: View {
     let number: Int
     let title: String
@@ -557,7 +556,7 @@ struct StepSection<Content: View>: View {
     }
 }
 
-/// Einfache umbrechende Reihe (Typvorschläge).
+/// Simple wrapping row (type suggestions).
 struct FlowRow<Item: Identifiable, Content: View>: View {
     let items: [Item]
     let content: (Item) -> Content
@@ -568,7 +567,7 @@ struct FlowRow<Item: Identifiable, Content: View>: View {
     }
 
     var body: some View {
-        // Wenige Einträge: zwei Zeilen à drei reichen
+        // few entries: two rows of three are enough
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(stride(from: 0, to: items.count, by: 3)), id: \.self) { i in
                 HStack(spacing: 4) {

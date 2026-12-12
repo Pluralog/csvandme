@@ -2,9 +2,8 @@ import CMCore
 import Combine
 import Foundation
 
-/// Beobachtbarer Zustand eines Dokuments für Inspektor und Statusleiste.
-/// `dialect`/`sheet` sind Entwürfe: Änderungen landen entprellt beim
-/// Dokument, das sie übernimmt oder (nach Rückfrage) zurücksetzt.
+/// Observable state of a document for inspector and status bar. `dialect`/`sheet` are drafts:
+/// changes reach the document debounced, which adopts them or (after asking) resets them.
 @MainActor
 final class DocumentState: ObservableObject {
     @Published var dialect = Dialect()
@@ -21,14 +20,16 @@ final class DocumentState: ObservableObject {
     @Published var progress: Double?
     @Published var hasActiveFilter = false
     @Published var hiddenColumns = 0
-    /// Warum nur bestimmte Zeilen gezeigt werden (Profil, Dateivergleich).
+    /// Why only certain rows are shown (profile, file comparison).
     @Published var filterNote: String?
 
-    /// Wird vom Dokument gesetzt: übernimmt einen neuen Dialekt/ein Blatt.
+    /// Set by the document: adopts a new dialect/sheet.
     var apply: ((Dialect, Int) -> Void)?
     var toggleInspector: (() -> Void)?
-    /// Blendet die Wikidata-Seitenleiste ein (erste Wikidata-Spalte).
+    #if WIKIDATA
+    /// Shows the Wikidata sidebar (first Wikidata column).
     var revealWikidataSidebar: (() -> Void)?
+    #endif
 
     private var applied: (Dialect, Int) = (Dialect(), 0)
     private var cancellables: Set<AnyCancellable> = []
@@ -44,7 +45,7 @@ final class DocumentState: ObservableObject {
             .store(in: &cancellables)
     }
 
-    /// Vom Dokument nach erfolgreicher Übernahme bzw. zum Zurücksetzen.
+    /// From the document after a successful adoption or to reset.
     func setApplied(_ d: Dialect, sheet s: Int) {
         applied = (d, s)
         if dialect != d { dialect = d }

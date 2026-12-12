@@ -1,8 +1,8 @@
 import CMCore
 import SwiftUI
 
-/// Live-Fassung des LibreOffice-Textimport-Dialogs. Jede Änderung wird
-/// entprellt übernommen (DocumentState → CSVDocument.reinterpret).
+/// Live version of LibreOffice's text import dialog. Every change is adopted debounced
+/// (DocumentState → CSVDocument.reinterpret).
 struct InspectorView: View {
     @ObservedObject var state: DocumentState
 
@@ -11,25 +11,25 @@ struct InspectorView: View {
     var body: some View {
         Form {
             if state.sheetNames.count > 1 {
-                Section("Blatt") {
-                    Picker("Blatt", selection: $state.sheet) {
+                Section("Sheet") {
+                    Picker("Sheet", selection: $state.sheet) {
                         ForEach(Array(state.sheetNames.enumerated()), id: \.offset) { i, n in
                             Text(n).tag(i)
                         }
                     }
                     .labelsHidden()
-                    Text("Gesichert und exportiert wird nur das gewählte Blatt.")
+                    Text("Only the chosen sheet is saved and exported.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
 
             Section("Import") {
                 if state.isText {
-                    Picker("Zeichensatz", selection: $state.dialect.encoding) {
+                    Picker("Character set", selection: $state.dialect.encoding) {
                         ForEach(TextEncoding.allCases, id: \.self) { Text($0.displayName).tag($0) }
                     }
                 }
-                Picker("Sprache", selection: $state.dialect.localeIdentifier) {
+                Picker("Language", selection: $state.dialect.localeIdentifier) {
                     ForEach(Self.locales, id: \.self) { id in
                         Text(Locale.current.localizedString(forIdentifier: id) ?? id).tag(id)
                     }
@@ -37,54 +37,54 @@ struct InspectorView: View {
                         Text(state.dialect.localeIdentifier).tag(state.dialect.localeIdentifier)
                     }
                 }
-                Stepper("Ab Zeile: \(state.dialect.fromRow)", value: $state.dialect.fromRow, in: 1...100_000)
-                Toggle("Erste Zeile ist Kopfzeile", isOn: $state.dialect.hasHeader)
+                Stepper("From row: \(state.dialect.fromRow)", value: $state.dialect.fromRow, in: 1...100_000)
+                Toggle("First row is header", isOn: $state.dialect.hasHeader)
             }
 
             if state.isText {
-                Section("Trennoptionen") {
-                    Picker("Art", selection: $state.dialect.mode) {
-                        Text("Getrennt").tag(Dialect.Mode.separated)
-                        Text("Feste Breite").tag(Dialect.Mode.fixedWidth)
+                Section("Separator Options") {
+                    Picker("Kind", selection: $state.dialect.mode) {
+                        Text("Separated").tag(Dialect.Mode.separated)
+                        Text("Fixed width").tag(Dialect.Mode.fixedWidth)
                     }
                     .pickerStyle(.segmented)
 
                     if state.dialect.mode == .separated {
-                        Toggle("Tabulator", isOn: $state.dialect.tab)
-                        Toggle("Komma", isOn: $state.dialect.comma)
-                        Toggle("Semikolon", isOn: $state.dialect.semicolon)
-                        Toggle("Leerzeichen", isOn: $state.dialect.space)
-                        TextField("Andere", text: $state.dialect.other, prompt: Text("z. B. |"))
-                        Toggle("Trennzeichen zusammenfassen", isOn: $state.dialect.mergeDelimiters)
-                        Toggle("Leerzeichen entfernen", isOn: $state.dialect.trimSpaces)
-                        Picker("Texttrenner", selection: $state.dialect.quote) {
+                        Toggle("Tab", isOn: $state.dialect.tab)
+                        Toggle("Comma", isOn: $state.dialect.comma)
+                        Toggle("Semicolon", isOn: $state.dialect.semicolon)
+                        Toggle("Space", isOn: $state.dialect.space)
+                        TextField("Other", text: $state.dialect.other, prompt: Text("e.g. |"))
+                        Toggle("Merge delimiters", isOn: $state.dialect.mergeDelimiters)
+                        Toggle("Trim spaces", isOn: $state.dialect.trimSpaces)
+                        Picker("String delimiter", selection: $state.dialect.quote) {
                             Text("\"").tag(QuoteChar.double)
                             Text("'").tag(QuoteChar.single)
                             Text("keiner").tag(QuoteChar.none)
                         }
                     } else {
-                        TextField("Spaltengrenzen", text: breaksBinding, prompt: Text("z. B. 10, 25, 40"))
-                        Text("Zeichenpositionen, an denen eine neue Spalte beginnt.")
+                        TextField("Column breaks", text: breaksBinding, prompt: Text("e.g. 10, 25, 40"))
+                        Text("Character positions where a new column begins.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }
 
-            Section("Weitere Optionen") {
+            Section("Other Options") {
                 if state.isText {
-                    Toggle("Felder in Anführung als Text", isOn: $state.dialect.quotedAsText)
+                    Toggle("Quoted fields as text", isOn: $state.dialect.quotedAsText)
                 }
-                Toggle("Spezielle Zahlen erkennen (Datum/Zeit)", isOn: $state.dialect.detectSpecialNumbers)
-                Toggle("Wissenschaftliche Notation erkennen", isOn: $state.dialect.detectScientific)
-                Text("Beeinflusst Sortierung, Statistik und den Export nach XLSX/ODS.")
+                Toggle("Detect special numbers (date/time)", isOn: $state.dialect.detectSpecialNumbers)
+                Toggle("Detect scientific notation", isOn: $state.dialect.detectScientific)
+                Text("Affects sorting, statistics and the export to XLSX/ODS.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
             if state.isText {
-                Section("Beim Sichern") {
-                    LabeledContent("Zeilenende", value: state.dialect.lineEnding.displayName)
+                Section("When Saving") {
+                    LabeledContent("Line ending", value: state.dialect.lineEnding.displayName)
                     LabeledContent("BOM", value: state.dialect.hasBOM ? "ja" : "nein")
-                    Text("⌘S schreibt die Datei in diesem Format zurück. Andere Formate über „Sichern unter …“ oder „Exportieren …“.")
+                    Text("⌘S writes the file back in this format. Other formats via “Save As…” or “Export…”.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
