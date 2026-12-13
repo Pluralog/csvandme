@@ -7,6 +7,13 @@ final class GridTableView: NSTableView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    /// Split view: the focused pane drives the status bar and the dialogs.
+    override func becomeFirstResponder() -> Bool {
+        let ok = super.becomeFirstResponder()
+        if ok { controller?.becameActive() }
+        return ok
+    }
+
     private func cell(at event: NSEvent, clamp: Bool) -> CellPos? {
         let p = convert(event.locationInWindow, from: nil)
         var r = row(at: p)
@@ -76,3 +83,4 @@ final class GridTableView: NSTableView {
     // No built-in typeahead search (it would “select” rows).
     override func validateProposedFirstResponder(_ responder: NSResponder, for event: NSEvent?) -> Bool { true }
 }
+

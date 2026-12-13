@@ -14,6 +14,8 @@ final class GridCellView: NSView {
     var isIssue = false { didSet { if isIssue != oldValue { needsDisplay = true } } }
     var alignRight = false { didSet { if alignRight != oldValue { needsDisplay = true } } }
     var isMatch = false { didSet { if isMatch != oldValue { needsDisplay = true } } }
+    /// Conditional formatting (View → Conditional Formatting) — drawn below everything else.
+    var fill: NSColor? { didSet { if fill != oldValue { needsDisplay = true } } }
     #if WIKIDATA
     /// Wikidata cell: own rendering with status dot and QID links.
     var wd: WDCell? { didSet { if wd != oldValue { needsDisplay = true } } }
@@ -51,6 +53,10 @@ final class GridCellView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        if let fill {
+            fill.setFill()
+            bounds.fill()
+        }
         if isMatch {
             NSColor.findHighlightColor.withAlphaComponent(0.45).setFill()
             bounds.fill()
@@ -320,6 +326,11 @@ final class RowRulerView: NSRulerView {
                 // empty row at the end: typing here creates a new row
                 let label = controller?.isNewRow(row) == true ? "＋" : "\(row + 1)"
                 (label as NSString).draw(with: r, options: .usesLineFragmentOrigin, attributes: attrs)
+                if controller?.isBookmarked(viewRow: row) == true {
+                    // bookmark: a bar at the left edge of the row number
+                    Theme.accent.setFill()
+                    NSBezierPath(roundedRect: NSRect(x: 1, y: rr.minY + 2, width: 4, height: rr.height - 4), xRadius: 2, yRadius: 2).fill()
+                }
                 if frozen, let controller {
                     let area = NSRect(x: numberWidth, y: rr.minY, width: bounds.width - numberWidth, height: rr.height)
                     (Theme.zebra && backgrounds.count > 1 ? backgrounds[row % 2] : backgrounds[0]).setFill()

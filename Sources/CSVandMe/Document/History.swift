@@ -137,7 +137,7 @@ extension CSVDocument {
     }
 
     private func stateDidChange() {
-        grid?.modelDidChange(resetColumns: true)
+        grids.forEach { $0.modelDidChange(resetColumns: true) }
         if model.hasViewFilters { runPipeline() }
     }
 

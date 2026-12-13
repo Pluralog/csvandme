@@ -275,6 +275,16 @@
         }
       }
     },
+    "%@ characters · %@ words · %@ lines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Zeichen · %2$@ Wörter · %3$@ Zeilen"
+          }
+        }
+      }
+    },
     "%@ columns": {
       "localizations": {
         "de": {
@@ -725,6 +735,16 @@
         }
       }
     },
+    "%@ selected cells in the visible rows, each column from the top.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ markierte Zellen in den sichtbaren Zeilen, jede Spalte von oben."
+          }
+        }
+      }
+    },
     "%@ selected rows": {
       "localizations": {
         "de": {
@@ -830,6 +850,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, neue Zeile"
+          }
+        }
+      }
+    },
+    "%@, row %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, Zeile %2$lld"
           }
         }
       }
@@ -1185,6 +1215,16 @@
         }
       }
     },
+    "Add Bookmark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesezeichen setzen"
+          }
+        }
+      }
+    },
     "Add Condition": {
       "localizations": {
         "de": {
@@ -1241,6 +1281,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeilen hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Rule": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regel hinzufügen"
           }
         }
       }
@@ -1475,6 +1525,16 @@
         }
       }
     },
+    "All columns": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Spalten"
+          }
+        }
+      }
+    },
     "All except numbers": {
       "localizations": {
         "de": {
@@ -1601,6 +1661,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abwechselnde Zeilenfarben"
+          }
+        }
+      }
+    },
+    "Always (color the column)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer (Spalte färben)"
           }
         }
       }
@@ -2025,6 +2095,16 @@
         }
       }
     },
+    "Begins with": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beginnt mit"
+          }
+        }
+      }
+    },
     "Below the minimum": {
       "localizations": {
         "de": {
@@ -2055,12 +2135,52 @@
         }
       }
     },
+    "Between": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischen"
+          }
+        }
+      }
+    },
     "Bigger Font": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Schrift vergrößern"
+          }
+        }
+      }
+    },
+    "Blue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blau"
+          }
+        }
+      }
+    },
+    "Bookmarked rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen mit Lesezeichen"
+          }
+        }
+      }
+    },
+    "Bookmarks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesezeichen"
           }
         }
       }
@@ -2245,12 +2365,32 @@
         }
       }
     },
+    "Cell Contents…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zellinhalt …"
+          }
+        }
+      }
+    },
     "Cells %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zellen %@"
+          }
+        }
+      }
+    },
+    "Cells that meet a condition get a color. The first matching rule wins. Only for viewing: the colors are not saved in the file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zellen, die eine Bedingung erfüllen, bekommen eine Farbe. Die erste passende Regel gewinnt. Nur für die Ansicht: Die Farben werden nicht in der Datei gesichert."
           }
         }
       }
@@ -2321,6 +2461,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hier erscheinen die Änderungen. Wiederholbare lassen sich als Rezept sichern und auf andere Dateien anwenden."
+          }
+        }
+      }
+    },
+    "Changes are saved when you move to another row or click Done — one undo step per row.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen werden beim Zeilenwechsel oder mit „Fertig“ übernommen — ein Widerrufen-Schritt je Zeile."
           }
         }
       }
@@ -2471,6 +2621,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle ein Table Schema (JSON, Frictionless)."
+          }
+        }
+      }
+    },
+    "Choose a column for this condition.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle für diese Bedingung eine Spalte."
+          }
+        }
+      }
+    },
+    "Choose a column to color whole rows.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle eine Spalte, um ganze Zeilen zu färben."
           }
         }
       }
@@ -2685,12 +2855,42 @@
         }
       }
     },
+    "Color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbe"
+          }
+        }
+      }
+    },
+    "Color scale (stronger = larger)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbskala (kräftiger = größer)"
+          }
+        }
+      }
+    },
     "Column": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Spalte"
+          }
+        }
+      }
+    },
+    "Column Color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spaltenfarbe"
           }
         }
       }
@@ -3085,6 +3285,26 @@
         }
       }
     },
+    "Conditional Formatting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedingte Formatierung"
+          }
+        }
+      }
+    },
+    "Conditional Formatting…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedingte Formatierung …"
+          }
+        }
+      }
+    },
     "Conditions": {
       "localizations": {
         "de": {
@@ -3191,6 +3411,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einschränkungen verletzt (%lld) — die Befehle sind trotzdem enthalten"
+          }
+        }
+      }
+    },
+    "Contains": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enthält"
           }
         }
       }
@@ -4145,6 +4375,16 @@
         }
       }
     },
+    "Edit Row": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile bearbeiten"
+          }
+        }
+      }
+    },
     "Edit in GREL Editor": {
       "localizations": {
         "de": {
@@ -4205,6 +4445,16 @@
         }
       }
     },
+    "Ends with": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endet mit"
+          }
+        }
+      }
+    },
     "Enter Full Screen": {
       "localizations": {
         "de": {
@@ -4215,12 +4465,32 @@
         }
       }
     },
+    "Enter a number.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib eine Zahl ein."
+          }
+        }
+      }
+    },
     "Enter a row number, a column, or both.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Geben Sie eine Zeilennummer, eine Spalte oder beides ein."
+          }
+        }
+      }
+    },
+    "Enter a second number.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib eine zweite Zahl ein."
           }
         }
       }
@@ -4575,6 +4845,66 @@
         }
       }
     },
+    "Fill": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füllen"
+          }
+        }
+      }
+    },
+    "Fill Cells": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zellen füllen"
+          }
+        }
+      }
+    },
+    "Fill Cells…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zellen füllen …"
+          }
+        }
+      }
+    },
+    "Fill Down": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach unten füllen"
+          }
+        }
+      }
+    },
+    "Fill Series": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihe fortsetzen"
+          }
+        }
+      }
+    },
+    "Fill with": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füllen mit"
+          }
+        }
+      }
+    },
     "Fill with random animal names": {
       "localizations": {
         "de": {
@@ -4725,6 +5055,16 @@
         }
       }
     },
+    "Find Field": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feld suchen"
+          }
+        }
+      }
+    },
     "Find Matches": {
       "localizations": {
         "de": {
@@ -4761,6 +5101,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suchen und ersetzen …"
+          }
+        }
+      }
+    },
+    "Find column or value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte oder Wert suchen"
           }
         }
       }
@@ -4975,6 +5325,16 @@
         }
       }
     },
+    "From": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von"
+          }
+        }
+      }
+    },
     "From ": {
       "localizations": {
         "de": {
@@ -5155,6 +5515,36 @@
         }
       }
     },
+    "Gray": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grau"
+          }
+        }
+      }
+    },
+    "Greater than": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größer als"
+          }
+        }
+      }
+    },
+    "Green": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grün"
+          }
+        }
+      }
+    },
     "Grid lines": {
       "localizations": {
         "de": {
@@ -5321,6 +5711,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "„%@“ ausblenden"
+          }
+        }
+      }
+    },
+    "Higher priority": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhere Priorität"
           }
         }
       }
@@ -5541,6 +5941,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausdruck unvollständig"
+          }
+        }
+      }
+    },
+    "Indent JSON": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON einrücken"
           }
         }
       }
@@ -5811,6 +6221,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unsichtbar, stört aber Filter, Sortierung und Duplikat-Suche."
+          }
+        }
+      }
+    },
+    "Is empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist leer"
+          }
+        }
+      }
+    },
+    "Is equal to": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist gleich"
+          }
+        }
+      }
+    },
+    "Is not empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist nicht leer"
+          }
+        }
+      }
+    },
+    "Is not equal to": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist nicht gleich"
           }
         }
       }
@@ -6155,6 +6605,26 @@
         }
       }
     },
+    "Leading zeros: %lld digits": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Führende Nullen: %lld Stellen"
+          }
+        }
+      }
+    },
+    "Leading zeros: none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Führende Nullen: keine"
+          }
+        }
+      }
+    },
     "Length (characters)": {
       "localizations": {
         "de": {
@@ -6171,6 +6641,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Länge der Werte (Zeichen)"
+          }
+        }
+      }
+    },
+    "Less than": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kleiner als"
           }
         }
       }
@@ -6305,6 +6785,16 @@
         }
       }
     },
+    "Lower priority": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niedrigere Priorität"
+          }
+        }
+      }
+    },
     "Make Table from Text": {
       "localizations": {
         "de": {
@@ -6421,6 +6911,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Treffer nur bei gleichem Wert — Ergebnis in neuer Spalte „%@ (Wikidata)“"
+          }
+        }
+      }
+    },
+    "Matches regular expression": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passt zu regulärem Ausdruck"
           }
         }
       }
@@ -6875,6 +7375,26 @@
         }
       }
     },
+    "Next Bookmark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstes Lesezeichen"
+          }
+        }
+      }
+    },
+    "Next Row (⌘↓)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächste Zeile (⌘↓)"
+          }
+        }
+      }
+    },
     "Next match (⌘G)": {
       "localizations": {
         "de": {
@@ -6891,6 +7411,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nein"
+          }
+        }
+      }
+    },
+    "No Color": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Farbe"
           }
         }
       }
@@ -7021,6 +7551,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Duplikate gefunden."
+          }
+        }
+      }
+    },
+    "No longer valid JSON — saved as typed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein gültiges JSON mehr — wird so gesichert, wie es dasteht."
           }
         }
       }
@@ -7305,6 +7845,26 @@
         }
       }
     },
+    "Occurs more than once": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommt mehrfach vor"
+          }
+        }
+      }
+    },
+    "Occurs only once": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommt nur einmal vor"
+          }
+        }
+      }
+    },
     "Omit empty values": {
       "localizations": {
         "de": {
@@ -7361,6 +7921,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ein Leerzeichen"
+          }
+        }
+      }
+    },
+    "One value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Wert"
           }
         }
       }
@@ -7675,6 +8245,16 @@
         }
       }
     },
+    "Orange": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
+          }
+        }
+      }
+    },
     "Original": {
       "localizations": {
         "de": {
@@ -7975,6 +8555,36 @@
         }
       }
     },
+    "Preview: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau: %@"
+          }
+        }
+      }
+    },
+    "Previous Bookmark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorheriges Lesezeichen"
+          }
+        }
+      }
+    },
+    "Previous Row (⌘↑)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorige Zeile (⌘↑)"
+          }
+        }
+      }
+    },
     "Previous match (⇧⌘G)": {
       "localizations": {
         "de": {
@@ -8081,6 +8691,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pseudonym (Person 1, 2 …)"
+          }
+        }
+      }
+    },
+    "Purple": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lila"
           }
         }
       }
@@ -8445,6 +9065,16 @@
         }
       }
     },
+    "Red": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rot"
+          }
+        }
+      }
+    },
     "Redo": {
       "localizations": {
         "de": {
@@ -8575,12 +9205,42 @@
         }
       }
     },
+    "Remove All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle entfernen"
+          }
+        }
+      }
+    },
+    "Remove All Bookmarks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Lesezeichen entfernen"
+          }
+        }
+      }
+    },
     "Remove All Filters": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Alle Filter entfernen"
+          }
+        }
+      }
+    },
+    "Remove Bookmark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesezeichen entfernen"
           }
         }
       }
@@ -8635,6 +9295,16 @@
         }
       }
     },
+    "Remove Split View": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teilung aufheben"
+          }
+        }
+      }
+    },
     "Remove original column afterwards": {
       "localizations": {
         "de": {
@@ -8651,6 +9321,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Originalspalten entfernen"
+          }
+        }
+      }
+    },
+    "Remove rule": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regel entfernen"
           }
         }
       }
@@ -9075,12 +9755,32 @@
         }
       }
     },
+    "Row %lld of %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %1$lld von %2$@"
+          }
+        }
+      }
+    },
     "Row %lld: %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zeile %lld: %@"
+          }
+        }
+      }
+    },
+    "Row as Form…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile als Formular …"
           }
         }
       }
@@ -9221,6 +9921,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ausführen"
+          }
+        }
+      }
+    },
+    "Running numbers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortlaufende Nummern"
           }
         }
       }
@@ -9955,6 +10665,16 @@
         }
       }
     },
+    "Show Only Bookmarked Rows": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Zeilen mit Lesezeichen zeigen"
+          }
+        }
+      }
+    },
     "Show Only These Rows": {
       "localizations": {
         "de": {
@@ -10285,6 +11005,16 @@
         }
       }
     },
+    "Split View": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansicht teilen"
+          }
+        }
+      }
+    },
     "Split at:": {
       "localizations": {
         "de": {
@@ -10431,6 +11161,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status: %@"
+          }
+        }
+      }
+    },
+    "Step": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritt"
           }
         }
       }
@@ -11005,6 +11745,16 @@
         }
       }
     },
+    "The regular expression is not valid.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der reguläre Ausdruck ist ungültig."
+          }
+        }
+      }
+    },
     "The request is too long for the on-device model.": {
       "localizations": {
         "de": {
@@ -11255,12 +12005,32 @@
         }
       }
     },
+    "To": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis"
+          }
+        }
+      }
+    },
     "Today": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Heute"
+          }
+        }
+      }
+    },
+    "Toggle Bookmark": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesezeichen setzen/entfernen"
           }
         }
       }
@@ -11936,6 +12706,16 @@
         }
       }
     },
+    "Whole row": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganze Zeile"
+          }
+        }
+      }
+    },
     "Wikidata": {
       "localizations": {
         "de": {
@@ -12116,6 +12896,16 @@
         }
       }
     },
+    "Yellow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gelb"
+          }
+        }
+      }
+    },
     "Yes": {
       "localizations": {
         "de": {
@@ -12192,6 +12982,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "alle Zeilen"
+          }
+        }
+      }
+    },
+    "and": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "und"
           }
         }
       }
@@ -12452,6 +13252,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "leer"
+          }
+        }
+      }
+    },
+    "empty clears the cells": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "leer löscht die Zellen"
           }
         }
       }

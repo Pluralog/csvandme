@@ -68,9 +68,22 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
     var countWork: DispatchWorkItem?
     var fitToken: CancelToken?
 
-    init(document: CSVDocument) {
+    /// Lower pane of a split window: no status bar of its own (the window has one).
+    let isSecondary: Bool
+    /// Conditional formatting of the drawn cells (copied from the document on changes).
+    var formatter: FormatEvaluator?
+
+    init(document: CSVDocument, secondary: Bool = false) {
         self.document = document
+        self.isSecondary = secondary
         super.init(nibName: nil, bundle: nil)
+    }
+
+    /// The table got the keyboard focus: this pane now drives the status bar and the dialogs.
+    func becameActive() {
+        guard document.activeGrid !== self else { return }
+        document.activeGrid = self
+        updateStats()
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -137,6 +150,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
 
         let status = NSHostingView(rootView: StatusBarView(state: document.state))
         status.heightAnchor.constraint(equalToConstant: 26).isActive = true
+        status.isHidden = isSecondary
         findHost = NSHostingView(rootView: FindBarView(model: find))
         findHost.isHidden = true
         setupFind()
@@ -168,6 +182,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
                                                name: Theme.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled),
                                                name: NSView.boundsDidChangeNotification, object: scrollView.contentView)
+        formatter = document.formatEvaluator
         modelDidChange(resetColumns: true)
     }
 
@@ -218,6 +233,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         updateCounts()
         updateStats()
         scheduleMatchCount()
+        if !document.formatStats.isEmpty { document.scheduleFormatStats() }
         #if WIKIDATA
         if resetColumns { applyWikidataHeaderStats() }
         scheduleWikidataStats()
@@ -233,6 +249,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         }
         updateStats()
         scheduleMatchCount()
+        document.scheduleFormatStats()
         #if WIKIDATA
         scheduleWikidataStats()
         #endif
@@ -363,6 +380,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
             v.showsInlineCandidates = false
             #endif
             v.isEdited = false
+            v.fill = nil
             v.isMatch = false
             v.isDiff = false
             v.toolTip = nil
@@ -401,6 +419,13 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
             v.isIssue = false
         }
         v.alignRight = rightAligned.contains(sc)
+        v.fill = formatter.flatMap { f in
+            f.fill(column: sc, value: CellDisplay.text(model.sourceValue(srcRow, sc))) { c in
+                CellDisplay.text(self.model.sourceValue(srcRow, c))
+            }
+        }.map { f in
+            (NSColor(hexString: f.color) ?? .systemYellow).withAlphaComponent(0.12 + 0.43 * f.strength)
+        }
         let vc = viewColumnOf[sc] ?? -1
         v.isMatch = highlight.map { m in
             !v.text.isEmpty && m.matches(v.text) && (findScope.map { $0.contains(row, vc) } ?? true)
@@ -500,6 +525,15 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
             item.state = showsInvisible ? .on : .off
             return true
         case #selector(csvAITransform(_:)): return !selection.isEmpty && model.rowCount > 0 && !busy
+        case #selector(csvFillDown(_:)), #selector(csvFillSeries(_:)), #selector(csvFillCells(_:)):
+            return !selection.isEmpty && model.rowCount > 0
+        case #selector(csvShowCellDetail(_:)): return selection.cursor != nil && model.columnCount > 0
+        case #selector(csvShowRowForm(_:)): return model.rowCount > 0 && model.columnCount > 0
+        case #selector(csvToggleBookmark(_:)): return selection.cursor.map { $0.row < model.rowCount } ?? false
+        case #selector(csvNextBookmark(_:)), #selector(csvPreviousBookmark(_:)), #selector(csvShowBookmarkedRows(_:)),
+             #selector(csvClearBookmarks(_:)):
+            return !document.bookmarks.isEmpty
+        case #selector(csvConditionalFormatting(_:)): return model.columnCount > 0
         default: return true
         }
     }

@@ -21,7 +21,11 @@ Reparieren: überzählige Felder zusammenführen, Zeichensalat (Ã¤ → ä),
            unsichtbare Zeichen entfernen
 Prüfen:    Strukturprüfung beim Einlesen (abweichende Feldanzahl, offene
            Anführungszeichen, gemischte Zeilenenden), Spaltenprofil, Duplikate
-Navigation: Gehe zu Zeile/Spalte (⌘J), Spalten fixieren, VoiceOver
+Navigation: Gehe zu Zeile/Spalte (⌘J), Spalten fixieren, Ansicht teilen,
+           Lesezeichen, Zeile als Formular (⇧⌘F), Zellinhalt mit
+           eingerücktem JSON (⇧⌘I), bedingte Formatierung, VoiceOver
+Füllen:    nach unten (⌘D), Reihe fortsetzen (Zahlen, Daten, „Posten 7“),
+           Wert oder fortlaufende Nummern
 Filtern:   AutoFilter, Suche und GREL-Ausdrücke über mehrere Spalten
 Mehrere Tabellen: Werte nachschlagen (SVERWEIS über Schlüsselspalten),
            Dateien anhängen, Gruppieren & Zusammenfassen (auch Kreuztabelle),

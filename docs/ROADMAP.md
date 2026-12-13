@@ -260,11 +260,21 @@ Phase 5 shipped (2026-12-13). Notes:
 
 ## Phase 6 – Comfort and polish (ongoing)
 
-- Native window tabs (`tabbingMode`), split view of the same file.
-- Conditional formatting (color by rule/value range), colored columns.
-- Cell detail view for long text/JSON (popover with wrapping, pretty-printed JSON).
-- Row bookmarks, “row as form” (edit one row vertically, invaluable with 80 columns).
-- Fill down/series (⌘D), fill a column with a constant or a running number.
+- ✅ Native window tabs (`tabbingMode`), split view of the same file.
+- ✅ Conditional formatting (color by rule/value range), colored columns.
+- ✅ Cell detail view for long text/JSON (sheet with wrapping, pretty-printed JSON).
+- ✅ Row bookmarks, “row as form” (edit one row vertically, invaluable with 80 columns).
+- ✅ Fill down/series (⌘D), fill a column with a constant or a running number.
+
+Phase 6 shipped (2026-12-13). Notes:
+- Formatting rules, bookmarks and the split are view-only (not saved, not undoable), in line with
+  “saved views per file” being deliberately not planned.
+- Split view: two `GridViewController`s on one document (`CSVDocument.grids`); the focused pane
+  drives the status bar and dialogs. A nested `NSSplitViewController` raised `NSRangeException`
+  on window setup, so the panes live in a plain `NSSplitView`.
+- Verified in the GUI (test copy): fill series, cell detail with JSON, row form navigation,
+  bookmarks, live rule preview, split and unsplit. Found on the way: the hidden find bar's
+  `onAppear` took the keyboard focus from the table (fixed).
 
 ## Deliberately not planned
 

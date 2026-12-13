@@ -6,6 +6,7 @@ import SwiftUI
 final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
     private let split = NSSplitViewController()
     private var grid: GridViewController!
+    private weak var csvDocument: CSVDocument?
     private var inspectorItem: NSSplitViewItem!
     private var sidebarItem: NSSplitViewItem!
 
@@ -20,9 +21,10 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         super.init(window: window)
         shouldCascadeWindows = true
 
+        csvDocument = document
         grid = GridViewController(document: document)
-        document.grid = grid
-        let main = NSSplitViewItem(viewController: grid)
+        document.addGrid(grid)
+        let main = NSSplitViewItem(viewController: PaneSplitController(document: document, primary: grid))
         main.canCollapse = false
         #if WIKIDATA
         // Wikidata-Seitenleiste links (Funktionen, Facetten)
@@ -43,6 +45,7 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
         split.addSplitViewItem(inspectorItem)
         split.splitView.autosaveName = "csvandme.split"
         window.contentViewController = split
+        window.initialFirstResponder = grid.table
         window.setContentSize(NSSize(width: 1100, height: 700))
         windowFrameAutosaveName = "csvandme.document"
 
@@ -154,6 +157,97 @@ final class DocumentWindowController: NSWindowController, NSToolbarDelegate {
     // MARK: Suche
 
     @objc func focusSearch(_ sender: Any?) {
-        grid.showFindBar(replace: false)
+        (csvDocument?.grid ?? grid).showFindBar(replace: false)
+    }
+}
+
+/// The grid area of a window: one pane, or two above each other showing the same table (View →
+/// Split View) — each with its own scroll position, selection and frozen columns. The lower pane is
+/// the original one, so the status bar stays at the bottom of the window. A plain NSSplitView with
+/// child view controllers (a nested NSSplitViewController raised NSRangeException on window setup).
+final class PaneSplitController: NSViewController, NSMenuItemValidation, NSSplitViewDelegate {
+    unowned let document: CSVDocument
+    let primary: GridViewController
+    private(set) var secondary: GridViewController?
+    private let split = NSSplitView()
+
+    init(document: CSVDocument, primary: GridViewController) {
+        self.document = document
+        self.primary = primary
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func loadView() {
+        split.isVertical = false
+        split.dividerStyle = .paneSplitter
+        split.delegate = self
+        split.translatesAutoresizingMaskIntoConstraints = false
+        let container = NSView()
+        container.addSubview(split)
+        NSLayoutConstraint.activate([
+            split.topAnchor.constraint(equalTo: container.topAnchor),
+            split.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            split.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            split.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+        ])
+        addChild(primary)
+        split.addArrangedSubview(primary.view)
+        view = container
+    }
+
+    func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposed: CGFloat, ofSubviewAt i: Int) -> CGFloat {
+        max(proposed, 120)
+    }
+
+    func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposed: CGFloat, ofSubviewAt i: Int) -> CGFloat {
+        min(proposed, splitView.bounds.height - 120)
+    }
+
+    @objc func csvToggleSplitView(_ sender: Any?) {
+        if let s = secondary {
+            // the lower pane keeps the position of the pane that had the focus
+            let source = document.activeGrid === s ? s : primary
+            let sel = source.selection
+            let origin = source.table.visibleRect.origin
+            s.endEditing(commit: true)
+            document.removeGrid(s)
+            s.view.removeFromSuperview()
+            s.removeFromParent()
+            secondary = nil
+            primary.selection = sel
+            primary.updateSelectionDisplay()
+            primary.table.scroll(origin)
+            view.window?.makeFirstResponder(primary.table)
+            return
+        }
+        primary.endEditing(commit: true)
+        let g = GridViewController(document: document, secondary: true)
+        g.widths = primary.widths
+        for c in primary.table.tableColumns { g.widths[primary.sourceColumn(of: c)] = c.width }
+        g.frozenColumns = primary.frozenColumns
+        g.showsInvisible = primary.showsInvisible
+        document.addGrid(g)
+        addChild(g)
+        split.insertArrangedSubview(g.view, at: 0)
+        secondary = g
+        g.selection = primary.selection
+        let origin = primary.table.visibleRect.origin
+        split.adjustSubviews()
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.split.setPosition(self.split.bounds.height / 2, ofDividerAt: 0)
+            g.table.scroll(origin)
+            g.updateSelectionDisplay()
+            self.view.window?.makeFirstResponder(g.table)
+        }
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(csvToggleSplitView(_:)) {
+            item.title = secondary == nil ? String(localized: "Split View") : String(localized: "Remove Split View")
+        }
+        return true
     }
 }

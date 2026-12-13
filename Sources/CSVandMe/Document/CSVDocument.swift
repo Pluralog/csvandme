@@ -35,7 +35,34 @@ final class CSVDocument: NSDocument {
     var followsFile = false
 
     var state: DocumentState!
-    weak var grid: GridViewController?
+    /// Grids showing this document — two when the window is split (View → Split View).
+    private var gridBoxes: [WeakGrid] = []
+    var grids: [GridViewController] { gridBoxes.compactMap(\.grid) }
+    /// The pane that last had the keyboard focus: dialogs, statistics and scrolling use it.
+    weak var activeGrid: GridViewController?
+    var grid: GridViewController? {
+        if let a = activeGrid, grids.contains(where: { $0 === a }) { return a }
+        return grids.first
+    }
+    /// Bookmarked rows (source rows; view-only, not saved — View → Bookmarks).
+    var bookmarks = Set<Int>()
+    /// Conditional formatting (view-only, shared by the panes of the window).
+    var formatRules: [FormatRule] = [] { didSet { formatRulesChanged() } }
+    var formatEvaluator: FormatEvaluator?
+    var formatStats: [UUID: FormatRuleStats] = [:]
+    var formatStatsSignature = ""
+    var formatStatsToken: CancelToken?
+    var formatStatsWork: DispatchWorkItem?
+
+    func addGrid(_ g: GridViewController) {
+        gridBoxes.removeAll { $0.grid == nil }
+        gridBoxes.append(WeakGrid(grid: g))
+    }
+
+    func removeGrid(_ g: GridViewController) {
+        gridBoxes.removeAll { $0.grid == nil || $0.grid === g }
+        if activeGrid === g { activeGrid = nil }
+    }
     private var indexToken: CancelToken?
     fileprivate var saveAccessory: SaveAccessory?
 
@@ -275,7 +302,7 @@ final class CSVDocument: NSDocument {
         try super.revert(toContentsOf: url, ofType: typeName)
         clearHistory()
         state.setApplied(dialect, sheet: sheetIndex)
-        grid?.modelDidChange(resetColumns: true)
+        grids.forEach { $0.modelDidChange(resetColumns: true) }
         startFullIndexIfNeeded()
     }
 
@@ -302,7 +329,7 @@ final class CSVDocument: NSDocument {
                 self.state.progress = nil
                 self.model.sourceDidGrow()
                 self.updateStructure()
-                self.grid?.modelDidChange(resetColumns: self.model.columnCount != self.grid?.tableColumnCount)
+                for g in self.grids { g.modelDidChange(resetColumns: self.model.columnCount != g.tableColumnCount) }
             }
         }
     }
@@ -367,8 +394,8 @@ final class CSVDocument: NSDocument {
         dialect = d
         sheetIndex = s
         state.setApplied(d, sheet: s)
-        grid?.forgetColumnWidths()
-        grid?.modelDidChange(resetColumns: true)
+        grids.forEach { $0.forgetColumnWidths() }
+        grids.forEach { $0.modelDidChange(resetColumns: true) }
         startFullIndexIfNeeded()
         updateStructure()
     }
@@ -391,7 +418,7 @@ final class CSVDocument: NSDocument {
             model.applyBulk(changes)
             registerEditsUndo(old, actionName: actionName)
             noteHistory(actionName)
-            grid?.cellsDidChange([])
+            grids.forEach { $0.cellsDidChange([]) }
             return
         }
         var undo: [(row: Int, col: Int, value: String?)] = []
@@ -403,7 +430,8 @@ final class CSVDocument: NSDocument {
         }
         undoManager?.setActionName(actionName)
         noteHistory(actionName)
-        grid?.cellsDidChange(changes.map { ($0.row, $0.col) })
+        let cells = changes.map { ($0.row, $0.col) }
+        grids.forEach { $0.cellsDidChange(cells) }
     }
 
     /// Column title edited by the user. In a table without header row this adds one (undoable).
@@ -413,7 +441,7 @@ final class CSVDocument: NSDocument {
             let current = doc.model.edits
             doc.model.restoreEdits(previous)
             doc.registerEditsUndo(current, actionName: actionName)
-            doc.grid?.cellsDidChange([])
+            doc.grids.forEach { $0.cellsDidChange([]) }
         }
         undoManager?.setActionName(actionName)
     }
@@ -429,7 +457,7 @@ final class CSVDocument: NSDocument {
         }
         undoManager?.setActionName(String(localized: "Change Column Title"))
         noteHistory(String(localized: "Change Column Title"))
-        grid?.headersDidChange()
+        grids.forEach { $0.headersDidChange() }
     }
 
     func setRowState(_ s: RowState, sortKeys: [SortKey]? = nil, actionName: String) {
@@ -442,7 +470,7 @@ final class CSVDocument: NSDocument {
         }
         undoManager?.setActionName(actionName)
         noteHistory(actionName)
-        grid?.modelDidChange(resetColumns: false)
+        grids.forEach { $0.modelDidChange(resetColumns: false) }
     }
 
     /// Appends empty rows (undoable); returns their source indices.
@@ -499,7 +527,7 @@ final class CSVDocument: NSDocument {
         undoManager?.registerUndo(withTarget: self) { $0.setColumns(current, actionName: actionName) }
         undoManager?.setActionName(actionName)
         noteHistory(actionName)
-        grid?.modelDidChange(resetColumns: true)
+        grids.forEach { $0.modelDidChange(resetColumns: true) }
     }
 
     /// Empty column right of `viewCol`; returns its source index.
@@ -590,7 +618,7 @@ final class CSVDocument: NSDocument {
                 if let completion {
                     completion()
                 } else {
-                    self.grid?.modelDidChange(resetColumns: false)
+                    self.grids.forEach { $0.modelDidChange(resetColumns: false) }
                 }
             }
         }
@@ -811,4 +839,9 @@ enum ExternalApp {
             if created < limit { try? fm.removeItem(at: item) }
         }
     }
+}
+
+/// Weak reference to a pane (the document must not keep closed windows alive).
+struct WeakGrid {
+    weak var grid: GridViewController?
 }

@@ -9,6 +9,8 @@ extension GridViewController {
 
     /// Debounced; large selections in the background, cancellable.
     func updateStats() {
+        // split view: only the focused pane writes the status bar
+        guard document.grid === self else { return }
         statsWork?.cancel()
         statsToken?.cancel()
         let count = selection.cellCount

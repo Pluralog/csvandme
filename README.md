@@ -13,8 +13,11 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
 - **New:** an empty table (⌘N) or a table from the clipboard (⌥⌘N) — cells copied from Excel or
   Numbers, an HTML table from the browser, or CSV text.
 - **Edit:** cells, rows and columns with full undo; insert, hide, split and merge columns.
-  Pasting past the last row or column extends the table.
-- **Large tables:** go to row/column (⌘J), freeze columns while scrolling horizontally;
+  Pasting past the last row or column extends the table. Fill down (⌘D), continue a series
+  (numbers, dates, “Item 7”), fill with a value or running numbers.
+- **Large tables:** go to row/column (⌘J), freeze columns while scrolling horizontally, split
+  the window to see two places of one table, row bookmarks, a row as a form (⇧⌘F), long text
+  and indented JSON in a cell detail view (⇧⌘I), conditional formatting and column colors;
   VoiceOver reads the cells.
 - **Check:** structure check while reading (rows with a different number of fields, unclosed
   quotes, mixed line endings, NUL bytes), column profile with issues (invalid emails/URLs, postal codes, different

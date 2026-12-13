@@ -124,6 +124,5 @@ struct FindBarView: View {
         .onChange(of: model.filterRows) { model.onSearchChanged?() }
         // Set focus only in the next run loop — directly when showing, it doesn't take effect.
         .onChange(of: model.focusToken) { DispatchQueue.main.async { focus = .query } }
-        .onAppear { DispatchQueue.main.async { focus = .query } }
     }
 }

@@ -132,6 +132,8 @@ extension GridViewController {
         m.addItem(menuItem(String(localized: "Insert Column Left"), #selector(csvInsertColumnLeft(_:)), vc))
         m.addItem(menuItem(String(localized: "Insert Column Right"), #selector(csvInsertColumnRight(_:)), vc))
         m.addItem(.separator())
+        m.addItem(columnColorMenuItem(sourceColumn: sc))
+        m.addItem(.separator())
         m.addItem(menuItem(String(localized: "Edit Column Title…"), #selector(renameColumn(_:)), vc))
         m.addItem(menuItem(selection.columnSet.count > 1 ? String(localized: "Hide Columns") : String(localized: "Hide Column"),
                            #selector(csvHideColumns(_:)), vc))
@@ -166,6 +168,9 @@ extension GridViewController {
         m.addItem(menuItem(String(localized: "Copy"), #selector(copy(_:)), nil))
         m.addItem(menuItem(String(localized: "Paste"), #selector(paste(_:)), nil))
         m.addItem(menuItem(String(localized: "Clear Contents"), #selector(delete(_:)), nil))
+        m.addItem(menuItem(String(localized: "Fill Down"), #selector(csvFillDown(_:)), nil))
+        m.addItem(menuItem(String(localized: "Cell Contents…"), #selector(csvShowCellDetail(_:)), nil))
+        m.addItem(menuItem(String(localized: "Row as Form…"), #selector(csvShowRowForm(_:)), nil))
         #if WIKIDATA
         let wdItems = wikidataCellMenuItems(value, at: p)
         if !wdItems.isEmpty {
@@ -223,6 +228,9 @@ extension GridViewController {
         m.addItem(menuItem(n == 1 ? String(localized: "Delete Row") : String(localized: "Delete \(n) Rows"), #selector(deleteSelectedRows(_:)), nil))
         m.addItem(.separator())
         m.addItem(menuItem(n == 1 ? String(localized: "Show Only This Row") : String(localized: "Show Only These Rows"), #selector(csvShowSelectedRows(_:)), nil))
+        let marked = selectedDataRows.allSatisfy(isBookmarked(viewRow:))
+        m.addItem(menuItem(marked ? String(localized: "Remove Bookmark") : String(localized: "Add Bookmark"), #selector(csvToggleBookmark(_:)), nil))
+        m.addItem(menuItem(String(localized: "Row as Form…"), #selector(csvShowRowForm(_:)), nil))
         m.addItem(menuItem(n == 1 ? String(localized: "Export Row…") : String(localized: "Export Rows…"), #selector(csvExportSelectedRows(_:)), nil))
         m.addItem(.separator())
         m.addItem(menuItem(String(localized: "Transform (GREL)…"), #selector(csvGRELTransform(_:)), nil))
