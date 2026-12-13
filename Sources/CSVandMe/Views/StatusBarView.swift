@@ -9,6 +9,9 @@ struct StatusBarView: View {
     @AppStorage("statsSum") private var showSum = true
     @AppStorage("statsMean") private var showMean = true
     @AppStorage("statsMedian") private var showMedian = true
+    @AppStorage("statsMinMax") private var showMinMax = false
+    @AppStorage("statsQuartiles") private var showQuartiles = false
+    @AppStorage("statsDistinct") private var showDistinct = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -112,11 +115,16 @@ struct StatusBarView: View {
         if s.filled != s.cells { parts.append(Text("filled \(int(s.filled))")) }
         if showChars { parts.append(Text("Characters \(int(s.characters))")) }
         if showWords { parts.append(Text("Words \(int(s.words))")) }
+        if showDistinct, s.filled > 0 {
+            parts.append(Text(s.distinctCapped ? "Different ≥ \(int(s.distinct))" : "Different \(int(s.distinct))"))
+        }
         if s.numbers > 0 {
             if s.numbers != s.filled { parts.append(Text("Numbers \(int(s.numbers))")) }
             if showSum { parts.append(calc("Σ \(dbl(s.sum))")) }
             if showMean, let m = s.mean { parts.append(calc("Ø \(dbl(m))")) }
             if showMedian, let m = s.median { parts.append(calc(String(localized: "Median \(dbl(m))"))) }
+            if showMinMax, let lo = s.min, let hi = s.max { parts.append(calc(String(localized: "Min \(dbl(lo)) · Max \(dbl(hi))"))) }
+            if showQuartiles, let a = s.q1, let b = s.q3 { parts.append(calc(String(localized: "Q1 \(dbl(a)) · Q3 \(dbl(b))"))) }
         }
         return parts.dropFirst().reduce(parts[0]) { Text("\($0)  ·  \($1)") }
     }

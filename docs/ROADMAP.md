@@ -186,18 +186,27 @@ Phase 2 shipped (2026-12-12). Deviations from the plan:
 
 ## Phase 3 – Queries and analysis
 
-- 3.1 **SQL console** on `libsqlite3` (system library): a virtual table
+- 3.1 ✅ **SQL console** on `libsqlite3` (system library): a virtual table
   (`sqlite3_create_module`) reads directly from `CellReader`/`snapshot()`, without copying
   10 M rows. Every open document is a table. Result as a new document or as a row subset
   (`rowSubset`).
-- 3.2 Column types & validation: set a type per column (text, integer, decimal, date with
+- 3.2 ✅ Column types & validation: set a type per column (text, integer, decimal, date with
   format, bool, email, URL, regex, value list, required, unique) → mark violations (like
   `diffMarks`), export a report. Import/export as **Frictionless Table Schema** (JSON), an
   open standard in the open-data world. Builds on `ColumnProfiler`.
-- 3.3 Visual profile: histogram/top-values bars, length distribution, date range per column
+- 3.3 ✅ Visual profile: histogram/top-values bars, length distribution, date range per column
   in `ProfileView` (Swift Charts).
-- 3.4 Selection statistics (median already exists): min/max, quantiles, distinct count
+- 3.4 ✅ Selection statistics (median already exists): min/max, quantiles, distinct count
   (`SelectionStats`).
+
+Phase 3 shipped (2026-12-12). Deviations from the plan:
+- SQL is read-only and opens as a sheet per document; the virtual table always scans (no index
+  use); numbers are recognized per column from a sample, values with leading zeros stay text.
+- Schema rules are not saved with the file (the sandbox forbids sidecar files); export/import the
+  schema as Frictionless JSON instead. Schema checks are not recipe steps yet.
+- Violations are marked like comparison differences (orange) and shown as a row subset; the report
+  has one row per violation.
+- Profile charts: histogram, date range, text lengths; the top-values bars existed already.
 
 ## Phase 4 – Import/export for professionals
 
@@ -257,9 +266,9 @@ Phase 2 shipped (2026-12-12). Deviations from the plan:
 | 3 ✅ | Phase 1 steps/recipes | unique selling point | large |
 | 4 ✅ | 2.1 Join + 2.2 append | very high | medium |
 | 5 | 4.1–4.3 Export options/formats/copy as | high, visible quickly | small |
-| 6 | 3.1 SQL console | high for technical users | medium |
+| 6 ✅ | 3.1 SQL console | high for technical users | medium |
 | 7 | 5.2 Quick Look | reach | medium |
-| 8 | 2.3 Grouping, 3.2 schema validation | high for analysis/open data | medium |
+| 8 ✅ | 2.3 Grouping, 3.2 schema validation | high for analysis/open data | medium |
 | 9 | 0.5/0.6, phase 6 | quality/comfort | ongoing |
 
 Milestones: **0.9** = ranks 1–2 + 5 · **1.0** = phase 1 + 2.1/2.2 (App Store) ·

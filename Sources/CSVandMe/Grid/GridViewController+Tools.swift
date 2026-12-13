@@ -557,6 +557,13 @@ extension GridViewController {
 
     @objc func csvClearDiffMarks(_ sender: Any?) {
         diffMarks = [:]
+        issueMarks = [:]
+        if let t = issueSubsetTitle, model.rowSubsetTitle == t {
+            issueSubsetTitle = nil
+            model.rowSubset = nil
+            model.rowSubsetTitle = nil
+            document.runPipeline()
+        }
         if let t = diffSubsetTitle, model.rowSubsetTitle == t {
             diffSubsetTitle = nil
             model.rowSubset = nil

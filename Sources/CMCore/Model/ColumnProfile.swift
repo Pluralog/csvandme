@@ -14,6 +14,14 @@ public struct ProfileIssue: Sendable, Identifiable {
     public var digits: Int? = nil
 }
 
+/// A bar of a distribution chart.
+public struct ProfileBin: Sendable, Equatable, Identifiable {
+    public var id: Int { index }
+    public let index: Int
+    public let label: String
+    public let count: Int
+}
+
 public struct ColumnProfile: Sendable {
     public let title: String
     public let rows: Int
@@ -34,6 +42,15 @@ public struct ColumnProfile: Sendable {
     /// Most frequent values (at most 15).
     public let top: [(value: String, count: Int)]
     public let issues: [ProfileIssue]
+    /// Number columns: histogram over min…max.
+    public var histogram: [ProfileBin] = []
+    /// Distribution of the text lengths (characters) of filled cells.
+    public var lengths: [ProfileBin] = []
+    /// Date columns: earliest/latest date (seconds since 1970, UTC) and a histogram by day, month
+    /// or year.
+    public var dateMin: Double? = nil
+    public var dateMax: Double? = nil
+    public var dateHistogram: [ProfileBin] = []
 
     public var filled: Int { rows - empty }
     public var isUnique: Bool { distinct == filled && filled > 0 }
@@ -50,6 +67,9 @@ public enum ColumnProfiler {
         var numbers: [Double] = []
         var dates = 0
         var lenMin = Int.max, lenMax = 0, lenSum = 0
+        /// Count per length (last entry: longer).
+        var lengthCounts = [Int](repeating: 0, count: ColumnProfiler.lengthCap + 1)
+        var dateValues: [Double] = []
         var at = 0, http = 0
         /// Values of only ASCII digits, by length (index 0 = longer than 9).
         var digitLengths = [Int](repeating: 0, count: 10)
@@ -77,7 +97,8 @@ public enum ColumnProfiler {
                     p.counts[v, default: 0] += 1
                     let len = v.count
                     p.lenMin = Swift.min(p.lenMin, len); p.lenMax = Swift.max(p.lenMax, len); p.lenSum += len
-                    if let d = np.parse(t) { p.numbers.append(d) } else if dp.parse(t) != nil { p.dates += 1 }
+                    p.lengthCounts[Swift.min(len, lengthCap)] += 1
+                    if let d = np.parse(t) { p.numbers.append(d) } else if let d = dp.parse(t) { p.dates += 1; p.dateValues.append(d) }
                     if t.contains("@") { p.at += 1 }
                     if t.hasPrefix("http://") || t.hasPrefix("https://") { p.http += 1 }
                     if t.utf8.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }) { p.digitLengths[t.utf8.count < 10 ? t.utf8.count : 0] += 1 }
@@ -93,6 +114,8 @@ public enum ColumnProfiler {
             all.numbers += p.numbers
             all.dates += p.dates
             all.lenMin = Swift.min(all.lenMin, p.lenMin); all.lenMax = Swift.max(all.lenMax, p.lenMax); all.lenSum += p.lenSum
+            for i in all.lengthCounts.indices { all.lengthCounts[i] += p.lengthCounts[i] }
+            all.dateValues += p.dateValues
             all.at += p.at; all.http += p.http
             for i in all.digitLengths.indices { all.digitLengths[i] += p.digitLengths[i] }
         }
@@ -202,12 +225,103 @@ public enum ColumnProfiler {
         }
         let top = all.counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
             .prefix(15).map { (value: $0.key, count: $0.value) }
-        return ColumnProfile(
+        var profile = ColumnProfile(
             title: title, rows: n, empty: all.empty, distinct: all.counts.count, kind: kind,
             numberShare: numberShare, dateShare: dateShare,
             min: stats?.0, max: stats?.1, sum: stats?.2, mean: stats?.3, median: stats?.4,
             lengthMin: filled > 0 ? all.lenMin : 0, lengthMax: all.lenMax,
             lengthMean: filled > 0 ? Double(all.lenSum) / Double(filled) : 0,
             top: Array(top), issues: issues)
+        if kind == .number { profile.histogram = numberBins(nums, format: np.format) }
+        profile.lengths = lengthBins(all.lengthCounts)
+        if kind == .date, !all.dateValues.isEmpty {
+            profile.dateMin = all.dateValues.min()
+            profile.dateMax = all.dateValues.max()
+            profile.dateHistogram = dateBins(all.dateValues)
+        }
+        return profile
+    }
+
+    /// Longer texts are counted together.
+    static let lengthCap = 500
+
+    /// Equal-width bins over min…max of sorted values (at most `count`).
+    static func numberBins(_ sorted: [Double], count: Int = 12, format: (Double) -> String) -> [ProfileBin] {
+        guard let lo = sorted.first, let hi = sorted.last, lo.isFinite, hi.isFinite else { return [] }
+        if lo == hi { return [ProfileBin(index: 0, label: format(lo), count: sorted.count)] }
+        // whole numbers over a small range: one bar per number (no “1.25” bins)
+        if hi - lo < Double(count * 2), sorted.allSatisfy({ $0.rounded() == $0 }) {
+            let n = Int(hi - lo) + 1
+            var counts = [Int](repeating: 0, count: n)
+            for v in sorted { counts[Int(v - lo)] += 1 }
+            return counts.enumerated().map { ProfileBin(index: $0.offset, label: format(lo + Double($0.offset)), count: $0.element) }
+        }
+        let w = (hi - lo) / Double(count)
+        var counts = [Int](repeating: 0, count: count)
+        for v in sorted { counts[Swift.min(count - 1, Int((v - lo) / w))] += 1 }
+        return counts.enumerated().map { ProfileBin(index: $0.offset, label: format(lo + w * Double($0.offset)), count: $0.element) }
+    }
+
+    /// One bar per length when the range is small, otherwise ranges.
+    static func lengthBins(_ counts: [Int]) -> [ProfileBin] {
+        guard let first = counts.firstIndex(where: { $0 > 0 }), let last = counts.lastIndex(where: { $0 > 0 }) else { return [] }
+        func label(_ a: Int, _ b: Int) -> String {
+            let upper = b >= lengthCap ? "\(lengthCap)+" : String(b)
+            return a == b ? upper : "\(a)–\(upper)"
+        }
+        let span = last - first + 1
+        let width = span <= 30 ? 1 : Int((Double(span) / 15).rounded(.up))
+        var bins: [ProfileBin] = []
+        var a = first
+        while a <= last {
+            let b = Swift.min(last, a + width - 1)
+            bins.append(ProfileBin(index: bins.count, label: label(a, b), count: counts[a...b].reduce(0, +)))
+            a = b + 1
+        }
+        return bins
+    }
+
+    /// By day (≤ 2 months), month (≤ 5 years) or year; at most 60 bars.
+    static func dateBins(_ values: [Double]) -> [ProfileBin] {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "UTC")!
+        guard let lo = values.min(), let hi = values.max() else { return [] }
+        let days = (hi - lo) / 86400
+        let unit: Calendar.Component = days <= 62 ? .day : days <= 5 * 366 ? .month : .year
+        func key(_ t: Double) -> DateComponents {
+            let c = cal.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: t))
+            switch unit {
+            case .day: return DateComponents(year: c.year, month: c.month, day: c.day)
+            case .month: return DateComponents(year: c.year, month: c.month)
+            default: return DateComponents(year: c.year)
+            }
+        }
+        var counts: [DateComponents: Int] = [:]
+        for v in values { counts[key(v), default: 0] += 1 }
+        // every step between first and last, also empty ones
+        var keys: [DateComponents] = []
+        var d = cal.date(from: key(lo))!
+        let end = cal.date(from: key(hi))!
+        while d <= end && keys.count < 2000 {
+            keys.append(key(d.timeIntervalSince1970))
+            d = cal.date(byAdding: unit, value: 1, to: d)!
+        }
+        func label(_ k: DateComponents) -> String {
+            switch unit {
+            case .day: return String(format: "%04d-%02d-%02d", k.year!, k.month!, k.day!)
+            case .month: return String(format: "%04d-%02d", k.year!, k.month!)
+            default: return String(k.year!)
+            }
+        }
+        var bins = keys.enumerated().map { ProfileBin(index: $0.offset, label: label($0.element), count: counts[$0.element] ?? 0) }
+        // too many bars: merge neighbours
+        if bins.count > 60 {
+            let group = Int((Double(bins.count) / 60).rounded(.up))
+            bins = stride(from: 0, to: bins.count, by: group).enumerated().map { i, s in
+                let part = bins[s..<Swift.min(bins.count, s + group)]
+                return ProfileBin(index: i, label: "\(part.first!.label)–\(part.last!.label)", count: part.reduce(0) { $0 + $1.count })
+            }
+        }
+        return bins
     }
 }

@@ -19,6 +19,9 @@ struct SettingsView: View {
     @AppStorage("statsSum") private var showSum = true
     @AppStorage("statsMean") private var showMean = true
     @AppStorage("statsMedian") private var showMedian = true
+    @AppStorage("statsMinMax") private var showMinMax = false
+    @AppStorage("statsQuartiles") private var showQuartiles = false
+    @AppStorage("statsDistinct") private var showDistinct = false
     #if WIKIDATA
     @AppStorage("wikidataLanguage") private var wdLanguage = ""
     @AppStorage("wikidataEndpoint") private var wdEndpoint = ""
@@ -141,6 +144,9 @@ struct SettingsView: View {
                 Toggle("Sum", isOn: $showSum)
                 Toggle("Average", isOn: $showMean)
                 Toggle("Median", isOn: $showMedian)
+                Toggle("Minimum and maximum", isOn: $showMinMax)
+                Toggle("Quartiles (Q1, Q3)", isOn: $showQuartiles)
+                Toggle("Number of different values", isOn: $showDistinct)
             }
         }
         .formStyle(.grouped)

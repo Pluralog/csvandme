@@ -37,8 +37,11 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
     /// File comparison: cells with a different value in the compared file (source coordinates →
     /// value there).
     var diffMarks: [CellKey: String] = [:]
+    /// Schema violations: cell → problem (tooltip).
+    var issueMarks: [CellKey: String] = [:]
     /// Title of the row subset shown by "Mark Differences" (removed again with the marks).
     var diffSubsetTitle: String?
+    var issueSubsetTitle: String?
     #if WIKIDATA
     /// Wikidata: status counts per source column (bar in the header) and cell cache for drawing.
     var wdStats: [Int: WDColumnStats] = [:]
@@ -385,6 +388,14 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
             v.isDiff = other != nil
             v.toolTip = other.map { String(localized: "In the compared file: ") + ($0.isEmpty ? String(localized: "(empty)") : CellDisplay.text($0)) } ?? cellTip
         }
+        if issueMarks.isEmpty {
+            v.isIssue = false
+        } else if let issue = issueMarks[CellKey(srcRow, sc)] {
+            v.isIssue = true
+            v.toolTip = issue
+        } else {
+            v.isIssue = false
+        }
         v.alignRight = rightAligned.contains(sc)
         let vc = viewColumnOf[sc] ?? -1
         v.isMatch = highlight.map { m in
@@ -478,7 +489,8 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         case #selector(csvCompareWithFile(_:)), #selector(csvLookupValues(_:)): return !busy
         case #selector(csvGroupAggregate(_:)): return model.columnCount > 0 && !busy
         case #selector(csvSplitIntoFiles(_:)): return model.rowCount > 0 && !busy
-        case #selector(csvClearDiffMarks(_:)): return !diffMarks.isEmpty
+        case #selector(csvClearDiffMarks(_:)): return !diffMarks.isEmpty || !issueMarks.isEmpty
+        case #selector(csvCheckSchema(_:)), #selector(csvSQLConsole(_:)): return model.columnCount > 0 && !busy
         case #selector(csvAITransform(_:)): return !selection.isEmpty && model.rowCount > 0 && !busy
         default: return true
         }

@@ -25,6 +25,10 @@ final class CSVDocument: NSDocument {
     private(set) var originalURL: URL?
     /// QuickStatements schema — stored as `‹file›.wikidata.json` next to the table.
     private(set) var qsSchema: QSSchema?
+    /// Table schema of “Check Against Schema” (kept while the document is open; exported on request).
+    var tableSchema: TableSchema?
+    /// Last query of the SQL console.
+    var lastSQL: String?
 
     var state: DocumentState!
     weak var grid: GridViewController?

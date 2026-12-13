@@ -22,6 +22,8 @@ Filtern:   AutoFilter, Suche und GREL-Ausdrücke über mehrere Spalten
 Mehrere Tabellen: Werte nachschlagen (SVERWEIS über Schlüsselspalten),
            Dateien anhängen, Gruppieren & Zusammenfassen (auch Kreuztabelle),
            in Dateien aufteilen, Vergleich mit Spaltenzuordnung
+Abfragen: SQL über die offenen Tabellen (⌥⌘R), Prüfung gegen ein Schema
+           (Frictionless Table Schema), Diagramme im Spaltenprofil
 Rezepte:   Verlauf aller Änderungen (⌥⌘Y); wiederholbare Schritte als
            Rezept (.cmrecipe) sichern und auf die nächste Lieferung oder
            einen ganzen Ordner anwenden; OpenRefine-Verläufe lesbar

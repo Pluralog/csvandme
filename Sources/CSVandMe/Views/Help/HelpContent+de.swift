@@ -92,7 +92,7 @@ extension HelpContent {
                 "**Allgemein — Zeichensatz, wenn kein UTF-8:** gilt für Dateien ohne erkennbares UTF-8 oder UTF-16 — meist Windows-1252 (ältere Excel-Exporte), sonst z. B. ISO-8859-1 oder Mac Roman. UTF-8 und UTF-16 werden immer automatisch erkannt.",
                 "**Darstellung — Tabelle:** Schriftgröße (⌘+ / ⌘− ändern sie ebenfalls), Schrift (Systemschrift mit gleich breiten Ziffern, Systemschrift oder Festbreitenschrift), Zeilenhöhe, Gitterlinien (beide, waagerecht, senkrecht, keine) und abwechselnde Zeilenfarben.",
                 "**Darstellung — Hervorhebung:** Farbe für Markierung, Rahmen der aktiven Zelle und die Ecke geänderter Zellen (Pluralog-Rot, Systemakzentfarbe oder eine beliebige Farbe), Deckkraft der Markierung, Rahmenstärke und die Farbe der Vergleichsmarkierungen. „Darstellung zurücksetzen“ stellt die Standardwerte wieder her.",
-                "**Statusleiste:** welche Werte (Zeichen, Wörter, Summe, Durchschnitt, Median) für die Markierung angezeigt werden.",
+                "**Statusleiste:** welche Werte für die Markierung angezeigt werden — Zeichen, Wörter, Summe, Durchschnitt, Median, Minimum/Maximum, Quartile (Q1/Q3) und die Anzahl verschiedener Werte.",
             ]),
         ],
         .filter: [
@@ -169,6 +169,7 @@ extension HelpContent {
                 "**Typ** (Zahl, Datum, Text), **gefüllt/leer**, **verschiedene Werte** und ob alle eindeutig sind.",
                 "Bei Zahlen **Minimum, Maximum, Summe, Mittelwert, Median**; die Textlänge.",
                 "**Häufigste Werte** mit Balken — ein Klick filtert die Tabelle auf diesen Wert.",
+                "**Diagramme:** die Verteilung der Zahlen (Histogramm), bei Datumsangaben der Zeitraum vom frühesten bis zum spätesten Datum nach Tag, Monat oder Jahr, und die Länge der Werte.",
                 "**Auffälligkeiten:** keine Zahl/kein Datum in einer Zahlen-/Datumsspalte, ungültige E-Mail-Adressen und URLs, Postleitzahlen, die nicht dem üblichen Format der Spalte entsprechen (z. B. 4 statt 5 Ziffern), abweichende Schreibweisen („KÖLN“ neben „Köln“), Leerzeichen am Rand, doppelte Leerzeichen, Zeilenumbrüche.",
             ]),
             .p("Zu jeder Auffälligkeit zeigt **„Zeilen zeigen“** genau die betroffenen Zeilen. Wo es eine klare Korrektur gibt, öffnet **„Beheben mit GREL …“** den GREL-Editor mit passendem Ausdruck (z. B. Leerzeichen bereinigen, PLZ mit führender Null)."),
@@ -213,6 +214,33 @@ extension HelpContent {
                 "„Treffer suchen“, Zahlen prüfen, „Übernehmen“.",
             ]),
         ],
+        .sql: [
+            .p("**Daten → SQL …** (⌥⌘R) fragt die Tabelle mit SQL ab (SQLite). Diese Tabelle heißt **`t`** (und nach ihrem Dateinamen), andere offene Tabellen **`t2`**, **`t3`** … — so lassen sie sich verknüpfen. Die Daten werden direkt aus den offenen Tabellen gelesen, nichts wird kopiert."),
+            .bullets([
+                "Spalten heißen wie ihre Titel; Titel mit Leer- oder Sonderzeichen in doppelte Anführungszeichen: `\"Postleitzahl\"`. Ein Klick links auf Tabelle oder Spalte fügt sie ein.",
+                "**Leere Zellen sind NULL** (`WHERE \"E-Mail\" IS NULL`, `COUNT(\"E-Mail\")` zählt gefüllte Zellen). Zahlenspalten liefern Zahlen im Format der Datei, also funktionieren `SUM`, `AVG` und `> 5`; Werte mit führender Null bleiben Text.",
+                "**Ausführen** (⌘↩) zeigt die ersten 500 Zeilen. **„Als neue Tabelle öffnen“** schreibt das vollständige Ergebnis in ein neues Dokument.",
+                "**`rowid`** ist die Zeile in dieser Tabelle: Eine Abfrage, die mit `SELECT rowid FROM t …` beginnt, kann ihre Zeilen in der Tabelle zeigen („Zeilen in Tabelle zeigen“, wie ein Filter).",
+                "Die Tabellen sind nur lesbar — Änderungen gehen über die üblichen Befehle (oder ein Rezept).",
+            ]),
+            .code("SELECT Ort, COUNT(*) AS anzahl, ROUND(AVG(Betrag), 2) AS schnitt\nFROM t\nGROUP BY Ort\nORDER BY anzahl DESC"),
+            .code("SELECT rowid FROM t\nWHERE \"E-Mail\" NOT LIKE '%@%' OR \"E-Mail\" IS NULL"),
+            .code("SELECT t.*, t2.Bundesland\nFROM t LEFT JOIN t2 ON t.PLZ = t2.PLZ"),
+        ],
+        .schema: [
+            .p("**Daten → Gegen Schema prüfen …** prüft jeden Wert gegen Regeln je Spalte — den Typ und weitere Bedingungen. Die Regeln werden aus den Daten vorgeschlagen und lassen sich anpassen; sie bleiben beim Dokument, solange es offen ist."),
+            .bullets([
+                "**Typen:** Text (optional E-Mail, URL, UUID), Ganzzahl, Zahl (im Format der Datei), Ja/Nein (true/false), Datum, Datum und Uhrzeit, Uhrzeit, Jahr.",
+                "**Datumsangaben:** leeres Format = ISO (2024-12-31, prüft auch, ob es den Tag gibt); „any“ = jedes Datumsformat, das die App liest; oder ein Muster wie `%d.%m.%Y`.",
+                "**Pflicht**, **eindeutig** und unter „Regeln“: Muster (regulärer Ausdruck für den ganzen Wert), erlaubte Werte, Minimum/Maximum, Mindest-/Höchstlänge. Ein **Primärschlüssel** muss eindeutig sein.",
+                "**„Prüfen“** zählt die Verstöße je Spalte (Details beim Darüberfahren); **„Verstöße markieren“** färbt die Zellen orange (der Tooltip nennt das Problem) und zeigt nur die betroffenen Zeilen; **„Bericht exportieren …“** schreibt eine Zeile je Verstoß. Markierungen entfernen: Daten → „Markierungen entfernen“.",
+                "**Schema importieren/exportieren:** JSON im Format **Frictionless Table Schema**, das viele Open-Data-Portale und Werkzeuge nutzen (auch ein Data Package oder eine Ressource mit eingebettetem Schema). Unbekannte Typen werden als „beliebig“ geprüft.",
+            ]),
+            .example("Eine Lieferung gegen das vereinbarte Format prüfen", [
+                "Das mit dem Lieferanten vereinbarte Schema importieren (oder einmal festlegen und exportieren).",
+                "„Prüfen“, dann „Verstöße markieren“ und die Zellen korrigieren — oder den Bericht zurückschicken.",
+            ]),
+        ],
         .pseudonyms: [
             .p("Daten → **„Durch IDs ersetzen …“** ersetzt eine oder mehrere Spalten (z. B. Name, Vorname, E-Mail) durch eine ID-Spalte. So kann die Tabelle zur Bearbeitung weitergegeben werden, ohne die Personendaten mitzugeben."),
             .bullets([
@@ -233,7 +261,7 @@ extension HelpContent {
             ]),
             .p("Ergebnis: unverändert, geändert (Zeilen und Zellen), nur hier, nur in der anderen Datei — mit Beispielen. Doppelte Schlüssel werden gemeldet und der Reihe nach zugeordnet."),
             .bullets([
-                "**„Unterschiede markieren“** färbt geänderte Zellen blau (der Tooltip zeigt den Wert in der anderen Datei) und zeigt nur geänderte und nur hier vorhandene Zeilen. Entfernen: Daten → „Vergleichsmarkierungen entfernen“.",
+                "**„Unterschiede markieren“** färbt geänderte Zellen blau (der Tooltip zeigt den Wert in der anderen Datei) und zeigt nur geänderte und nur hier vorhandene Zeilen. Entfernen: Daten → „Markierungen entfernen“.",
                 "**„Bericht exportieren …“**: eine Zeile je Unterschied (Status, Schlüssel, Spalte, Wert hier, Wert dort).",
                 "**„Nebeneinander exportieren …“**: eine Zeile je abweichender Zeile — Status, Schlüssel, dann jede verglichene Spalte hier und in der anderen Datei nebeneinander.",
                 "**„Neue Zeilen exportieren …“**: Zeilen, die nur in der anderen Datei stehen.",
@@ -297,7 +325,7 @@ extension HelpContent {
                 ("⌥⌘< / ⌥⌘>", "Aufsteigend / absteigend sortieren"), ("⇧⌘L", "Filter der Spalte"), ("⇧⌥⌘L", "Alle Filter entfernen"),
                 ("⌥⌘P", "Spaltenprofil"), ("⇧⌘D", "Duplikate suchen"), ("⌥⌘U", "Spalte umwandeln (GREL)"),
                 ("⌥⌘K", "KI-Anweisung"), ("⌥⌘Y", "Verlauf"),
-                ("⌥⌘J", "Werte nachschlagen"), ("⌥⌘G", "Gruppieren & Zusammenfassen"),
+                ("⌥⌘J", "Werte nachschlagen"), ("⌥⌘G", "Gruppieren & Zusammenfassen"), ("⌥⌘R", "SQL"),
             ] + (AppVariant.hasWikidata ? [("⌥⌘W", "Wikidata: Spalte abgleichen"), ("⌃⌘S", "Wikidata-Seitenleiste")] : []) + [
                 ("⌘+ ⌘− ⌘0", "Schriftgröße"), ("⌥⌘T", "Symbolleiste ein/aus"),
                 ("⌃⌘F", "Vollbild"), ("⌘,", "Einstellungen"), ("⌘?", "Diese Hilfe"),

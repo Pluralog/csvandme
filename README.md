@@ -25,6 +25,10 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
   key columns, exact, fuzzy or by sound), append files with columns matched by title, group &
   aggregate (sum, mean, median, distinct count … and cross tables), split a table into files per
   value or every N rows, compare with column mapping and a side-by-side report.
+- **Query & validate:** SQL over the open tables (SQLite virtual tables — nothing is copied), a
+  schema check per column (types, required, unique, patterns, allowed values, ranges) that
+  imports and exports **Frictionless Table Schema**, charts in the column profile, and
+  min/max/quartiles/distinct counts for the selection.
 - **Repeat:** every change is listed in the history; the repeatable ones (GREL, split/merge,
   rename, sort, duplicates, replace, rows deleted by a filter — also a GREL row filter) are saved
   as a **recipe** (`.cmrecipe`, JSON) and applied to the next delivery or to a whole folder of
@@ -106,6 +110,7 @@ sandboxed build — the sandbox only grants access to files the user chose.)
 ```
 Sources/CMCore       all logic, Foundation only, unit-tested (parsing, model, writers, GREL, ZIP)
   Steps/             repeatable steps, recipes, StepRunner, batch processing, OpenRefine import
+  Query/             SQL over open tables (SQLite virtual table module)
 Sources/CMWikidata   network side of Wikidata (CSVandME+ only)
 Sources/CSVandMe     AppKit app (NSDocument, NSTableView); SwiftUI for panels and dialogs
   Wikidata/          Wikidata UI — compiled only for CSVandME+

@@ -10,6 +10,8 @@ final class GridCellView: NSView {
     var isCursor = false { didSet { if isCursor != oldValue { needsDisplay = true } } }
     var isEdited = false { didSet { if isEdited != oldValue { needsDisplay = true } } }
     var isDiff = false { didSet { if isDiff != oldValue { needsDisplay = true } } }
+    /// Violates the table schema (Data → Check Against Schema).
+    var isIssue = false { didSet { if isIssue != oldValue { needsDisplay = true } } }
     var alignRight = false { didSet { if alignRight != oldValue { needsDisplay = true } } }
     var isMatch = false { didSet { if isMatch != oldValue { needsDisplay = true } } }
     #if WIKIDATA
@@ -51,6 +53,10 @@ final class GridCellView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         if isMatch {
             NSColor.findHighlightColor.withAlphaComponent(0.45).setFill()
+            bounds.fill()
+        }
+        if isIssue {
+            NSColor.systemOrange.withAlphaComponent(0.22).setFill()
             bounds.fill()
         }
         if isDiff {

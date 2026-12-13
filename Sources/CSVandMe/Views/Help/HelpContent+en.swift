@@ -93,7 +93,7 @@ extension HelpContent {
                 "**General — Character set if not UTF-8:** applies to files without recognizable UTF-8 or UTF-16 — usually Windows-1252 (older Excel exports), otherwise e.g. ISO-8859-1 or Mac Roman. UTF-8 and UTF-16 are always detected automatically.",
                 "**Appearance — Table:** font size (⌘+ / ⌘− change it as well), font (system font with digits of equal width, system font, or monospaced), row height, grid lines (both, horizontal, vertical, none) and alternating row colors.",
                 "**Appearance — Highlighting:** color for the selection, the border of the active cell and the corner of changed cells (Pluralog red, the system accent color, or any color), selection opacity, border width, and the color of comparison marks. “Reset Appearance” restores the defaults.",
-                "**Status Bar:** which values (characters, words, sum, average, median) are shown for the selection.",
+                "**Status Bar:** which values are shown for the selection — characters, words, sum, average, median, minimum/maximum, quartiles (Q1/Q3) and the number of different values.",
             ]),
         ],
         .filter: [
@@ -170,6 +170,7 @@ extension HelpContent {
                 "**Type** (number, date, text), **filled/empty**, **distinct values** and whether all are unique.",
                 "For numbers **minimum, maximum, sum, mean, median**; the text length.",
                 "**Most frequent values** with bars — a click filters the table by that value.",
+                "**Charts:** the distribution of numbers (histogram), for dates the range from the earliest to the latest date by day, month or year, and the length of the values.",
                 "**Issues:** not a number/date in a number/date column, invalid email addresses and URLs, postal codes not in the column's usual format (e.g. 4 instead of 5 digits), different spellings (“BOSTON” next to “Boston”), surrounding spaces, double spaces, line breaks.",
             ]),
             .p("For every issue, **“Show Rows”** shows exactly the affected rows. Where there is a clear fix, **“Fix with GREL…”** opens the GREL editor with a matching expression (e.g. clean up spaces, postal code with leading zero)."),
@@ -214,6 +215,33 @@ extension HelpContent {
                 "“Find Matches”, check the counts, “Apply”.",
             ]),
         ],
+        .sql: [
+            .p("**Data → SQL…** (⌥⌘R) queries the table with SQL (SQLite). This table is called **`t`** (and by its file name), other open tables **`t2`**, **`t3`** … — so you can join them. The data is read directly from the open tables, nothing is copied."),
+            .bullets([
+                "Columns are named by their titles; write titles with spaces or special characters in double quotes: `\"Postal code\"`. Click a table or column on the left to insert it.",
+                "**Empty cells are NULL** (`WHERE Email IS NULL`, `COUNT(Email)` counts filled cells). Number columns deliver numbers in the file's format, so `SUM`, `AVG` and `> 5` work; values with leading zeros stay text.",
+                "**Run** (⌘↩) shows the first 500 rows. **“Open as New Table”** writes the complete result into a new document.",
+                "**`rowid`** is the row in this table: a query that starts with `SELECT rowid FROM t …` can show its rows in the table (“Show Rows in Table”, like a filter).",
+                "The tables are read-only — changes go through the usual commands (or a recipe).",
+            ]),
+            .code("SELECT City, COUNT(*) AS n, ROUND(AVG(Amount), 2) AS average\nFROM t\nGROUP BY City\nORDER BY n DESC"),
+            .code("SELECT rowid FROM t\nWHERE Email NOT LIKE '%@%' OR Email IS NULL"),
+            .code("SELECT t.*, t2.Region\nFROM t LEFT JOIN t2 ON t.Zip = t2.Zip"),
+        ],
+        .schema: [
+            .p("**Data → Check Against Schema…** checks every value against rules per column — the type and further constraints. The rules are suggested from the data and can be adjusted; they stay with the document while it is open."),
+            .bullets([
+                "**Types:** text (optionally email, URL, UUID), integer, number (in the file's format), yes/no (true/false), date, date and time, time, year.",
+                "**Dates:** empty format = ISO (2024-12-31, also checks that the day exists); “any” = every date format the app reads; or a pattern like `%d.%m.%Y`.",
+                "**Required**, **unique**, and under “Rules”: pattern (regular expression for the whole value), allowed values, minimum/maximum, minimum/maximum length. A **primary key** must be unique.",
+                "**“Check”** counts the violations per column (hover for details); **“Mark Violations”** colors the cells orange (the tooltip names the problem) and shows only the affected rows; **“Export Report…”** writes one row per violation. Remove the marks: Data → “Remove Marks”.",
+                "**Import/Export Schema:** JSON in the **Frictionless Table Schema** format used by many open-data portals and tools (also a data package or resource with an embedded schema). Unknown types are checked as “any”.",
+            ]),
+            .example("Check a delivery against the agreed format", [
+                "Import the schema you agreed on with the supplier (or define it once and export it).",
+                "“Check”, then “Mark Violations” and fix the cells — or send the report back.",
+            ]),
+        ],
         .pseudonyms: [
             .p("Data → **“Replace with IDs…”** replaces one or more columns (e.g. name, first name, email) with an ID column. This way the table can be passed on for processing without handing over the personal data."),
             .bullets([
@@ -234,7 +262,7 @@ extension HelpContent {
             ]),
             .p("Result: unchanged, changed (rows and cells), only here, only in the other file — with examples. Duplicate keys are reported and matched in order."),
             .bullets([
-                "**“Mark Differences”** colors changed cells blue (the tooltip shows the value in the other file) and shows only changed rows and rows present only here. Remove: Data → “Remove Comparison Marks”.",
+                "**“Mark Differences”** colors changed cells blue (the tooltip shows the value in the other file) and shows only changed rows and rows present only here. Remove: Data → “Remove Marks”.",
                 "**“Export Report…”**: one row per difference (status, key, column, value here, value there).",
                 "**“Export Side by Side…”**: one row per differing row — status, key, then each compared column here and in the other file next to each other.",
                 "**“Export New Rows…”**: rows that exist only in the other file.",
@@ -298,7 +326,7 @@ extension HelpContent {
                 ("⌥⌘< / ⌥⌘>", "Sort ascending / descending"), ("⇧⌘L", "Filter of the column"), ("⇧⌥⌘L", "Remove all filters"),
                 ("⌥⌘P", "Column profile"), ("⇧⌘D", "Find duplicates"), ("⌥⌘U", "Transform column (GREL)"),
                 ("⌥⌘K", "AI instruction"), ("⌥⌘Y", "History"),
-                ("⌥⌘J", "Look up values"), ("⌥⌘G", "Group & aggregate"),
+                ("⌥⌘J", "Look up values"), ("⌥⌘G", "Group & aggregate"), ("⌥⌘R", "SQL"),
             ] + (AppVariant.hasWikidata ? [("⌥⌘W", "Wikidata: reconcile column"), ("⌃⌘S", "Wikidata sidebar")] : []) + [
                 ("⌘+ ⌘− ⌘0", "Font size"), ("⌥⌘T", "Show/hide toolbar"),
                 ("⌃⌘F", "Full screen"), ("⌘,", "Settings"), ("⌘?", "This help"),

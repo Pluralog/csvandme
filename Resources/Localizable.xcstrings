@@ -160,6 +160,9 @@
         }
       }
     },
+    "%@": {
+      "shouldTranslate": false
+    },
     "%@ ": {
       "shouldTranslate": false
     },
@@ -682,6 +685,16 @@
         }
       }
     },
+    "%@ rows · %@ s": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Zeilen · %2$@ s"
+          }
+        }
+      }
+    },
     "%@ rows — %@": {
       "localizations": {
         "de": {
@@ -708,6 +721,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ markierte Zeilen"
+          }
+        }
+      }
+    },
+    "%@ violations in %@ rows.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Verstöße in %2$@ Zeilen."
           }
         }
       }
@@ -970,6 +993,16 @@
         }
       }
     },
+    "%lld rules": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Regeln"
+          }
+        }
+      }
+    },
     "%lld steps are applied in this order — as one step that can be undone.": {
       "localizations": {
         "de": {
@@ -1108,6 +1141,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Über %@"
+          }
+        }
+      }
+    },
+    "Above the maximum": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über dem Maximum"
           }
         }
       }
@@ -1292,6 +1335,16 @@
         }
       }
     },
+    "Add…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinzufügen …"
+          }
+        }
+      }
+    },
     "Affects sorting, statistics and the export to XLSX/ODS.": {
       "localizations": {
         "de": {
@@ -1382,6 +1435,16 @@
         }
       }
     },
+    "All checked values follow the schema.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle geprüften Werte entsprechen dem Schema."
+          }
+        }
+      }
+    },
     "All rows have %@ fields, like the header row.": {
       "localizations": {
         "de": {
@@ -1442,6 +1505,16 @@
         }
       }
     },
+    "Allowed values (one per line)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlaubte Werte (einer je Zeile)"
+          }
+        }
+      }
+    },
     "Already confirmed": {
       "localizations": {
         "de": {
@@ -1498,6 +1571,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anonymisiert die Werte."
+          }
+        }
+      }
+    },
+    "Any": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beliebig"
+          }
+        }
+      }
+    },
+    "Any text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beliebiger Text"
           }
         }
       }
@@ -1822,6 +1915,16 @@
         }
       }
     },
+    "Below the minimum": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter dem Minimum"
+          }
+        }
+      }
+    },
     "Best (preferred, otherwise normal)": {
       "localizations": {
         "de": {
@@ -2142,6 +2245,36 @@
         }
       }
     },
+    "Check": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfen"
+          }
+        }
+      }
+    },
+    "Check Against Schema": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gegen Schema prüfen"
+          }
+        }
+      }
+    },
+    "Check Against Schema…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gegen Schema prüfen …"
+          }
+        }
+      }
+    },
     "Check Structure…": {
       "localizations": {
         "de": {
@@ -2188,6 +2321,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ordner wählen und aufteilen …"
+          }
+        }
+      }
+    },
+    "Choose a Table Schema (JSON, Frictionless).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein Table Schema (JSON, Frictionless)."
           }
         }
       }
@@ -3232,6 +3375,26 @@
         }
       }
     },
+    "Date and time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum und Uhrzeit"
+          }
+        }
+      }
+    },
+    "Date range": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitraum"
+          }
+        }
+      }
+    },
     "Date → %@": {
       "localizations": {
         "de": {
@@ -3472,12 +3635,32 @@
         }
       }
     },
+    "Different %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschieden %@"
+          }
+        }
+      }
+    },
     "Different spelling": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Abweichende Schreibweise"
+          }
+        }
+      }
+    },
+    "Different ≥ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschieden ≥ %@"
           }
         }
       }
@@ -3522,6 +3705,16 @@
         }
       }
     },
+    "Distribution of the values": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verteilung der Werte"
+          }
+        }
+      }
+    },
     "Division by 0": {
       "localizations": {
         "de": {
@@ -3538,6 +3731,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nichts tun"
+          }
+        }
+      }
+    },
+    "Does not match the pattern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passt nicht zum Muster"
           }
         }
       }
@@ -3662,6 +3865,16 @@
         }
       }
     },
+    "Each bar starts at the value below it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Balken beginnt beim Wert darunter."
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "de": {
@@ -3722,12 +3935,32 @@
         }
       }
     },
+    "Email": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-Mail"
+          }
+        }
+      }
+    },
     "Empty": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Leer"
+          }
+        }
+      }
+    },
+    "Empty = ISO (2024-12-31). “any” = every date format the app reads. Or a pattern like %d.%m.%Y.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer = ISO (2024-12-31). „any“ = jedes Datumsformat, das die App liest. Oder ein Muster wie %d.%m.%Y."
           }
         }
       }
@@ -3958,6 +4191,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zeile exportieren …"
+          }
+        }
+      }
+    },
+    "Export Schema…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schema exportieren …"
           }
         }
       }
@@ -4312,6 +4555,16 @@
         }
       }
     },
+    "First %@ rows · %@ s": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erste %1$@ Zeilen · %2$@ s"
+          }
+        }
+      }
+    },
     "First %lld values with the best candidate": {
       "localizations": {
         "de": {
@@ -4468,6 +4721,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus "
+          }
+        }
+      }
+    },
+    "From %@ to %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von %1$@ bis %2$@"
           }
         }
       }
@@ -4948,6 +5211,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importoptionen …"
+          }
+        }
+      }
+    },
+    "Import Schema…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schema importieren …"
           }
         }
       }
@@ -5572,6 +5845,16 @@
         }
       }
     },
+    "Length of the values (characters)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länge der Werte (Zeichen)"
+          }
+        }
+      }
+    },
     "Line break in cell": {
       "localizations": {
         "de": {
@@ -5732,6 +6015,16 @@
         }
       }
     },
+    "Mark Violations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verstöße markieren"
+          }
+        }
+      }
+    },
     "Mark as New Item": {
       "localizations": {
         "de": {
@@ -5778,6 +6071,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Maximum"
+          }
+        }
+      }
+    },
+    "Maximum length": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchstlänge"
           }
         }
       }
@@ -5902,6 +6205,16 @@
         }
       }
     },
+    "Min %@ · Max %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Min %1$@ · Max %2$@"
+          }
+        }
+      }
+    },
     "Minimize": {
       "localizations": {
         "de": {
@@ -5922,12 +6235,42 @@
         }
       }
     },
+    "Minimum and maximum": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimum und Maximum"
+          }
+        }
+      }
+    },
+    "Minimum length": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindestlänge"
+          }
+        }
+      }
+    },
     "Missing columns: ": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Fehlende Spalten: "
+          }
+        }
+      }
+    },
+    "Missing columns: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fehlende Spalten: %@"
           }
         }
       }
@@ -6048,6 +6391,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Namen"
+          }
+        }
+      }
+    },
+    "Needs rowid as the first column, e.g. SELECT rowid FROM t WHERE …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht rowid als erste Spalte, z. B. SELECT rowid FROM t WHERE …"
           }
         }
       }
@@ -6392,6 +6745,16 @@
         }
       }
     },
+    "Not an allowed value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein erlaubter Wert"
+          }
+        }
+      }
+    },
     "Not queried": {
       "localizations": {
         "de": {
@@ -6418,6 +6781,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht unterstützt und übersprungen: %@"
+          }
+        }
+      }
+    },
+    "Not unique": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht eindeutig"
           }
         }
       }
@@ -6792,6 +7165,16 @@
         }
       }
     },
+    "Open as New Table": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als neue Tabelle öffnen"
+          }
+        }
+      }
+    },
     "Open in %@": {
       "localizations": {
         "de": {
@@ -7042,6 +7425,26 @@
         }
       }
     },
+    "Pattern (regex)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muster (regulärer Ausdruck)"
+          }
+        }
+      }
+    },
+    "Pattern of “%@”: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muster von „%1$@“: %2$@"
+          }
+        }
+      }
+    },
     "Pattern: %@  →  %@": {
       "localizations": {
         "de": {
@@ -7162,6 +7565,36 @@
         }
       }
     },
+    "Primary key not unique": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primärschlüssel nicht eindeutig"
+          }
+        }
+      }
+    },
+    "Primary key:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primärschlüssel:"
+          }
+        }
+      }
+    },
+    "Problem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem"
+          }
+        }
+      }
+    },
     "Processing %lld of %lld…": {
       "localizations": {
         "de": {
@@ -7218,6 +7651,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pseudonym (Person 1, 2 …)"
+          }
+        }
+      }
+    },
+    "Q1 %@ · Q3 %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Q1 %1$@ · Q3 %2$@"
           }
         }
       }
@@ -7282,6 +7725,16 @@
         }
       }
     },
+    "Quartiles (Q1, Q3)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quartile (Q1, Q3)"
+          }
+        }
+      }
+    },
     "Queries the first 8 different values and suggests matching types.": {
       "localizations": {
         "de": {
@@ -7298,6 +7751,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auch Zellen ohne Treffer erneut abfragen"
+          }
+        }
+      }
+    },
+    "Query result": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abfrageergebnis"
+          }
+        }
+      }
+    },
+    "Query this table (“t”) and the other open tables with SQL (SQLite). Empty cells are NULL; rowid is the row in the table.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Tabelle („t“) und die anderen offenen Tabellen mit SQL abfragen (SQLite). Leere Zellen sind NULL; rowid ist die Zeile in der Tabelle."
           }
         }
       }
@@ -7632,16 +8105,6 @@
         }
       }
     },
-    "Remove Comparison Marks": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vergleichsmarkierungen entfernen"
-          }
-        }
-      }
-    },
     "Remove Facet": {
       "localizations": {
         "de": {
@@ -7658,6 +8121,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filter entfernen"
+          }
+        }
+      }
+    },
+    "Remove Marks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierungen entfernen"
           }
         }
       }
@@ -7858,6 +8331,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ersetze …"
+          }
+        }
+      }
+    },
+    "Required": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflicht"
+          }
+        }
+      }
+    },
+    "Required value missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pflichtwert fehlt"
           }
         }
       }
@@ -8172,6 +8665,16 @@
         }
       }
     },
+    "Rows with schema violations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen mit Schema-Verstößen"
+          }
+        }
+      }
+    },
     "Rows with structure problems": {
       "localizations": {
         "de": {
@@ -8192,12 +8695,62 @@
         }
       }
     },
+    "Rules": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regeln"
+          }
+        }
+      }
+    },
+    "Run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausführen"
+          }
+        }
+      }
+    },
     "Runs locally on this Mac": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Läuft lokal auf diesem Mac"
+          }
+        }
+      }
+    },
+    "SQL": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL"
+          }
+        }
+      }
+    },
+    "SQL Help": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL-Hilfe"
+          }
+        }
+      }
+    },
+    "SQL…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL …"
           }
         }
       }
@@ -8348,6 +8901,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sichere Schlüsseldatei …"
+          }
+        }
+      }
+    },
+    "Schema check": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schema-Prüfung"
           }
         }
       }
@@ -8862,6 +9425,16 @@
         }
       }
     },
+    "Show Rows in Table": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilen in Tabelle zeigen"
+          }
+        }
+      }
+    },
     "Show Toolbar": {
       "localizations": {
         "de": {
@@ -9338,6 +9911,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Strukturprobleme gefunden"
+          }
+        }
+      }
+    },
+    "Suggest from Data": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Daten vorschlagen"
           }
         }
       }
@@ -9862,6 +10445,16 @@
         }
       }
     },
+    "This column does not exist in the table.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Spalte gibt es in der Tabelle nicht."
+          }
+        }
+      }
+    },
     "This is pseudonymization: with the key file the data can be re-identified – it must not be passed on. Also check the other columns (e.g. postal code, date of birth) whether they make persons identifiable.": {
       "localizations": {
         "de": {
@@ -9908,6 +10501,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Tabelle wurde in der App angelegt, daher gibt es keine Importoptionen. Das Format wählen Sie beim Sichern."
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uhrzeit"
           }
         }
       }
@@ -9962,12 +10565,32 @@
         }
       }
     },
+    "Too long": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu lang"
+          }
+        }
+      }
+    },
     "Too many rows for Excel": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Zu viele Zeilen für Excel"
+          }
+        }
+      }
+    },
+    "Too short": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu kurz"
           }
         }
       }
@@ -10083,6 +10706,16 @@
         }
       }
     },
+    "Type and rules per column — compatible with Frictionless Table Schema. Suggested from the data; adjust, then check.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ und Regeln je Spalte — kompatibel mit Frictionless Table Schema. Aus den Daten vorgeschlagen; anpassen, dann prüfen."
+          }
+        }
+      }
+    },
     "UPPERCASE": {
       "localizations": {
         "de": {
@@ -10093,12 +10726,32 @@
         }
       }
     },
+    "URL": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL"
+          }
+        }
+      }
+    },
     "UTF-8 and UTF-16 are always detected automatically.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "UTF-8 und UTF-16 werden immer automatisch erkannt."
+          }
+        }
+      }
+    },
+    "UUID": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UUID"
           }
         }
       }
@@ -10189,6 +10842,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unicode (UTF-8)"
+          }
+        }
+      }
+    },
+    "Unique": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eindeutig"
           }
         }
       }
@@ -10673,6 +11336,26 @@
         }
       }
     },
+    "Wrong format": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falsches Format"
+          }
+        }
+      }
+    },
+    "Wrong type": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falscher Typ"
+          }
+        }
+      }
+    },
     "XML error: %@": {
       "localizations": {
         "de": {
@@ -10683,12 +11366,32 @@
         }
       }
     },
+    "Year": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jahr"
+          }
+        }
+      }
+    },
     "Yes": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Ja"
+          }
+        }
+      }
+    },
+    "Yes/no": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja/Nein"
           }
         }
       }
@@ -11393,6 +12096,16 @@
         }
       }
     },
+    "missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fehlt"
+          }
+        }
+      }
+    },
     "mod needs numbers, b ≠ 0": {
       "localizations": {
         "de": {
@@ -11962,6 +12675,9 @@
           }
         }
       }
+    },
+    "–": {
+      "shouldTranslate": false
     },
     "—": {
       "shouldTranslate": false

@@ -1,4 +1,5 @@
 import CMCore
+import Charts
 import SwiftUI
 
 @MainActor
@@ -168,6 +169,8 @@ struct ProfileView: View {
                 }
             }
 
+            distributions(p)
+
             VStack(alignment: .leading, spacing: 4) {
                 Text("Most frequent values").font(.headline)
                 let maxCount = p.top.first?.count ?? 1
@@ -192,6 +195,41 @@ struct ProfileView: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    /// Histogram (numbers), date range (dates) and text lengths.
+    @ViewBuilder private func distributions(_ p: ColumnProfile) -> some View {
+        if !p.histogram.isEmpty {
+            chart(String(localized: "Distribution of the values"), p.histogram, caption: String(localized: "Each bar starts at the value below it."))
+        }
+        if !p.dateHistogram.isEmpty, let lo = p.dateMin, let hi = p.dateMax {
+            chart(String(localized: "Date range"), p.dateHistogram,
+                  caption: String(localized: "From \(dateText(lo)) to \(dateText(hi))"))
+        }
+        if p.lengths.count > 1 {
+            chart(String(localized: "Length of the values (characters)"), p.lengths, caption: nil)
+        }
+    }
+
+    private func dateText(_ t: Double) -> String {
+        Date(timeIntervalSince1970: t).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: TimeZone(identifier: "UTC")!))
+    }
+
+    private func chart(_ title: String, _ bins: [ProfileBin], caption: String?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.headline)
+            Chart(bins) { b in
+                BarMark(x: .value(String(localized: "Range"), b.label), y: .value(String(localized: "Count"), b.count))
+                    .foregroundStyle(Color.accentColor.opacity(0.6))
+            }
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 8)) { _ in
+                    AxisValueLabel(collisionResolution: .greedy, orientation: .verticalReversed)
+                }
+            }
+            .frame(height: 150)
+            if let caption { Text(caption).font(.caption).foregroundStyle(.secondary) }
+        }
     }
 
     private func stat(_ label: String, _ value: String) -> some View {

@@ -51,31 +51,8 @@ public enum TableAppend {
         }
         let header = (sourceColumn.map { [$0] } ?? []) + union
 
-        FileManager.default.createFile(atPath: output.path, contents: nil)
-        let h = try FileHandle(forWritingTo: output)
-        defer { try? h.close() }
-        var buf = Data()
-        buf.reserveCapacity(1 << 20)
-        func flush(force: Bool = false) throws {
-            if force || buf.count >= 1 << 20 {
-                try h.write(contentsOf: buf)
-                buf.removeAll(keepingCapacity: true)
-            }
-        }
-        func row(_ fields: [String]) {
-            for (i, f) in fields.enumerated() {
-                if i > 0 { buf.append(UInt8(ascii: ",")) }
-                if f.utf8.contains(where: { $0 == 0x2C || $0 == 0x22 || $0 == 0x0A || $0 == 0x0D }) {
-                    buf.append(UInt8(ascii: "\""))
-                    buf.append(contentsOf: f.replacingOccurrences(of: "\"", with: "\"\"").utf8)
-                    buf.append(UInt8(ascii: "\""))
-                } else {
-                    buf.append(contentsOf: f.utf8)
-                }
-            }
-            buf.append(0x0A)
-        }
-        row(header)
+        let w = try CSVStreamWriter(url: output)
+        try w.write(header)
         var parts: [Part] = []
         for (fi, (url, src)) in loaded.enumerated() {
             progress?(files.count + fi, files.count * 2)
@@ -91,12 +68,11 @@ public enum TableAppend {
                 var fields = sourceColumn == nil ? [] : [name]
                 fields.reserveCapacity(header.count)
                 for c in map { fields.append(c >= 0 && c < raw.count ? raw[c] : "") }
-                row(fields)
-                try flush()
+                try w.write(fields)
             }
             parts.append(Part(url: url, rows: src.rowCount))
         }
-        try flush(force: true)
+        try w.close()
         progress?(files.count * 2, files.count * 2)
         return Result(titles: header, parts: parts)
     }

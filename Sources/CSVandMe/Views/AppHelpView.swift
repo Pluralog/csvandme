@@ -32,11 +32,11 @@ final class HelpNavigation: ObservableObject {
 }
 
 enum HelpSection: Hashable {
-    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, tables, pseudonyms, wikidata, ai, recipes, save, shortcuts
+    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, tables, sql, schema, pseudonyms, wikidata, ai, recipes, save, shortcuts
     case grelBasics, grel(GRELCategory), grelTemplates
 
     static let app: [HelpSection] = [.overview, .open, .view, .filter, .find, .edit, .columns, .profile,
-                                     .duplicates, .compare, .tables, .pseudonyms]
+                                     .duplicates, .compare, .tables, .sql, .schema, .pseudonyms]
         + (AppVariant.hasWikidata ? [.wikidata] : []) + [.ai, .recipes, .save, .shortcuts]
     /// GREL categories in the help — the Wikidata functions only in CSVandME+ (they work offline
     /// without it too, but are just clutter there).
@@ -56,6 +56,8 @@ enum HelpSection: Hashable {
         case .duplicates: String(localized: "Duplicates")
         case .compare: String(localized: "Compare Files")
         case .tables: String(localized: "Several Tables")
+        case .sql: String(localized: "SQL")
+        case .schema: String(localized: "Check Against Schema")
         case .pseudonyms: String(localized: "IDs Instead of Personal Data")
         case .wikidata: String(localized: "Wikidata & QuickStatements")
         case .ai: String(localized: "AI Instruction")
@@ -81,6 +83,8 @@ enum HelpSection: Hashable {
         case .duplicates: "square.on.square"
         case .compare: "arrow.left.arrow.right.square"
         case .tables: "tablecells.badge.ellipsis"
+        case .sql: "cylinder.split.1x2"
+        case .schema: "checklist"
         case .pseudonyms: "person.badge.key"
         case .wikidata: "globe"
         case .ai: "apple.intelligence"
