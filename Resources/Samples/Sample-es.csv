@@ -1,0 +1,31 @@
+Pedido;Fecha;Cliente;Ciudad;Código postal;Artículo;Cantidad;Precio unitario;Total
+1001;05/01/2026;Lucía García;Barcelona;08001;Lámpara de escritorio;2;34,90;69,80
+1002;05/01/2026;Hugo Fernández;Madrid;28013;Silla de oficina;1;189,00;189,00
+1003;07/01/2026;Sofía López;Sevilla;41001;Cuaderno A5;10;3,25;32,50
+1004;08/01/2026;Martín Sánchez;Valencia;46001;Monitor 27";1;249,99;249,99
+1005;08/01/2026;Paula Martínez;Bilbao;48001;Lámpara de escritorio;1;34,90;34,90
+1006;09/01/2026;Lucía García;Barcelona;08001;Cuaderno A5;5;3,25;16,25
+1007;12/01/2026;Daniel Gómez;Zaragoza;50001;Teclado;2;59,00;118,00
+1008;12/01/2026;Carmen Ruiz;Málaga;29001;Silla de oficina;2;189,00;378,00
+1009;13/01/2026;Hugo Fernández;Madrid;28013;Monitor 27";2;249,99;499,98
+1010;14/01/2026;Javier Díaz;Murcia;30001;Teclado;1;59,00;59,00
+1011;15/01/2026;Sofía López;Sevilla;41001;Lámpara de escritorio;3;34,90;104,70
+1012;15/01/2026;sofía lópez;Sevilla;41001;Lámpara de escritorio;3;34,90;104,70
+1013;19/01/2026;Elena Moreno;Palma;07001;Escritorio elevable;1;1.249,00;1.249,00
+1014;20/01/2026;Martín Sánchez;Valencia;46001;Teclado;1;59,00;59,00
+1015;21/01/2026;Paula Martínez;Bilbao;48001;Cuaderno A5;20;3,25;65,00
+1016;22/01/2026;Daniel Gómez;Zaragoza;50001;Monitor 27";1;249,99;249,99
+1017;26/01/2026;Carmen Ruiz;Málaga;29001;Lámpara de escritorio;4;34,90;139,60
+1018;27/01/2026;Javier Díaz;Murcia;30001;Silla de oficina;1;189,00;189,00
+1019;28/01/2026;Elena Moreno;Palma;07001;Teclado;3;59,00;177,00
+1020;29/01/2026;Lucía García;Barcelona;08001;Escritorio elevable;1;1.249,00;1.249,00
+1021;02/02/2026;Hugo Fernández;Madrid;28013;Cuaderno A5;8;3,25;26,00
+1022;03/02/2026;Sofía López;Sevilla;41001;Teclado;1;59,00;59,00
+1023;04/02/2026;Martín Sánchez;Valencia;46001;Lámpara de escritorio;2;34,90;69,80
+1024;05/02/2026;Paula Martínez;Bilbao;48001;Silla de oficina;1;189,00;189,00
+1025;06/02/2026;Daniel Gómez;Zaragoza;50001;Cuaderno A5;12;3,25;39,00
+1026;09/02/2026;Carmen Ruiz;Málaga;29001;Monitor 27";1;249,99;249,99
+1027;10/02/2026;Javier Díaz;Murcia;30001;Lámpara de escritorio;1;34,90;34,90
+1028;11/02/2026;Elena Moreno;Palma;07001;Silla de oficina;2;189,00;378,00
+1029;12/02/2026;Lucía García;Barcelona;8001;Teclado;1;59,00;59,00
+1030;13/02/2026;Hugo Fernández;Madrid;28013;Lámpara de escritorio;2;34,90;69,80

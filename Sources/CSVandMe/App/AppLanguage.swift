@@ -8,7 +8,7 @@ import CMCore
 enum AppLanguage {
     static let key = "AppleLanguages"
     /// Localizations the app ships (`CFBundleLocalizations`).
-    static let available = ["en", "de"]
+    static let available = UILanguage.Language.allCases.map(\.rawValue)
 
     /// "" = follow the system, otherwise a code from `available`.
     static var choice: String {

@@ -57,7 +57,7 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
 - **Repair:** merge rows with too many fields, fix mojibake (“KÃ¶ln” → “Köln”), remove
   invisible characters, show them in the grid.
 
-The UI is available in **English and German** — by default the system's language, changeable
+The UI is available in **English, German, French and Spanish** — by default the system's language, changeable
 in Settings → General → Language (after a restart). Number and date formats follow the
 region in System Settings and the file's detected format, never the UI language. The in-app
 help (⌘?) documents every feature with examples.
@@ -144,7 +144,7 @@ document semantics, grid, Wikidata) and the design decisions behind them.
 
 ## Localization
 
-English is the development language; German is the first translation.
+English is the development language; German, French and Spanish are translated.
 
 - UI strings use `String(localized:)` or SwiftUI string literals. They live in
   [`Resources/Localizable.xcstrings`](Resources/Localizable.xcstrings), a String Catalog
@@ -154,9 +154,9 @@ English is the development language; German is the first translation.
   that still lack a translation.
 - `make app` compiles the catalog into the bundle's `*.lproj` folders.
 - Long texts are not in the catalog: the in-app help exists once per language
-  (`Sources/CSVandMe/Views/Help/HelpContent+en.swift` / `+de.swift`,
-  `Sources/CSVandMe/Wikidata/WikidataHelp+en.swift` / `+de.swift`), as do the GREL
-  function descriptions (`GRELLibrary.swift` / `GRELLibrary+de.swift`).
+  (`Sources/CSVandMe/Views/Help/HelpContent+en/de/fr/es.swift`,
+  `Sources/CSVandMe/Wikidata/WikidataHelp+en/de/fr/es.swift`), as do the GREL
+  function descriptions (`GRELLibrary.swift` / `GRELLibrary+de/fr/es.swift`).
 
 Rules that keep the app international:
 
@@ -165,16 +165,19 @@ Rules that keep the app international:
   `Dialect.systemLocale` (the region in System Settings); there is no hard-coded `de_DE`
   default. Exports for Excel use the region's list separator (`Dialect.excel()`).
 - **Examples belong to their language.** English texts use English examples (names,
-  places, number formats), German texts German ones — including the GREL help examples
-  (`GRELLibrary.docs` vs. `GRELLibrary.germanExamples`, both tested).
+  places, number formats), German texts German ones, and so on — including the GREL help
+  examples (`GRELLibrary.docs`, `germanExamples`, `frenchExamples`, `spanishExamples`, all
+  tested with their locale).
 - **Words the heuristics look for** in instructions or column titles (anonymization
   style, key/name/postal-code columns) live per language in `CMCore/Text/Keywords.swift`;
   lookups use all languages, since data and instructions don't always match the UI.
 
-**Adding a language:** add it to `CFBundleLocalizations` in `Resources/Info.plist` and to
-`AppLanguage.available`, add the translations to the catalog (in Xcode or by editing the
-JSON), create `Resources/<lang>.lproj/InfoPlist.strings`, add help/GREL texts and examples
-for the language (`UILanguage` picks them), and its words to `Keywords.swift`.
+**Adding a language:** add it to `CFBundleLocalizations` in `Resources/Info.plist`, to
+`UILanguage.Language` and to `LANGS` in `scripts/sync-strings.py`, add the translations to
+the catalog (in Xcode or by editing the JSON), create `Resources/<lang>.lproj/` with
+`InfoPlist.strings` and `ServicesMenu.strings` (and list it in the Makefile), add help/GREL
+texts and examples for the language (`UILanguage.current` picks them), a sample table
+`Resources/Samples/Sample-<lang>.csv`, and its words to `Keywords.swift`.
 
 The Apple Intelligence prompts exist in English and German (`ColumnAI.Prompts`, plus one
 `@Generable` type per language because `@Guide` descriptions are static); they follow the

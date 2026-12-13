@@ -1,0 +1,7 @@
+/* French names of the document types (Info.plist is English). */
+"CSV" = "CSV";
+"Text" = "Texte";
+"Excel workbook" = "Classeur Excel";
+"OpenDocument spreadsheet" = "Feuille de calcul OpenDocument";
+"CSVandMe Recipe" = "Recette CSVandMe";
+"Compressed table" = "Tableau compressé";

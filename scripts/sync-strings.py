@@ -8,10 +8,10 @@ The .stringsdata files come from the Swift compiler
 (`-emit-localized-strings`), so keys carry the exact format specifiers
 (%@, %lld …) that `String(localized:)` / SwiftUI use at runtime.
 
-- new keys are added (marked "new", no German yet),
+- new keys are added (marked "new", no translations yet),
 - keys no longer used are removed,
 - keys without letters (e.g. "%@ · %@") are marked shouldTranslate = false,
-- prints every key that still lacks a German translation (exit code 1).
+- prints every key that still lacks a translation (German, French, Spanish; exit code 1).
 
 Xcode's `xcstringstool sync` marks all keys stale with compiler output,
 hence this script.
@@ -20,7 +20,7 @@ import glob, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CATALOG = os.path.join(ROOT, "Resources", "Localizable.xcstrings")
-LANGS = ["de"]
+LANGS = ["de", "fr", "es"]
 SPEC = re.compile(r"%(?:\d+\$)?(?:lld|ld|d|@|lf|f|\.\d+f|u|llu)")
 
 
@@ -60,7 +60,8 @@ def main():
         and any(lang not in v.get("localizations", {}) for lang in LANGS))
     print(f"{len(strings)} keys, {len(added)} added, {len(removed)} removed, {len(missing)} untranslated")
     for k in missing:
-        print("  untranslated:", repr(k))
+        langs = [l for l in LANGS if l not in strings[k].get("localizations", {})]
+        print("  untranslated (" + ", ".join(langs) + "):", repr(k))
     return 1 if missing else 0
 
 

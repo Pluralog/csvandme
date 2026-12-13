@@ -31,10 +31,10 @@ enum WelcomeWindow {
         controller = nil
     }
 
-    /// The bundled sample table in the UI language (English and German differ in separator and
-    /// number format, so each shows the detection of its own conventions).
+    /// The bundled sample table in the UI language (they differ in separator and number format, so
+    /// each shows the detection of its own conventions).
     static var sampleURL: URL? {
-        Bundle.main.url(forResource: UILanguage.isGerman ? "Sample-de" : "Sample-en", withExtension: "csv")
+        Bundle.main.url(forResource: "Sample-\(UILanguage.current.rawValue)", withExtension: "csv")
     }
 
     static func openSample() {

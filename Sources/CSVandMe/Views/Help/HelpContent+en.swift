@@ -113,7 +113,7 @@ extension HelpContent {
             .p("Sorting changes the order when saving and can be undone; “Clear Sort” restores the original order."),
             .h("Settings (⌘,)"),
             .bullets([
-                "**General — Language:** the language of the app (English or German); by default the one of the system. A change takes effect after a restart (“Restart Now”). Number and date formats don't depend on it — they follow the region in System Settings and the file's detected format.",
+                "**General — Language:** the language of the app (English, German, French or Spanish); by default the one of the system. A change takes effect after a restart (“Restart Now”). Number and date formats don't depend on it — they follow the region in System Settings and the file's detected format.",
                 "**General — At launch:** show the welcome window (the default), show the open dialog, create an empty document, or do nothing.",
                 "**General — Character set if not UTF-8:** applies to files without recognizable UTF-8 or UTF-16 — usually Windows-1252 (older Excel exports), otherwise e.g. ISO-8859-1 or Mac Roman. UTF-8 and UTF-16 are always detected automatically.",
                 "**Appearance — Light & Dark:** by default the app follows the system; alternatively everything light, everything dark, or “Mixed” — dark sidebars and inspector with a light table (as in Bear).",
@@ -162,7 +162,7 @@ extension HelpContent {
                 "**Column titles** can be edited in every table (Table → Edit Column Title…). If the table has no header row, giving a column a title adds one; columns without a title keep their letter.",
                 "**New row:** type into the last row marked “＋”.",
                 "**Delete rows:** ⌘⌫, **delete columns:** ⌥⌘⌫. The **Table** menu also inserts and duplicates rows and inserts columns left or right of the selection.",
-                "**Right-click a row number** (or several selected): cut, copy (also with column titles, e.g. for emails), paste, clear contents; **insert rows above/below** (as many as selected), **duplicate**, delete; **show only these rows** or **export**. Inserting and duplicating rows is also available in the Edit menu.",
+                "**Right-click a row number** (or several selected): cut, copy (also with column titles, e.g. for emails), paste, clear contents; **insert rows above/below** (as many as selected), **duplicate**, delete; **show only these rows** or **export**. Inserting and duplicating rows is also available in the Table menu.",
                 "Inserted rows stay in place — even after filtering and “Clear Sort”. A new sort orders them like all others.",
                 "**Change a column title:** right-click the header.",
                 "Everything can be undone with **⌘Z**; changed cells have a corner in the highlight color.",
@@ -179,7 +179,7 @@ extension HelpContent {
         .columns: [
             .h("Insert, move, delete"),
             .bullets([
-                "**Insert column left/right:** right-click the header or the Edit menu — then enter the title right away.",
+                "**Insert column left/right:** right-click the header or the Table menu — then enter the title right away.",
                 "**Move:** drag the column header.",
                 "**Delete:** ⌥⌘⌫ — the column is then also missing when saving.",
             ]),
@@ -232,7 +232,7 @@ extension HelpContent {
         ],
         .tables: [
             .h("Look up values (VLOOKUP)"),
-            .p("**Analyze → Look Up Values…** (⌥⌘J) takes over columns from another table — like VLOOKUP or XLOOKUP in Excel, or a join in SQL — — an open document or a file. Rows are paired via one or more **key columns** (e.g. “Zip” here = “PLZ” there; the most likely pair is suggested from the contents)."),
+            .p("**Analyze → Look Up Values…** (⌥⌘J) takes over columns from another table — an open document or a file — like VLOOKUP or XLOOKUP in Excel, or a join in SQL. Rows are paired via one or more **key columns** (e.g. “Zip” here = “PLZ” there; the most likely pair is suggested from the contents)."),
             .bullets([
                 "Compare keys exactly (optionally ignoring case and spaces), fuzzy (fingerprint) or by sound.",
                 "Several matches: use the first one, or join all values with “; ”.",
@@ -310,7 +310,7 @@ extension HelpContent {
             ]),
         ],
         .ai: [
-            .p("Data → **“AI Instruction…”** (⌥⌘K): an instruction in your own words for the selected cells. Runs with Apple Intelligence **on your Mac** (macOS 26, Apple Intelligence turned on) — no data leaves the device. The prompts for the on-device model exist in English and German and follow the app language; write the instruction in that language for the most reliable results. Generated values (lists, pseudonym names) are in the app language unless the instruction asks for another."),
+            .p("Data → **“AI Instruction…”** (⌥⌘K): an instruction in your own words for the selected cells. Runs with Apple Intelligence **on your Mac** (macOS 26, Apple Intelligence turned on) — no data leaves the device. The prompts for the on-device model exist in English and German and follow the app language (French and Spanish use the English ones); write the instruction in the app language for the most reliable results. Generated values (lists, pseudonym names) are in the language of the prompts unless the instruction asks for another."),
             .bullets([
                 "**Anonymize:** names → “Person 1, 2 …” (or “Customer 1, 2 …” if the instruction says so), emails → user1@example.com, phone/IBAN → digits replaced. Equal values get the same result; the style can be changed in the preview.",
                 "**Fill:** “Fill with random animal names” — the AI generates a list, the app distributes it.",

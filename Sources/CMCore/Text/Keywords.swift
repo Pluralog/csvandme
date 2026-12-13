@@ -20,23 +20,33 @@ public struct Keywords: Sendable {
 
 /// Words in AI instructions.
 public enum InstructionWords {
-    public static let mask = Keywords(["en": ["mask", "initial"], "de": ["mask", "anfangsbuchstab", "initial"]])
-    public static let hash = Keywords(["en": ["hash"], "de": ["hash"]])
+    public static let mask = Keywords(["en": ["mask", "initial"], "de": ["mask", "anfangsbuchstab", "initial"],
+                                       "fr": ["masqu", "initiale"], "es": ["enmascar", "inicial"]])
+    public static let hash = Keywords(["en": ["hash"], "de": ["hash"], "fr": ["hach"], "es": ["hash"]])
     public static let remove = Keywords(["en": ["clear", "delete", "remove", "blank out"],
-                                         "de": ["leeren", "löschen", "entfernen"]])
-    public static let pseudonym = Keywords(["en": ["pseudonym"], "de": ["pseudonym"]])
+                                         "de": ["leeren", "löschen", "entfernen"],
+                                         "fr": ["vider", "supprimer", "effacer", "enlever"],
+                                         "es": ["vaciar", "borrar", "eliminar", "quitar"]])
+    public static let pseudonym = Keywords(["en": ["pseudonym"], "de": ["pseudonym"], "fr": ["pseudonym"],
+                                            "es": ["seudónim", "pseudónim"]])
     /// The model reads “random” as “unique” — only these make values unique.
     public static let unique = Keywords(["en": ["unique", "distinct", "different", "once", "no duplicate"],
-                                         "de": ["eindeutig", "einmal", "unterschiedlich", "verschieden"]])
+                                         "de": ["eindeutig", "einmal", "unterschiedlich", "verschieden"],
+                                         "fr": ["unique", "distinct", "différent", "une seule fois", "sans doublon"],
+                                         "es": ["únic", "distint", "diferente", "una vez", "sin duplicad"]])
 }
 
 /// Words in column titles.
 public enum ColumnTitleWords {
     /// Key columns for comparing files (whole title or a `_`/space-separated part).
     public static let key = Keywords(["en": ["id", "no", "number", "key", "code", "identifier"],
-                                      "de": ["id", "nr", "nummer", "schlüssel", "kennung", "ags", "code"]])
+                                      "de": ["id", "nr", "nummer", "schlüssel", "kennung", "ags", "code"],
+                                      "fr": ["id", "n°", "numéro", "clé", "identifiant", "code"],
+                                      "es": ["id", "nº", "número", "clave", "identificador", "código"]])
     /// Name columns (Wikidata quick reconciliation).
-    public static let name = Keywords(["en": ["name", "title", "label"], "de": ["name", "bezeichnung", "titel"]])
+    public static let name = Keywords(["en": ["name", "title", "label"], "de": ["name", "bezeichnung", "titel"],
+                                       "fr": ["nom", "titre", "libellé", "intitulé"],
+                                       "es": ["nombre", "título", "etiqueta", "denominación"]])
     /// Postal codes — identifiers, not quantities. Substrings, so “Postleitzahl”, “zip_code” match.
     public static let postalCode = Keywords(["en": ["zip", "postal", "postcode", "post code"],
                                              "de": ["plz", "postleitzahl"],

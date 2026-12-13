@@ -293,6 +293,12 @@ Still open for the release (needs the developer account): signing/notarization t
 version 1.0, App Store metadata and privacy policy URL; decide whether to support macOS 15 by
 gating the AI instruction behind `#available`.
 
+French and Spanish localization (2026-12-13): string catalog, help, Wikidata help, GREL docs and
+tested examples, sample tables, keywords and the AI column-title heuristic per language; the AI
+prompts stay English/German (French and Spanish use the English ones). HTML entities now cover all
+of Latin-1 (GREL `unescape`, HTML paste). Open: App Store metadata in four languages; Siri phrases
+for the Shortcuts actions are English only.
+
 ## Deliberately not planned
 
 - Excel-style formulas and cell references: a different product category. GREL + steps

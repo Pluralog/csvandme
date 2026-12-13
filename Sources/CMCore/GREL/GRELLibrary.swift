@@ -21,7 +21,8 @@ public enum GRELCategory: String, CaseIterable, Sendable {
 }
 
 /// Description of a function for the help. `example` is evaluated in the tests and must yield
-/// `result` with an en_US file locale; the German examples (`GRELLibrary.germanExamples`) with de_DE.
+/// `result` with an en_US file locale; the German examples (`GRELLibrary.germanExamples`) with de_DE,
+/// the French ones with fr_FR, the Spanish ones with es_ES.
 public struct GRELFunctionDoc: Identifiable, Sendable {
     public var id: String { name }
     public let name: String
@@ -33,19 +34,12 @@ public struct GRELFunctionDoc: Identifiable, Sendable {
     /// Not in OpenRefine, CSVandMe only.
     public let isExtension: Bool
 
-    /// Signature/description in the UI language (English source, German from `GRELLibrary.germanDocs`).
-    public var localizedSignature: String {
-        UILanguage.isGerman ? GRELLibrary.germanDocs[name]?.signature ?? signature : signature
-    }
-    public var localizedSummary: String {
-        UILanguage.isGerman ? GRELLibrary.germanDocs[name]?.summary ?? summary : summary
-    }
-    public var localizedExample: String {
-        UILanguage.isGerman ? GRELLibrary.germanExamples[name]?.example ?? example : example
-    }
-    public var localizedResult: String {
-        UILanguage.isGerman ? GRELLibrary.germanExamples[name]?.result ?? result : result
-    }
+    /// Signature/description in the UI language (English source, the others from
+    /// `GRELLibrary.germanDocs`, `frenchDocs`, `spanishDocs`).
+    public var localizedSignature: String { GRELLibrary.localizedDocs[name]?.signature ?? signature }
+    public var localizedSummary: String { GRELLibrary.localizedDocs[name]?.summary ?? summary }
+    public var localizedExample: String { GRELLibrary.localizedExamples[name]?.example ?? example }
+    public var localizedResult: String { GRELLibrary.localizedExamples[name]?.result ?? result }
 }
 
 struct GRELFunction {
@@ -56,6 +50,31 @@ struct GRELFunction {
 
 public enum GRELLibrary {
     public static let docs: [GRELFunctionDoc] = entries.map(\.doc)
+
+    /// Translated signatures/descriptions for the UI language (empty for English, the source).
+    static var localizedDocs: [String: (signature: String, summary: String)] {
+        switch UILanguage.current {
+        case .en: [:]
+        case .de: germanDocs
+        case .fr: frenchDocs
+        case .es: spanishDocs
+        }
+    }
+
+    /// Examples in the UI language — with its names and number format.
+    public static var localizedExamples: [String: (example: String, result: String)] {
+        examples(for: UILanguage.current)
+    }
+
+    /// Examples per language; English is the source (`docs`). Tested with the matching locale.
+    public static func examples(for language: UILanguage.Language) -> [String: (example: String, result: String)] {
+        switch language {
+        case .en: Dictionary(uniqueKeysWithValues: docs.map { ($0.name, ($0.example, $0.result)) })
+        case .de: germanExamples
+        case .fr: frenchExamples
+        case .es: spanishExamples
+        }
+    }
     static let functions: [String: GRELFunction] = Dictionary(
         entries.compactMap { e in e.body.map { (e.doc.name, GRELFunction(minArgs: e.min, maxArgs: e.max, body: $0)) } },
         uniquingKeysWith: { a, _ in a })
@@ -171,13 +190,6 @@ public enum GRELLibrary {
 
     static func hex(_ d: some Sequence<UInt8>) -> String { d.map { String(format: "%02x", $0) }.joined() }
 
-    static let entities: [String: String] = [
-        "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{A0}",
-        "auml": "ä", "ouml": "ö", "uuml": "ü", "Auml": "Ä", "Ouml": "Ö", "Uuml": "Ü", "szlig": "ß",
-        "euro": "€", "copy": "©", "reg": "®", "trade": "™", "ndash": "–", "mdash": "—", "hellip": "…",
-        "laquo": "«", "raquo": "»", "bdquo": "„", "ldquo": "“", "rdquo": "”", "lsquo": "‘", "rsquo": "’",
-        "eacute": "é", "egrave": "è", "aacute": "á", "agrave": "à", "ccedil": "ç", "deg": "°", "sect": "§",
-    ]
 
     static func unescapeHTML(_ s: String) -> String {
         guard s.contains("&") else { return s }
@@ -192,7 +204,7 @@ public enum GRELLibrary {
                 } else if name.hasPrefix("#") {
                     rep = UInt32(name.dropFirst()).flatMap(Unicode.Scalar.init).map { String(Character($0)) }
                 } else {
-                    rep = entities[name]
+                    rep = HTMLEntities.named[name]
                 }
                 if let rep {
                     out += rep

@@ -54,7 +54,7 @@ define bundle
 	         -c "Set :CFBundleIdentifier $($(1)_ID)" \
 	         -c "Set :NSServices:0:NSPortName $($(1)_NAME)" "build/$($(1)_NAME).app/Contents/Info.plist"
 	cp $($(1)_ICON) "build/$($(1)_NAME).app/Contents/Resources/AppIcon.icns"
-	cp -R Resources/en.lproj Resources/de.lproj "build/$($(1)_NAME).app/Contents/Resources/"
+	cp -R Resources/en.lproj Resources/de.lproj Resources/fr.lproj Resources/es.lproj "build/$($(1)_NAME).app/Contents/Resources/"
 	cp Resources/Samples/*.csv "build/$($(1)_NAME).app/Contents/Resources/"
 	$(BUILD_ENV) xcrun xcstringstool compile Resources/Localizable.xcstrings \
 	    --output-directory "build/$($(1)_NAME).app/Contents/Resources"

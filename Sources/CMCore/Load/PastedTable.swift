@@ -173,11 +173,6 @@ public enum HTMLTable {
         return lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    static let named: [String: String] = [
-        "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{A0}",
-        "auml": "ä", "ouml": "ö", "uuml": "ü", "Auml": "Ä", "Ouml": "Ö", "Uuml": "Ü", "szlig": "ß",
-        "euro": "€", "ndash": "–", "mdash": "—", "hellip": "…", "copy": "©", "reg": "®",
-    ]
 
     static func decodeEntities(_ s: String) -> String {
         guard s.contains("&") else { return s }
@@ -193,7 +188,7 @@ public enum HTMLTable {
                 } else if name.hasPrefix("#") {
                     repl = UInt32(name.dropFirst()).flatMap(Unicode.Scalar.init).map { String($0) }
                 } else {
-                    repl = named[name]
+                    repl = HTMLEntities.named[name]
                 }
                 if let repl {
                     out += repl

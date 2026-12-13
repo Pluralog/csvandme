@@ -1,0 +1,31 @@
+Commande;Date;Client;Ville;Code postal;Article;Quantité;Prix unitaire;Total
+1001;05/01/2026;Camille Martin;Nice;06000;Lampe de bureau;2;34,90;69,80
+1002;05/01/2026;Hugo Bernard;Lyon;69001;Chaise de bureau;1;189,00;189,00
+1003;07/01/2026;Léa Dubois;Bourg-en-Bresse;01000;Carnet A5;10;3,25;32,50
+1004;08/01/2026;Louis Thomas;Bordeaux;33000;Écran 27";1;249,99;249,99
+1005;08/01/2026;Chloé Robert;Lille;59000;Lampe de bureau;1;34,90;34,90
+1006;09/01/2026;Camille Martin;Nice;06000;Carnet A5;5;3,25;16,25
+1007;12/01/2026;Jules Richard;Nantes;44000;Clavier;2;59,00;118,00
+1008;12/01/2026;Manon Petit;Paris;75011;Chaise de bureau;2;189,00;378,00
+1009;13/01/2026;Hugo Bernard;Lyon;69001;Écran 27";2;249,99;499,98
+1010;14/01/2026;Arthur Durand;Toulouse;31000;Clavier;1;59,00;59,00
+1011;15/01/2026;Léa Dubois;Bourg-en-Bresse;01000;Lampe de bureau;3;34,90;104,70
+1012;15/01/2026;léa dubois;Bourg-en-Bresse;01000;Lampe de bureau;3;34,90;104,70
+1013;19/01/2026;Inès Leroy;Strasbourg;67000;Bureau assis-debout;1;1249,00;1249,00
+1014;20/01/2026;Louis Thomas;Bordeaux;33000;Clavier;1;59,00;59,00
+1015;21/01/2026;Chloé Robert;Lille;59000;Carnet A5;20;3,25;65,00
+1016;22/01/2026;Jules Richard;Nantes;44000;Écran 27";1;249,99;249,99
+1017;26/01/2026;Manon Petit;Paris;75011;Lampe de bureau;4;34,90;139,60
+1018;27/01/2026;Arthur Durand;Toulouse;31000;Chaise de bureau;1;189,00;189,00
+1019;28/01/2026;Inès Leroy;Strasbourg;67000;Clavier;3;59,00;177,00
+1020;29/01/2026;Camille Martin;Nice;06000;Bureau assis-debout;1;1249,00;1249,00
+1021;02/02/2026;Hugo Bernard;Lyon;69001;Carnet A5;8;3,25;26,00
+1022;03/02/2026;Léa Dubois;Bourg-en-Bresse;01000;Clavier;1;59,00;59,00
+1023;04/02/2026;Louis Thomas;Bordeaux;33000;Lampe de bureau;2;34,90;69,80
+1024;05/02/2026;Chloé Robert;Lille;59000;Chaise de bureau;1;189,00;189,00
+1025;06/02/2026;Jules Richard;Nantes;44000;Carnet A5;12;3,25;39,00
+1026;09/02/2026;Manon Petit;Paris;75011;Écran 27";1;249,99;249,99
+1027;10/02/2026;Arthur Durand;Toulouse;31000;Lampe de bureau;1;34,90;34,90
+1028;11/02/2026;Inès Leroy;Strasbourg;67000;Chaise de bureau;2;189,00;378,00
+1029;12/02/2026;Camille Martin;Nice;6000;Clavier;1;59,00;59,00
+1030;13/02/2026;Hugo Bernard;Lyon;69001;Lampe de bureau;2;34,90;69,80

@@ -1,0 +1,7 @@
+/* Spanish names of the document types (Info.plist is English). */
+"CSV" = "CSV";
+"Text" = "Texto";
+"Excel workbook" = "Libro de Excel";
+"OpenDocument spreadsheet" = "Hoja de cálculo OpenDocument";
+"CSVandMe Recipe" = "Receta de CSVandMe";
+"Compressed table" = "Tabla comprimida";

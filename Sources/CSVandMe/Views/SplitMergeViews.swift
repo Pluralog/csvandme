@@ -305,13 +305,13 @@ struct MergeColumnsView: View {
                 }
                 .frame(width: 260)
                 Form {
-                    TextField("Trenner:", text: $model.separator)
+                    TextField("Separator:", text: $model.separator)
                     Text(model.separator == " " ? "One space" : model.separator.isEmpty ? "No separator"
                          : "“\(model.separator)”")
                         .font(.caption).foregroundStyle(.secondary)
                     Toggle("Omit empty values", isOn: $model.skipEmpty)
                         .help("No double separators when a column is empty")
-                    TextField("Titel:", text: $model.title)
+                    TextField("Title:", text: $model.title)
                     Toggle("Remove original columns", isOn: $model.removeOriginals)
                 }
             }

@@ -86,7 +86,12 @@ public func suggestedColumnTitle(from instruction: String, excluding titles: [St
                                  language: String = UILanguage.code) -> String {
     let excluded = Set(titles.map { $0.lowercased() })
     let words = instruction.split { !($0.isLetter || $0 == "-") }.map(String.init)
-    let title = language.hasPrefix("de") ? germanColumnTitle(words, excluded) : englishColumnTitle(words, excluded)
+    let title: String? = switch String(language.prefix(2)) {
+    case "de": germanColumnTitle(words, excluded)
+    case "fr": romanceColumnTitle(words, excluded, .french)
+    case "es": romanceColumnTitle(words, excluded, .spanish)
+    default: englishColumnTitle(words, excluded)
+    }
     return title ?? String(localized: "Result")
 }
 
@@ -119,6 +124,57 @@ private func englishColumnTitle(_ words: [String], _ excluded: Set<String>) -> S
     }
     guard phrase.count < words.count, !phrase.isEmpty, phrase.joined().count >= 3,
           !phrase.allSatisfy(stop.contains), !excluded.contains(phrase.joined(separator: " ")) else { return nil }
+    let t = phrase.joined(separator: " ")
+    return t.prefix(1).uppercased() + t.dropFirst()
+}
+
+/// Word lists for French and Spanish instructions (“Crée un titre de page à partir de l’URL”,
+/// “Crea un título de página a partir de la URL”).
+private struct RomanceWords {
+    /// Articles and fillers skipped before the noun phrase.
+    let skip: Set<String>
+    /// Prepositions that end the noun phrase.
+    let ends: Set<String>
+    /// “de” joins nouns (“titre de page”) unless an article or a stop word follows (“de la colonne”).
+    let of: Set<String>
+    let articles: Set<String>
+    let stop: Set<String>
+
+    static let french = RomanceWords(
+        skip: ["un", "une", "le", "la", "les", "l", "nouvelle", "nouveau", "colonne", "courte", "court", "chaque", "tous", "toutes"],
+        ends: ["à", "a", "depuis", "avec", "par", "pour", "en", "dans", "selon", "sur", "et", "du", "des", "au", "aux", "comme"],
+        of: ["de", "d"],
+        articles: ["le", "la", "les", "l", "un", "une", "cette", "ce", "chaque", "colonne", "cellule"],
+        stop: ["colonne", "colonnes", "ligne", "lignes", "cellule", "cellules", "valeur", "valeurs", "texte",
+               "url", "urls", "résultat", "contenu", "tableau", "données", "ia"])
+    static let spanish = RomanceWords(
+        skip: ["un", "una", "el", "la", "los", "las", "nueva", "nuevo", "columna", "corta", "corto", "cada", "todos", "todas"],
+        ends: ["a", "desde", "con", "por", "para", "en", "según", "sobre", "y", "del", "al", "como"],
+        of: ["de"],
+        articles: ["el", "la", "los", "las", "un", "una", "esta", "este", "cada", "columna", "celda"],
+        stop: ["columna", "columnas", "fila", "filas", "celda", "celdas", "valor", "valores", "texto",
+               "url", "urls", "resultado", "contenido", "tabla", "datos", "ia"])
+}
+
+private func romanceColumnTitle(_ words: [String], _ excluded: Set<String>, _ w: RomanceWords) -> String? {
+    // words[0] is the command (“Crée”, “Extrae” …)
+    var phrase: [String] = []
+    let rest = Array(words.dropFirst())
+    for (i, word) in rest.enumerated() {
+        let l = word.lowercased()
+        if phrase.isEmpty && w.skip.contains(l) { continue }
+        if phrase.isEmpty && w.of.contains(l) { continue }
+        if w.ends.contains(l) { break }
+        if w.of.contains(l) {
+            guard i + 1 < rest.count, !w.articles.contains(rest[i + 1].lowercased()),
+                  !w.stop.contains(rest[i + 1].lowercased()), !w.ends.contains(rest[i + 1].lowercased()) else { break }
+        }
+        phrase.append(l)
+        if phrase.count > 4 { return nil }
+    }
+    while let last = phrase.last, w.of.contains(last) { phrase.removeLast() }
+    guard phrase.count < words.count, !phrase.isEmpty, phrase.joined().count >= 3,
+          !phrase.allSatisfy(w.stop.contains), !excluded.contains(phrase.joined(separator: " ")) else { return nil }
     let t = phrase.joined(separator: " ")
     return t.prefix(1).uppercased() + t.dropFirst()
 }

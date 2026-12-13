@@ -293,16 +293,27 @@ struct AppHelpView: View {
     }
 }
 
-/// Help texts, one set per UI language (`Help/HelpContent+en.swift`, `Help/HelpContent+de.swift`).
+/// Help texts, one set per UI language (`Help/HelpContent+en/de/fr/es.swift`).
 /// Markdown (**bold**, `code`) works in paragraphs, bullets and example steps.
 enum HelpContent {
-    static var pages: [HelpSection: [HelpBlock]] { UILanguage.isGerman ? german : english }
+    static var pages: [HelpSection: [HelpBlock]] {
+        switch UILanguage.current {
+        case .en: english
+        case .de: german
+        case .fr: french
+        case .es: spanish
+        }
+    }
 
     #if WIKIDATA
     private static let english = englishCommon.merging([.wikidata: wikidataPageEN]) { $1 }
     private static let german = germanCommon.merging([.wikidata: wikidataPageDE]) { $1 }
+    private static let french = frenchCommon.merging([.wikidata: wikidataPageFR]) { $1 }
+    private static let spanish = spanishCommon.merging([.wikidata: wikidataPageES]) { $1 }
     #else
     private static let english = englishCommon
     private static let german = germanCommon
+    private static let french = frenchCommon
+    private static let spanish = spanishCommon
     #endif
 }

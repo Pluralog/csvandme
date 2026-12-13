@@ -74,7 +74,8 @@ Bauen und starten
     make strings    # String Catalog (Übersetzungen) mit dem Code abgleichen
     make app SANDBOX=1  # App-Store-Variante mit App Sandbox signieren
 
-Sprache: Die Oberfläche gibt es auf Englisch und Deutsch; sie folgt der
+Sprache: Die Oberfläche gibt es auf Englisch, Deutsch, Französisch und
+Spanisch; sie folgt der
 Systemsprache und lässt sich unter Einstellungen (⌘,) → Allgemein →
 Sprache ändern (gilt nach einem Neustart). Zahlen- und Datumsformate
 folgen der Region in den Systemeinstellungen bzw. dem erkannten Format

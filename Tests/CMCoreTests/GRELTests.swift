@@ -18,14 +18,30 @@ final class GRELTests: XCTestCase {
         let english = GRELEvaluator(localeIdentifier: "en_US")
         for d in GRELLibrary.docs {
             XCTAssertEqual(try run(d.example, evaluator: english), d.result, "\(d.name): \(d.example)")
-            let de = try XCTUnwrap(GRELLibrary.germanExamples[d.name], "German example for \(d.name)")
-            XCTAssertEqual(try run(de.example), de.result, "\(d.name) (de): \(de.example)")
         }
-        XCTAssertEqual(Set(GRELLibrary.germanExamples.keys), Set(GRELLibrary.docs.map(\.name)))
+        // the other languages with their own names and number formats
+        let locales: [UILanguage.Language: String] = [.de: "de_DE", .fr: "fr_FR", .es: "es_ES"]
+        for (lang, id) in locales {
+            let ev = GRELEvaluator(localeIdentifier: id)
+            let examples = GRELLibrary.examples(for: lang)
+            XCTAssertEqual(Set(examples.keys), Set(GRELLibrary.docs.map(\.name)), "examples (\(lang))")
+            for (name, e) in examples {
+                XCTAssertEqual(try run(e.example, evaluator: ev), e.result, "\(name) (\(lang)): \(e.example)")
+            }
+        }
+        for docs in [GRELLibrary.germanDocs, GRELLibrary.frenchDocs, GRELLibrary.spanishDocs] {
+            XCTAssertEqual(Set(docs.keys), Set(GRELLibrary.docs.map(\.name)))
+        }
         // every documented function is also callable
         for d in GRELLibrary.docs {
             XCTAssertFalse(try run("\(d.name)()").contains("Unbekannte Funktion"), d.name)
         }
+    }
+
+    func testHTMLEntities() throws {
+        XCTAssertEqual(HTMLEntities.named["nbsp"], "\u{A0}")
+        XCTAssertEqual(HTMLEntities.named["yuml"], "ÿ")
+        XCTAssertEqual(try run("\"&Ccedil;a &agrave; Espa&ntilde;a &#233; &#xE9;\".unescape(\"html\")"), "Ça à España é é")
     }
 
     func testSyntax() throws {

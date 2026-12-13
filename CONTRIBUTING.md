@@ -35,16 +35,16 @@ translations and pull requests are welcome.
   SwiftUI string literals (`Text("…")`, `Button("…")`). Don't build sentences from
   fragments; use interpolation (`String(localized: "\(n) rows")`).
 - Run `make strings` after changing UI text. It updates
-  `Resources/Localizable.xcstrings` and lists keys without a German translation — add
-  them (Xcode's catalog editor works well) before submitting.
-- Every user-visible change also updates the **in-app help in both languages**
-  (`Sources/CSVandMe/Views/Help/HelpContent+en.swift` and `+de.swift`, Wikidata pages in
+  `Resources/Localizable.xcstrings` and lists keys without a German, French or Spanish
+  translation — add them (Xcode's catalog editor works well) before submitting.
+- Every user-visible change also updates the **in-app help in all languages**
+  (`Sources/CSVandMe/Views/Help/HelpContent+en/de/fr/es.swift`, Wikidata pages in
   `Sources/CSVandMe/Wikidata/WikidataHelp+*.swift`). New GREL functions need a
   description and an example in `GRELLibrary.swift` (English, evaluated with en_US) and
-  `GRELLibrary+de.swift` (`germanDocs` + `germanExamples`, evaluated with de_DE);
+  `GRELLibrary+de/fr/es.swift` (docs + examples per language, evaluated with de_DE, fr_FR, es_ES);
   `GRELTests.testHelpExamples` evaluates every example.
 - Keep the app international: examples belong to their language (English names and
-  number formats in English texts, German ones in German texts); never hard-code a locale
+  number formats in English texts, German ones in German texts, and so on); never hard-code a locale
   such as `de_DE` as a default — use the file's dialect or `Dialect.systemLocale`; words that
   heuristics look for in user text go per language into `CMCore/Text/Keywords.swift`.
 

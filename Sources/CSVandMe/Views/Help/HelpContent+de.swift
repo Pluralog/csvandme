@@ -112,7 +112,7 @@ extension HelpContent {
             .p("Sortieren ändert die Reihenfolge beim Sichern und ist widerrufbar; „Sortierung aufheben“ stellt die Originalreihenfolge her."),
             .h("Einstellungen (⌘,)"),
             .bullets([
-                "**Allgemein — Sprache:** Sprache der App (Deutsch oder Englisch), standardmäßig die des Systems. Eine Änderung gilt nach einem Neustart („Jetzt neu starten“). Zahlen- und Datumsformate hängen nicht davon ab — sie folgen der Region in den Systemeinstellungen und dem erkannten Format der Datei.",
+                "**Allgemein — Sprache:** Sprache der App (Deutsch, Englisch, Französisch oder Spanisch), standardmäßig die des Systems. Eine Änderung gilt nach einem Neustart („Jetzt neu starten“). Zahlen- und Datumsformate hängen nicht davon ab — sie folgen der Region in den Systemeinstellungen und dem erkannten Format der Datei.",
                 "**Allgemein — Beim Start:** Willkommensfenster zeigen (Standard), Öffnen-Dialog zeigen, leeres Dokument anlegen oder nichts tun.",
                 "**Allgemein — Zeichensatz, wenn kein UTF-8:** gilt für Dateien ohne erkennbares UTF-8 oder UTF-16 — meist Windows-1252 (ältere Excel-Exporte), sonst z. B. ISO-8859-1 oder Mac Roman. UTF-8 und UTF-16 werden immer automatisch erkannt.",
                 "**Darstellung — Hell & Dunkel:** Standardmäßig folgt die App dem System; alternativ alles hell, alles dunkel oder „Gemischt“ — dunkle Seitenleisten und Inspektor mit heller Tabelle (wie bei Bear).",
@@ -161,7 +161,7 @@ extension HelpContent {
                 "**Spaltentitel** lassen sich in jeder Tabelle bearbeiten (Tabelle → Spaltentitel bearbeiten …). Hat die Tabelle keine Kopfzeile, entsteht durch den ersten Titel eine; Spalten ohne Titel behalten ihren Buchstaben.",
                 "**Neue Zeile:** in die letzte Zeile mit „＋“ tippen.",
                 "**Zeilen löschen:** ⌘⌫, **Spalten löschen:** ⌥⌘⌫. Das Menü **Tabelle** fügt außerdem Zeilen ein, dupliziert sie und fügt Spalten links oder rechts der Markierung ein.",
-                "**Rechtsklick auf eine Zeilennummer** (oder mehrere markierte): ausschneiden, kopieren (auch mit Spaltentiteln, z. B. für E-Mails), einfügen, Inhalte löschen; **Zeilen oberhalb/unterhalb einfügen** (so viele wie markiert), **duplizieren**, löschen; **nur diese Zeilen zeigen** oder **exportieren**. Zeilen einfügen und duplizieren geht auch über das Menü Bearbeiten.",
+                "**Rechtsklick auf eine Zeilennummer** (oder mehrere markierte): ausschneiden, kopieren (auch mit Spaltentiteln, z. B. für E-Mails), einfügen, Inhalte löschen; **Zeilen oberhalb/unterhalb einfügen** (so viele wie markiert), **duplizieren**, löschen; **nur diese Zeilen zeigen** oder **exportieren**. Zeilen einfügen und duplizieren geht auch über das Menü Tabelle.",
                 "Eingefügte Zeilen bleiben an ihrer Stelle — auch nach Filtern und „Sortierung aufheben“. Eine neue Sortierung ordnet sie wie alle anderen ein.",
                 "**Kopieren als** (Menü Bearbeiten oder Rechtsklick auf eine Zelle): die Auswahl als CSV, TSV mit Spaltentiteln, Markdown-Tabelle, JSON, JSON Lines, HTML-Tabelle (lässt sich als Tabelle in Mail oder Pages einfügen), SQL INSERT oder als **SQL-IN-Liste** — `('a', 'b')` der verschiedenen Werte, praktisch für Abfragen.",
                 "**Spaltentitel ändern:** Rechtsklick auf den Kopf.",
@@ -178,7 +178,7 @@ extension HelpContent {
         .columns: [
             .h("Einfügen, verschieben, löschen"),
             .bullets([
-                "**Spalte links/rechts einfügen:** Rechtsklick auf den Kopf oder Menü Bearbeiten — danach gleich den Titel vergeben.",
+                "**Spalte links/rechts einfügen:** Rechtsklick auf den Kopf oder Menü Tabelle — danach gleich den Titel vergeben.",
                 "**Verschieben:** Spaltenkopf ziehen.",
                 "**Löschen:** ⌥⌘⌫ — die Spalte fehlt dann auch beim Sichern.",
             ]),
@@ -231,7 +231,7 @@ extension HelpContent {
         ],
         .tables: [
             .h("Werte nachschlagen (SVERWEIS)"),
-            .p("**Analyse → Werte nachschlagen …** (⌥⌘J) übernimmt Spalten aus einer anderen Tabelle — wie SVERWEIS oder XVERWEIS in Excel oder ein Join in SQL — — einem offenen Dokument oder einer Datei. Zeilen werden über eine oder mehrere **Schlüsselspalten** gepaart (z. B. „PLZ“ hier = „Postleitzahl“ dort; das wahrscheinlichste Paar wird anhand der Inhalte vorgeschlagen)."),
+            .p("**Analyse → Werte nachschlagen …** (⌥⌘J) übernimmt Spalten aus einer anderen Tabelle — einem offenen Dokument oder einer Datei — wie SVERWEIS oder XVERWEIS in Excel oder ein Join in SQL. Zeilen werden über eine oder mehrere **Schlüsselspalten** gepaart (z. B. „PLZ“ hier = „Postleitzahl“ dort; das wahrscheinlichste Paar wird anhand der Inhalte vorgeschlagen)."),
             .bullets([
                 "Schlüssel exakt vergleichen (optional ohne Groß-/Kleinschreibung und Leerzeichen), unscharf (Fingerprint) oder nach Klang.",
                 "Mehrere Treffer: den ersten verwenden oder alle Werte mit „; “ verbinden.",
@@ -309,7 +309,7 @@ extension HelpContent {
             ]),
         ],
         .ai: [
-            .p("Daten → **„KI-Anweisung …“** (⌥⌘K): eine Anweisung in eigenen Worten für die markierten Zellen. Läuft mit Apple Intelligence **lokal auf dem Mac** (macOS 26, Apple Intelligence eingeschaltet) — keine Daten verlassen das Gerät. Die Anweisungen an das Modell gibt es auf Deutsch und Englisch, sie folgen der Sprache der App; schreib deine Anweisung am besten in dieser Sprache. Erzeugte Werte (Listen, Pseudonym-Bezeichnungen) sind in der Sprache der App, außer die Anweisung verlangt eine andere."),
+            .p("Daten → **„KI-Anweisung …“** (⌥⌘K): eine Anweisung in eigenen Worten für die markierten Zellen. Läuft mit Apple Intelligence **lokal auf dem Mac** (macOS 26, Apple Intelligence eingeschaltet) — keine Daten verlassen das Gerät. Die Anweisungen an das Modell gibt es auf Deutsch und Englisch, sie folgen der Sprache der App (Französisch und Spanisch nutzen die englischen); schreib deine Anweisung am besten in der Sprache der App. Erzeugte Werte (Listen, Pseudonym-Bezeichnungen) sind in der Sprache der Anweisungen an das Modell, außer deine Anweisung verlangt eine andere."),
             .bullets([
                 "**Anonymisieren:** Namen → „Person 1, 2 …“, E-Mails → nutzer1@example.com, Telefon/IBAN → Ziffern ersetzt. Gleiche Werte bekommen dasselbe Ergebnis; die Art ist in der Vorschau umstellbar.",
                 "**Füllen:** „Mit zufälligen Tiernamen füllen“ — die KI erzeugt eine Liste, die App verteilt sie.",

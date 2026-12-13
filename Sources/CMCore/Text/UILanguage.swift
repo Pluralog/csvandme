@@ -8,9 +8,16 @@ import Foundation
 /// Language ≠ region: number and date formats come from `Locale.current` (the region in System
 /// Settings) or the file's detected locale, never from the UI language.
 public enum UILanguage {
-    /// First of the app's localizations the user prefers (`en` or `de`).
+    /// The app's localizations. A new one needs: the String Catalog, `Resources/<code>.lproj`,
+    /// `CFBundleLocalizations`, help pages, GREL docs/examples, a sample table and keywords.
+    public enum Language: String, CaseIterable, Sendable {
+        case en, de, fr, es
+    }
+
+    /// First of the app's localizations the user prefers (`en`, `de`, `fr`, `es`).
     public static var code: String { Bundle.main.preferredLocalizations.first ?? "en" }
-    public static var isGerman: Bool { code.hasPrefix("de") }
+    public static var current: Language { Language(rawValue: String(code.prefix(2))) ?? .en }
+    public static var isGerman: Bool { current == .de }
 
     /// Code of the user's first preferred language (`en`, `de`, `fr` …), not limited to the app's
     /// localizations — default for content languages (Wikidata labels, monolingual text).
