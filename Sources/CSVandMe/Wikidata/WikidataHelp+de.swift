@@ -15,7 +15,7 @@ extension HelpContent {
         .h("Seitenleiste und Facetten"),
         .bullets([
             "**⌃⌘S** oder das Seitenleisten-Symbol links in der Symbolleiste blendet die Wikidata-Seitenleiste ein (beim ersten Abgleich automatisch). Ihr Menü **Aktionen** oben enthält die wichtigsten Funktionen für die Spalte mit dem Cursor und die markierten Zellen.",
-            "**Facetten** wie in OpenRefine, je Wikidata-Spalte ein ausklappbarer Abschnitt: **Urteil** (bestätigt, Kandidaten, kein Treffer, neu, nicht abgefragt, leer) zum Anhaken und **Score des besten Kandidaten** als Histogramm — über die Balken ziehen wählt einen Bereich, Doppelklick alle — und „ohne Score“. Das Menü ⋯ neben dem Spaltentitel enthält die Befehle der Spalte, „Zurücksetzen“ und „Facette entfernen“.",
+            "**Facetten** wie in OpenRefine, je Wikidata-Spalte ein ausklappbarer Abschnitt: **Urteil** (bestätigt, Kandidaten, kein Treffer, neu, nicht abgefragt, leer) zum Anhaken und **Score des besten Kandidaten** als Histogramm — über die Balken ziehen wählt einen Bereich, Doppelklick alle — und „ohne Score“. Das Menü ⋯ neben dem Spaltentitel enthält die Befehle der Spalte, „Zurücksetzen“ und „Facette entfernen“. Unter dem Titel steht derselbe Statusbalken wie im Spaltenkopf; der Abschnitt der Spalte mit dem Cursor ist in der Hervorhebungsfarbe markiert, ein Klick auf den Titel markiert die Spalte in der Tabelle.",
             "Mehrere Facetten — auch verschiedener Spalten — gelten gleichzeitig (UND). Jede Karte zählt über die Zeilen, die alle *anderen* Facetten erfüllen. „Alle Filter entfernen“ (⇧⌥⌘L) setzt auch die Facetten zurück.",
         ]),
         .h("Die Wikidata-Spalte"),

@@ -169,9 +169,12 @@ extension GridViewController {
     func updateWikidataCursorColumn() {
         guard let c = selection.cursor?.col, c < model.columnCount else {
             wikidataPanel.cursorColumnTitle = nil
+            wikidataPanel.cursorColumn = nil
             return
         }
         wikidataPanel.cursorColumnTitle = model.header(c)
+        let sc = model.sourceColumn(c)
+        if wikidataPanel.cursorColumn != sc { wikidataPanel.cursorColumn = sc }
     }
 
     // MARK: Tall rows (candidates below each other)

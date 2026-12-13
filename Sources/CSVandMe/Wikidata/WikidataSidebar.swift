@@ -19,6 +19,8 @@ final class WikidataPanelModel: ObservableObject {
     @Published private(set) var facets: [Int: WDFacet] = [:]
     @Published private(set) var counts: [Int: WDFacetCounts] = [:]
     @Published var cursorColumnTitle: String?
+    /// Source column with the cursor — its facet section is highlighted.
+    @Published var cursorColumn: Int?
     @Published var inlineCandidates: Bool = UserDefaults.standard.object(forKey: inlineKey) as? Bool ?? true {
         didSet {
             UserDefaults.standard.set(inlineCandidates, forKey: Self.inlineKey)
@@ -89,6 +91,14 @@ final class WikidataPanelModel: ObservableObject {
         f.scoreRange = range
         f.includeNoScore = includeNoScore
         setFacet(c, f)
+    }
+
+    /// Selects the column in the table and scrolls to it (click on a facet's title).
+    func reveal(_ c: Int) {
+        guard let grid, let vc = grid.model.viewColumn(forSource: c) else { return }
+        grid.setSelection { $0.selectColumns(vc...vc, rowCount: grid.model.rowCount) }
+        grid.table.scrollColumnToVisible(vc)
+        grid.view.window?.makeFirstResponder(grid.table)
     }
 
     /// Action for a specific column (like from the column header's context menu).
@@ -195,39 +205,92 @@ struct WikidataSidebarView: View {
     }
 }
 
-/// Section header of a facet: column title, active mark, menu with the column's commands.
+/// Section header of a facet: column title (click = go to the column), active mark, menu with the
+/// column's commands, and below it the same status bar as in the table's column header — so
+/// several Wikidata columns can be told apart and matched to the table. The section of the column
+/// with the cursor is marked in the highlight color.
 struct FacetHeader: View {
     @ObservedObject var model: WikidataPanelModel
     let column: Int
 
     var body: some View {
         let active = model.facets[column]?.isActive == true
-        HStack(spacing: 4) {
-            Text(model.title(column)).lineLimit(1)
-            if active {
-                Image(systemName: "line.3.horizontal.decrease.circle.fill")
-                    .foregroundStyle(Theme.accentSwiftUI)
-                    .help("Filtered")
-            }
-            Spacer(minLength: 4)
-            Menu {
-                if active {
-                    Button("Reset") { model.setFacet(column, nil) }
-                    Divider()
+        let current = model.cursorColumn == column
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(current ? Theme.accentSwiftUI : Color.clear)
+                    .frame(width: 3, height: 14)
+                Button { model.reveal(column) } label: {
+                    Text(model.title(column))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(current ? Theme.accentSwiftUI : Color.primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
-                Button("Continue Reconciliation…") { model.perform(GridViewController.csvWikidataReconcile, column: column) }
-                Button("Add Values…") { model.perform(GridViewController.csvWikidataExtend, column: column) }
-                Button("Show Unconfirmed") { model.perform(GridViewController.csvWikidataShowUnconfirmed, column: column) }
-                Button("All Unconfirmed as New Item") { model.perform(GridViewController.csvWikidataMarkUnconfirmedNew, column: column) }
-                Button("As Text (QID, Label)") { model.perform(GridViewController.csvWikidataAsText, column: column) }
-                Divider()
-                Button("Remove Facet") { model.remove(column) }
-            } label: {
-                Image(systemName: "ellipsis.circle")
+                .buttonStyle(.plain)
+                .help("Go to Column")
+                if active {
+                    Image(systemName: "line.3.horizontal.decrease.circle.fill")
+                        .foregroundStyle(Theme.accentSwiftUI)
+                        .help("Filtered")
+                }
+                Spacer(minLength: 4)
+                Menu {
+                    if active {
+                        Button("Reset") { model.setFacet(column, nil) }
+                        Divider()
+                    }
+                    Button("Go to Column") { model.reveal(column) }
+                    Button("Continue Reconciliation…") { model.perform(GridViewController.csvWikidataReconcile, column: column) }
+                    Button("Add Values…") { model.perform(GridViewController.csvWikidataExtend, column: column) }
+                    Button("Show Unconfirmed") { model.perform(GridViewController.csvWikidataShowUnconfirmed, column: column) }
+                    Button("All Unconfirmed as New Item") { model.perform(GridViewController.csvWikidataMarkUnconfirmedNew, column: column) }
+                    Button("As Text (QID, Label)") { model.perform(GridViewController.csvWikidataAsText, column: column) }
+                    Divider()
+                    Button("Remove Facet") { model.remove(column) }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
+            StatusProportionBar(counts: model.counts[column] ?? WDFacetCounts())
+                .frame(height: 3)
+                .padding(.leading, 9)
+                .padding(.trailing, 6)
+        }
+        .textCase(nil)
+        .padding(.top, 6)
+    }
+}
+
+/// Share of the statuses in a column — the same bar and order as in the table's column header.
+struct StatusProportionBar: View {
+    let counts: WDFacetCounts
+
+    var body: some View {
+        let parts: [(Int, WDCell.Status)] = [
+            (counts.judgments[.matched] ?? 0, .matched), (counts.judgments[.new] ?? 0, .new),
+            (counts.judgments[.candidates] ?? 0, .candidates), (counts.judgments[.pending] ?? 0, .pending),
+            (counts.judgments[.none] ?? 0, .none),
+        ]
+        let total = parts.reduce(0) { $0 + $1.0 }
+        GeometryReader { geo in
+            HStack(spacing: 0) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { _, p in
+                    if p.0 > 0, total > 0 {
+                        Rectangle()
+                            .fill(Color(nsColor: WDColors.color(p.1)))
+                            .frame(width: geo.size.width * CGFloat(p.0) / CGFloat(total))
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity)
+            .background(Color(nsColor: .quaternaryLabelColor))
+            .clipShape(RoundedRectangle(cornerRadius: 1.5))
         }
     }
 }
@@ -290,7 +353,8 @@ struct FacetRows: View {
                 HStack {
                     Text("\(Int(min(lo, hi))) – \(Int(max(lo, hi)))").monospacedDigit()
                     Spacer()
-                    Text("\(selectedCount.formatted()) cells").foregroundStyle(.secondary)
+                    Text(selectedCount == 1 ? String(localized: "1 cell") : String(localized: "\(selectedCount.formatted()) cells"))
+                        .foregroundStyle(.secondary)
                 }
                 .font(.callout)
                 Toggle("Without score (\(counts.noScore.formatted()))", isOn: $includeNoScore)

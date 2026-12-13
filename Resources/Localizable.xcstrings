@@ -2387,6 +2387,28 @@
         }
       }
     },
+    "1 cell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Zelle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 celda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 cellule"
+          }
+        }
+      }
+    },
     "1 filled cell is": {
       "localizations": {
         "de": {
@@ -12473,6 +12495,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revenir à l’état après cette modification"
+          }
+        }
+      }
+    },
+    "Go to Column": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zur Spalte springen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a la columna"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller à la colonne"
           }
         }
       }

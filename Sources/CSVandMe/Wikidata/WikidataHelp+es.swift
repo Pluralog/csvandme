@@ -16,7 +16,7 @@ extension HelpContent {
         .h("Barra lateral y facetas"),
         .bullets([
             "**⌃⌘S** o el símbolo de barra lateral a la izquierda de la barra de herramientas muestra la barra lateral de Wikidata (automáticamente con la primera conciliación). Su menú **Acciones**, arriba, contiene las funciones más importantes para la columna del cursor y las celdas seleccionadas.",
-            "**Facetas** como en OpenRefine, una sección plegable por columna de Wikidata: **valoración** (confirmado, candidatos, sin coincidencia, nuevo, no consultado, vacío) para marcar, y **puntuación del mejor candidato** como histograma (arrastra sobre las barras para elegir un rango; doble clic para todo) y “sin puntuación”. El menú ⋯ junto al título de la columna tiene sus comandos, “Restablecer” y “Quitar faceta”.",
+            "**Facetas** como en OpenRefine, una sección plegable por columna de Wikidata: **valoración** (confirmado, candidatos, sin coincidencia, nuevo, no consultado, vacío) para marcar, y **puntuación del mejor candidato** como histograma (arrastra sobre las barras para elegir un rango; doble clic para todo) y “sin puntuación”. El menú ⋯ junto al título de la columna tiene sus comandos, “Restablecer” y “Quitar faceta”. Bajo el título aparece la misma barra de estado que en el encabezado de la columna; la sección de la columna del cursor se marca en el color de resaltado y, al hacer clic en el título, se selecciona la columna en la tabla.",
             "Varias facetas, también de columnas distintas, se aplican a la vez (Y). Cada tarjeta cuenta sobre las filas que cumplen todas las *demás* facetas. “Quitar todos los filtros” (⇧⌥⌘L) también restablece las facetas.",
         ]),
         .h("La columna de Wikidata"),

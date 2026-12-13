@@ -16,7 +16,7 @@ extension HelpContent {
         .h("Sidebar and facets"),
         .bullets([
             "**⌃⌘S** or the sidebar symbol at the left of the toolbar shows the Wikidata sidebar (automatically at the first reconciliation). Its **Actions** menu at the top holds the most important functions for the column with the cursor and the selected cells.",
-            "**Facets** as in OpenRefine, one collapsible section per Wikidata column: **judgment** (confirmed, candidates, no match, new, not queried, empty) to check, and **score of the best candidate** as a histogram — drag across the bars to choose a range, double-click for all — and “without score”. The ⋯ menu next to the column title has its commands, “Reset” and “Remove Facet”.",
+            "**Facets** as in OpenRefine, one collapsible section per Wikidata column: **judgment** (confirmed, candidates, no match, new, not queried, empty) to check, and **score of the best candidate** as a histogram — drag across the bars to choose a range, double-click for all — and “without score”. The ⋯ menu next to the column title has its commands, “Reset” and “Remove Facet”. Below the title is the same status bar as in the column header; the section of the column with the cursor is marked in the highlight color, and clicking the title selects the column in the table.",
             "Several facets — also of different columns — apply at the same time (AND). Each card counts over the rows that satisfy all *other* facets. “Remove All Filters” (⇧⌥⌘L) also resets the facets.",
         ]),
         .h("The Wikidata column"),
