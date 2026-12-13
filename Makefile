@@ -56,7 +56,6 @@ define bundle
 	    --output-directory "build/$($(1)_NAME).app/Contents/Resources"
 	$(BUILD_ENV) scripts/appintents.sh extract "$(CURDIR)/$($(1)_BUILD)/appintents/app.swiftconstvalues" \
 	    "$($(1)_BUILD)/release/$(PRODUCT)" "build/$($(1)_NAME).app" $(if $(filter PLUS,$(1)),1,0)
-	scripts/quicklook.sh "$($(1)_BUILD)" "build/$($(1)_NAME).app" "$($(1)_ID)"
 	codesign --force --sign - $($(1)_SIGN) "build/$($(1)_NAME).app"
 endef
 

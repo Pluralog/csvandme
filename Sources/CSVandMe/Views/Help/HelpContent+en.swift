@@ -298,8 +298,6 @@ extension HelpContent {
                 "**Create Table Profile:** one row per column with type, filled/empty cells, distinct values, minimum/maximum and issues.",
                 "**Make Table from Text:** text from another action (tab-separated, CSV, an HTML table) as a table file; optionally opens it in csv|and|me.",
             ]),
-            .h("Quick Look"),
-            .p("In the Finder, the space bar shows CSV and TSV files as a table — the first 1,000 rows with the separator, character set and header row csv|and|me detects. The extension is part of the app; it is available once the app is in the Applications folder and was opened once (System Settings → General → Login Items & Extensions → Quick Look)."),
             .h("Services"),
             .p("Select a table in any app (cells in a web page, lines in a text editor or mail), then choose the app menu → **Services → Open as Table in csv|and|me**: the selection becomes a new table, as with “New from Clipboard”."),
         ],

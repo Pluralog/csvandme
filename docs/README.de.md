@@ -29,7 +29,7 @@ Mehrere Tabellen: Werte nachschlagen (SVERWEIS über Schlüsselspalten),
 Abfragen: SQL über die offenen Tabellen (⌥⌘R), Prüfung gegen ein Schema
            (Frictionless Table Schema), Diagramme im Spaltenprofil
 Automatisch: Kurzbefehle (umwandeln, Rezept anwenden, Profil, Tabelle
-           aus Text), Quick Look für CSV/TSV im Finder, Dienste-Menü
+           aus Text), Dienste-Menü
 Rezepte:   Verlauf aller Änderungen (⌥⌘Y); wiederholbare Schritte als
            Rezept (.cmrecipe) sichern und auf die nächste Lieferung oder
            einen ganzen Ordner anwenden; OpenRefine-Verläufe lesbar

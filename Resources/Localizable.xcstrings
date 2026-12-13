@@ -4785,16 +4785,6 @@
         }
       }
     },
-    "First %@ rows · %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erste %1$@ Zeilen · %2$@"
-          }
-        }
-      }
-    },
     "First %@ rows · %@ s": {
       "localizations": {
         "de": {

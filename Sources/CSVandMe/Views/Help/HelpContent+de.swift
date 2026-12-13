@@ -297,8 +297,6 @@ extension HelpContent {
                 "**Tabellenprofil erstellen:** eine Zeile je Spalte mit Typ, gefüllten/leeren Zellen, verschiedenen Werten, Minimum/Maximum und Auffälligkeiten.",
                 "**Tabelle aus Text erstellen:** Text aus einer anderen Aktion (mit Tabulatoren, CSV, eine HTML-Tabelle) als Tabellendatei; auf Wunsch öffnet csv|and|me sie gleich.",
             ]),
-            .h("Übersicht (Quick Look)"),
-            .p("Im Finder zeigt die Leertaste CSV- und TSV-Dateien als Tabelle — die ersten 1.000 Zeilen mit dem Trennzeichen, Zeichensatz und der Kopfzeile, die csv|and|me erkennt. Die Erweiterung gehört zur App; sie steht bereit, sobald die App im Programme-Ordner liegt und einmal geöffnet wurde (Systemeinstellungen → Allgemein → Anmeldeobjekte & Erweiterungen → Quick Look)."),
             .h("Dienste"),
             .p("In einer beliebigen App eine Tabelle markieren (Zellen einer Webseite, Zeilen in einem Texteditor oder einer Mail), dann im App-Menü **Dienste → Als Tabelle in csv|and|me öffnen**: Die Auswahl wird zur neuen Tabelle, wie bei „Neu aus Zwischenablage“."),
         ],

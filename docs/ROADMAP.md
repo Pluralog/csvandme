@@ -37,7 +37,7 @@ in the base variant, byte-exact preservation on save, performance at 10 M rows.
 2. **Everything new goes into CMCore**, testable without UI. The app layer only presents.
 3. **Every operation is a step** (phase 1), so undo, recipes, CLI and Shortcuts come for free.
 4. No third-party dependencies. System frameworks and libraries are fine (`libsqlite3`,
-   `Compression`, `AppIntents`, `QuickLookUI`, Swift Charts).
+   `Compression`, `AppIntents`, Swift Charts).
 5. Documentation rule from CLAUDE.md: help in en + de, README and docs/README.de.md in the
    same change.
 6. **Sandbox first:** in the base variant every feature must work fully inside the App
@@ -248,16 +248,14 @@ Parquet. Deviations from the plan:
   from text”. This is the automation path of the base variant: Shortcuts pass files as
   `IntentFile` with access rights, so it is fully sandbox-compatible. Uses the same CMCore
   steps as the CLI.
-- 5.2 ✅ Quick Look extension for CSV/TSV (first 1,000 rows with the detected dialect).
+- 5.2 ✗ Quick Look extension for CSV/TSV — built, then removed: macOS keeps its own CSV preview
+  (`Office.qlgenerator`) and never asks a third-party extension for CSV.
 - 5.3 ✅ Services menu: “Open selected text as table”.
 
 Phase 5 shipped (2026-12-13). Notes:
 - No Xcode project: the App Intents metadata is extracted by `scripts/appintents.sh`
-  (const values from the compiler + `appintentsmetadataprocessor`), the Quick Look extension is
-  packaged by `scripts/quicklook.sh`. Both need full Xcode installed for building.
-- Quick Look shows the first 1,000 rows as HTML (data-based preview). Not yet seen in the Finder
-  in development: a test copy outside /Applications was registered but Quick Look kept the
-  system CSV preview — to verify with the installed app.
+  (const values from the compiler + `appintentsmetadataprocessor`); needs full Xcode installed
+  for building.
 - Shortcuts phrases are English only (no AppShortcuts.xcstrings yet).
 
 ## Phase 6 – Comfort and polish (ongoing)
@@ -288,12 +286,11 @@ Phase 5 shipped (2026-12-13). Notes:
 | 4 ✅ | 2.1 Join + 2.2 append | very high | medium |
 | 5 ✅ | 4.1–4.3 Export options/formats/copy as | high, visible quickly | small |
 | 6 ✅ | 3.1 SQL console | high for technical users | medium |
-| 7 | 5.2 Quick Look | reach | medium |
 | 8 ✅ | 2.3 Grouping, 3.2 schema validation | high for analysis/open data | medium |
 | 9 | 0.5/0.6, phase 6 | quality/comfort | ongoing |
 
 Milestones: **0.9** = ranks 1–2 + 5 · **1.0** = phase 1 + 2.1/2.2 (App Store) ·
-**1.1** = SQL + CLI + Quick Look · **1.2** = grouping, schema, phase 6.
+**1.1** = SQL + CLI · **1.2** = grouping, schema, phase 6.
 
 ## Key files
 

@@ -35,9 +35,8 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
   rename, sort, duplicates, replace, rows deleted by a filter — also a GREL row filter) are saved
   as a **recipe** (`.cmrecipe`, JSON) and applied to the next delivery or to a whole folder of
   files. OpenRefine operation histories can be opened as recipes.
-- **Automate:** Shortcuts actions (convert, apply recipe, profile, table from text), a Quick Look
-  extension that previews CSV/TSV as a table in the Finder, and a Services menu entry that opens
-  the selected text of any app as a table.
+- **Automate:** Shortcuts actions (convert, apply recipe, profile, table from text) and a Services
+  menu entry that opens the selected text of any app as a table.
 - **Pseudonymize:** replace personal data with random IDs and restore them later from a
   key file.
 - **Save:** CSV in the detected dialect (unchanged rows are written byte for byte),
@@ -120,14 +119,12 @@ sandboxed build — the sandbox only grants access to files the user chose.)
 Sources/CMCore       all logic, Foundation only, unit-tested (parsing, model, writers, GREL, ZIP)
   Steps/             repeatable steps, recipes, StepRunner, batch processing, OpenRefine import
   Query/             SQL over open tables (SQLite virtual table module)
-Sources/QuickLook    Quick Look extension (packaged as .appex by scripts/quicklook.sh)
 Sources/CMWikidata   network side of Wikidata (CSVandME+ only)
 Sources/CSVandMe     AppKit app (NSDocument, NSTableView); SwiftUI for panels and dialogs
   Wikidata/          Wikidata UI — compiled only for CSVandME+
   Views/Help/        in-app help, one file per language
 Resources/           Info.plist, entitlements, String Catalog, icons
-scripts/             sync-strings.py (String Catalog), bench.sh, appintents.sh (Shortcuts metadata),
-                     quicklook.sh (extension bundle)
+scripts/             sync-strings.py (String Catalog), bench.sh, appintents.sh (Shortcuts metadata)
 Tests/               CMCoreTests, CMWikidataTests (fixtures included)
 ```
 

@@ -36,13 +36,6 @@ let package = Package(
             exclude: plus ? [] : ["Wikidata"],
             swiftSettings: (plus ? [.define("WIKIDATA")] : []) + intentFlags
         ),
-        // Quick Look extension (Finder space bar) for CSV/TSV — packaged as an .appex by the Makefile.
-        .executableTarget(
-            name: "CSVandMeQuickLook",
-            dependencies: ["CMCore"],
-            path: "Sources/QuickLook",
-            linkerSettings: [.linkedFramework("QuickLookUI")]
-        ),
         .testTarget(
             name: "CMCoreTests",
             dependencies: ["CMCore"],
