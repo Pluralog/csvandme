@@ -1,7 +1,7 @@
 import AppKit
 import CMCore
 
-// Wikidata rendering of the grid cell — CSVandME+ only (the folder is not compiled otherwise).
+// Wikidata rendering of the grid cell — CSVandMe+ only (the folder is not compiled otherwise).
 extension GridCellView {
 
     /// Height of an extra line (candidates below each other).

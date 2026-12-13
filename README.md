@@ -1,15 +1,21 @@
-# csv|and|me
+# CSVandMe — Advanced CSV Editor & Viewer
 
 A native macOS viewer and editor for tables, built for **very large CSV files**:
 10 million rows (830 MB) are fully indexed in 1–2 seconds and sorted in about 5 seconds.
 
 - **Open:** CSV, TSV, TXT (any separator or fixed width), XLSX, ODS, XML (generic and
-  Excel 2003 XML), JSON and JSON Lines — also compressed (`.csv.gz`, `.zip`). Character set,
+  Excel 2003 XML), JSON and JSON Lines — also compressed (`.csv.gz`, `.zip`). Workbooks with
+  several sheets ask which one to open; JSON lists inside records are joined or flattened into
+  one column per element. Character set,
   separator, quoting, header row and number format are detected automatically; merged
   spreadsheet cells are filled, several title rows can be combined. Files changed by other
   programs reload (“Follow End of File” for growing logs).
 - **View:** sort (multiple keys, umlauts sorted next to their base letter), AutoFilter like
-  Excel/LibreOffice, find & replace with regular expressions.
+  Excel/LibreOffice, a quick filter in the toolbar, find & replace with regular expressions. A
+  filter chip in the status bar lists everything that hides rows, each removable on its own.
+- **Find your way:** a welcome window with recent files and a sample table, menus ordered by
+  purpose (Table, Data, Analyze), an “Analyze” toolbar menu and optional toolbar buttons for
+  most tools (View → Customize Toolbar…).
 - **New:** an empty table (⌘N) or a table from the clipboard (⌥⌘N) — cells copied from Excel or
   Numbers, an HTML table from the browser, or CSV text.
 - **Edit:** cells, rows and columns with full undo; insert, hide, split and merge columns.
@@ -40,6 +46,8 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
   files. OpenRefine operation histories can be opened as recipes.
 - **Automate:** Shortcuts actions (convert, apply recipe, profile, table from text) and a Services
   menu entry that opens the selected text of any app as a table.
+- **Look:** follows the system by default, or light, dark, or mixed (dark sidebars, light table); highlight color
+  ruby red (emerald green in CSVandMe+), grid lines, font and row height in Settings.
 - **Pseudonymize:** replace personal data with random IDs and restore them later from a
   key file.
 - **Save:** CSV in the detected dialect (unchanged rows are written byte for byte),
@@ -56,7 +64,7 @@ help (⌘?) documents every feature with examples.
 
 ## Two variants
 
-| | **CSVandMe** | **CSVandME+** |
+| | **CSVandMe** | **CSVandMe+** |
 |---|---|---|
 | Purpose | App Store version | power users |
 | Network access | none — no network code in the binary | Wikidata only, always user-triggered |
@@ -69,7 +77,7 @@ Both are built from the same code. `Package.swift` reads `CSVANDME_PLUS=1` to li
 round-trip between the variants: the base app shows Wikidata cells as plain labels and
 saves them unchanged.
 
-CSVandME+ adds OpenRefine-style reconciliation against Wikidata (via
+CSVandMe+ adds OpenRefine-style reconciliation against Wikidata (via
 wikidata-reconciliation.wmcloud.org or SPARQL for unique identifiers), facets, inline
 candidates, fetching property values, and a QuickStatements schema with constraint checks.
 Only the values of the column being reconciled are sent, and only after confirmation.
@@ -86,7 +94,7 @@ Only the values of the column being reconciled are sent, and only after confirma
 
 ```sh
 make run              # build/CSVandMe.app (without Wikidata) and open it
-make run-plus         # build/CSVandMePlus.app (CSVandME+)
+make run-plus         # build/CSVandMePlus.app (CSVandMe+)
 make install          # replace /Applications/CSVandMe.app
 make install-plus     # replace /Applications/CSVandMePlus.app
 make app SANDBOX=1    # App Store variant signed with the App Sandbox entitlements
@@ -122,9 +130,9 @@ sandboxed build — the sandbox only grants access to files the user chose.)
 Sources/CMCore       all logic, Foundation only, unit-tested (parsing, model, writers, GREL, ZIP)
   Steps/             repeatable steps, recipes, StepRunner, batch processing, OpenRefine import
   Query/             SQL over open tables (SQLite virtual table module)
-Sources/CMWikidata   network side of Wikidata (CSVandME+ only)
+Sources/CMWikidata   network side of Wikidata (CSVandMe+ only)
 Sources/CSVandMe     AppKit app (NSDocument, NSTableView); SwiftUI for panels and dialogs
-  Wikidata/          Wikidata UI — compiled only for CSVandME+
+  Wikidata/          Wikidata UI — compiled only for CSVandMe+
   Views/Help/        in-app help, one file per language
 Resources/           Info.plist, entitlements, String Catalog, icons
 scripts/             sync-strings.py (String Catalog), bench.sh, appintents.sh (Shortcuts metadata)
@@ -187,12 +195,9 @@ with these entitlements. What changes inside the sandbox:
   sandbox only grants access to the chosen file itself.
 - Headless conversion has no file access.
 
-“Open in Excel/LibreOffice” writes a temporary copy into the app's container; copies
-older than one hour are deleted at launch and quit.
-
 ## Privacy
 
-Everything stays on the Mac. CSVandMe never connects to the internet. CSVandME+ contacts
+Everything stays on the Mac. CSVandMe never connects to the internet. CSVandMe+ contacts
 Wikidata only when you start a Wikidata action; responses containing cell values are not
 cached on disk. Apple Intelligence runs on device.
 
@@ -204,7 +209,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Planned features: [docs/ROADMAP.md](docs
 
 Copyright 2026 Pluralog. Licensed under the [Apache License, Version 2.0](LICENSE).
 
-The names “csv|and|me”, “CSVandMe” and “CSVandME+” and the app icon are **not** covered by
+The names “CSVandMe” and “CSVandMe+” and the app icon are **not** covered by
 the license: forks and redistributions must use their own name and icon (see
 [NOTICE](NOTICE)). GREL is the expression language of [OpenRefine](https://openrefine.org);
-csv|and|me implements it independently and contains no OpenRefine code.
+CSVandMe implements it independently and contains no OpenRefine code.

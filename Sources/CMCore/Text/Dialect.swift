@@ -70,6 +70,10 @@ public struct Dialect: Equatable, Codable, Sendable {
 
     public var lineEnding: LineEnding = .lf
 
+    /// JSON: lists inside a record get one column per element (`tags.1`, `tags.2`, `orders.1.id` …)
+    /// instead of one column with the values joined by “; ”.
+    public var jsonListsAsColumns = false
+
     public init() {}
 
     // MARK: Defaults for writing

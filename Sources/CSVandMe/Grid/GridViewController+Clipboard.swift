@@ -62,7 +62,7 @@ extension GridViewController {
             clip = [[text]]
         }
         guard !clip.isEmpty else { return }
-        // Whole columns copied in csv|and|me: the first row holds their titles. Pasted onto whole
+        // Whole columns copied in CSVandMe: the first row holds their titles. Pasted onto whole
         // columns they become the titles, anywhere else they are dropped.
         if NSPasteboard.general.string(forType: Self.titleRowType) != nil, clip.count > 1 {
             let titles = clip.removeFirst()

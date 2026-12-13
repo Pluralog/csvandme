@@ -359,7 +359,7 @@ public struct Recipe: Codable, Equatable, Sendable {
         case noSteps
         public var errorDescription: String? {
             switch self {
-            case .notARecipe: String(localized: "The file is neither a csv|and|me recipe nor an OpenRefine operation history.")
+            case .notARecipe: String(localized: "The file is neither a CSVandMe recipe nor an OpenRefine operation history.")
             case .newerVersion(let v): String(localized: "The recipe needs a newer version of the app (recipe format \(v)).")
             case .noSteps: String(localized: "The file contains no steps that can be applied.")
             }
@@ -372,7 +372,7 @@ public struct Recipe: Codable, Equatable, Sendable {
         return try e.encode(self)
     }
 
-    /// A csv|and|me recipe or an OpenRefine operation history (`skipped` lists OpenRefine
+    /// A CSVandMe recipe or an OpenRefine operation history (`skipped` lists OpenRefine
     /// operations that have no counterpart).
     public static func load(_ data: Data) throws -> (recipe: Recipe, skipped: [String]) {
         let json = try? JSONSerialization.jsonObject(with: data)

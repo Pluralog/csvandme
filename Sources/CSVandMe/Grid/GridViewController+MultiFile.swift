@@ -290,7 +290,7 @@ struct JoinView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header("arrow.triangle.merge", String(localized: "Look Up Values"),
-                   String(localized: "Pairs rows of this table (\(model.aRows.count.formatted()) rows) with rows of “\(model.otherName)” (\(model.other.rows.count.formatted()) rows) via key columns and takes over values."))
+                   String(localized: "Pairs rows of this table (\(model.aRows.count.formatted()) rows) with rows of “\(model.otherName)” (\(model.other.rows.count.formatted()) rows) via key columns and takes over values — like VLOOKUP or XLOOKUP in Excel."))
             GroupBox("Key columns") {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach($model.keys) { $k in

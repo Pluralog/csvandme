@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "statsSum": true,
             "statsMean": true,
             "statsMedian": true,
-            "launchAction": LaunchAction.openPanel.rawValue,
+            "launchAction": LaunchAction.welcome.rawValue,
         ])
         Theme.reload()
         // One observer for all windows: reload once, then let every grid redraw.
@@ -21,23 +21,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if Theme.reload() { NotificationCenter.default.post(name: Theme.didChange, object: nil) }
         }
         NSApp.mainMenu = MainMenu.build()
-        // Services menu: “Open as Table in csv|and|me”
+        // Services menu: “Open as Table in CSVandMe”
         NSApp.servicesProvider = NSDocumentController.shared
         NSUpdateDynamicServices()
-        DispatchQueue.global(qos: .utility).async { ExternalApp.removeOldExports() }
+        DispatchQueue.global(qos: .utility).async { LegacyExports.remove() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        ExternalApp.removeOldExports()
         AppLanguage.relaunchIfRequested()
     }
 
     /// What happens at launch (and on a Dock click without windows) — setting “At launch”.
     enum LaunchAction: String, CaseIterable {
-        case openPanel = "open", newDocument = "new", nothing = "none"
+        case welcome, openPanel = "open", newDocument = "new", nothing = "none"
 
         static var current: LaunchAction {
-            UserDefaults.standard.string(forKey: "launchAction").flatMap(LaunchAction.init(rawValue:)) ?? .openPanel
+            UserDefaults.standard.string(forKey: "launchAction").flatMap(LaunchAction.init(rawValue:)) ?? .welcome
         }
     }
 
@@ -47,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
         switch LaunchAction.current {
+        case .welcome:
+            WelcomeWindow.show()
         case .openPanel:
             NSDocumentController.shared.openDocument(nil)
         case .newDocument:
@@ -72,10 +73,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func showAbout(_ sender: Any?) {
-        let credits = NSAttributedString(
+        let credits = NSMutableAttributedString(
+            string: AppVariant.tagline + "\n",
+            attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: NSColor.labelColor])
+        credits.append(NSAttributedString(
             string: String(localized: "Fast CSV viewer and editor.\nCSV, TSV, XLSX, ODS, XML and JSON.")
                 + (AppVariant.hasWikidata ? String(localized: "\nWith Wikidata reconciliation and QuickStatements.") : ""),
-            attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
+            attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor]))
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: AppVariant.name,
             .credits: credits,
@@ -83,6 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func csvShowHelp(_ sender: Any?) { AppHelpWindow.show() }
+    @objc func csvShowWelcome(_ sender: Any?) { WelcomeWindow.show() }
     @MainActor @objc func csvApplyRecipeToFolder(_ sender: Any?) { BatchWindow.show(recipe: nil) }
     @objc func csvShowGRELHelp(_ sender: Any?) { AppHelpWindow.show(.grelBasics) }
 }

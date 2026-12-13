@@ -1,6 +1,7 @@
 # Two variants from one codebase (see Package.swift):
 #   make app        → build/CSVandMe.app      without Wikidata (App Store version)
-#   make app-plus   → build/CSVandMePlus.app  “CSVandME+” with Wikidata (CSVANDME_PLUS=1)
+#   make app-plus   → build/CSVandMePlus.app  “CSVandMe+” with Wikidata (CSVANDME_PLUS=1)
+# Icons: ruby comma (CSVandMe) and emerald comma (CSVandMe+), see Resources/Icons/README.md.
 # Bundle and process name without punctuation (punctuation there breaks tooling such as
 # `osascript … to quit`); the “+” only appears in the display name.
 # Separate build directories so switching variants doesn't rebuild everything.
@@ -16,7 +17,7 @@ BUILD_ENV := $(if $(wildcard $(XCODE_DEVELOPER_DIR)),DEVELOPER_DIR="$(XCODE_DEVE
 INSTALL_DIR := /Applications
 PLIST := /usr/libexec/PlistBuddy
 # SANDBOX=1 signs the App Store variant with the App Sandbox entitlements
-# (`make app SANDBOX=1`). CSVandME+ is never sandboxed (it needs network access).
+# (`make app SANDBOX=1`). CSVandMe+ is never sandboxed (it needs network access).
 SANDBOX ?= 0
 
 # Variant: bundle name, scratch path, bundle ID, display name, environment
@@ -25,13 +26,15 @@ BASE_BUILD := .build
 BASE_ID    := $(BUNDLE_ID)
 BASE_SHOWN := CSVandMe
 BASE_ENV   := CSVANDME_PLUS=0
+BASE_ICON  := Resources/Icons/CSVandMe.icns
 BASE_SIGN  := $(if $(filter 1,$(SANDBOX)),--entitlements Resources/CSVandMe.entitlements,)
 
 PLUS_NAME  := CSVandMePlus
 PLUS_BUILD := .build-plus
 PLUS_ID    := $(BUNDLE_ID).plus
-PLUS_SHOWN := CSVandME+
+PLUS_SHOWN := CSVandMe+
 PLUS_ENV   := CSVANDME_PLUS=1
+PLUS_ICON  := Resources/Icons/CSVandMePlus.icns
 PLUS_SIGN  :=
 
 .PHONY: build app run install build-plus app-plus run-plus install-plus check clean test strings bench bench-baseline
@@ -50,8 +53,9 @@ define bundle
 	         -c "Set :CFBundleDisplayName $($(1)_SHOWN)" \
 	         -c "Set :CFBundleIdentifier $($(1)_ID)" \
 	         -c "Set :NSServices:0:NSPortName $($(1)_NAME)" "build/$($(1)_NAME).app/Contents/Info.plist"
-	-cp Resources/AppIcon.icns "build/$($(1)_NAME).app/Contents/Resources/" 2>/dev/null
+	cp $($(1)_ICON) "build/$($(1)_NAME).app/Contents/Resources/AppIcon.icns"
 	cp -R Resources/en.lproj Resources/de.lproj "build/$($(1)_NAME).app/Contents/Resources/"
+	cp Resources/Samples/*.csv "build/$($(1)_NAME).app/Contents/Resources/"
 	$(BUILD_ENV) xcrun xcstringstool compile Resources/Localizable.xcstrings \
 	    --output-directory "build/$($(1)_NAME).app/Contents/Resources"
 	$(BUILD_ENV) scripts/appintents.sh extract "$(CURDIR)/$($(1)_BUILD)/appintents/app.swiftconstvalues" \
@@ -98,7 +102,7 @@ check:
 	$(BUILD_ENV) $(PLUS_ENV) swift build --scratch-path $(PLUS_BUILD)
 
 # Update the String Catalog from the source: the compiler emits every localizable
-# string with its exact format specifiers (CSVandME+ build = superset of both variants).
+# string with its exact format specifiers (CSVandMe+ build = superset of both variants).
 STRINGS_DIR := .build-strings
 strings:
 	rm -rf $(STRINGS_DIR) && mkdir -p $(STRINGS_DIR)/data  # full rebuild: only compiled files emit strings

@@ -275,8 +275,8 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         state.columns = model.columnCount
         state.hasActiveFilter = model.isFiltered
         state.hiddenColumns = model.hiddenColumns.count
-        state.filterNote = model.rowSubset != nil ? model.rowSubsetTitle
-            : model.rowExpression.map { String(localized: "Expression: \($0.source)") }
+        state.activeFilters = activeFilterList()
+        state.clearAllFilters = { [weak self] in self?.clearFilters(nil) }
     }
 
     func rebuildColumns() {

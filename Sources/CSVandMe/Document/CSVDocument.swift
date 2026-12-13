@@ -96,6 +96,19 @@ final class CSVDocument: NSDocument {
         } else {
             originalURL = url
         }
+        if case .workbook(let wb) = source, wb.sheetNames.count > 1 || wb.hasNestedLists {
+            asksImportChoice = true
+        }
+    }
+
+    /// Sheet / JSON lists are asked once after opening (`ImportChoice.swift`), not on restoration.
+    private var asksImportChoice = false
+
+    override func showWindows() {
+        super.showWindows()
+        guard asksImportChoice else { return }
+        asksImportChoice = false
+        DispatchQueue.main.async { [weak self] in self?.presentImportChoice() }
     }
 
     override var displayName: String! {
@@ -181,7 +194,7 @@ final class CSVDocument: NSDocument {
     /// A table from pasted text (“New from Clipboard”). It goes through the regular CSV pipeline,
     /// so separator, header row and number format are detected and can be corrected in the
     /// inspector.
-    /// `firstRowIsTitles`: whole columns were copied in csv|and|me, the first row are their titles.
+    /// `firstRowIsTitles`: whole columns were copied in CSVandMe, the first row are their titles.
     func setUp(pastedText text: String, firstRowIsTitles: Bool = false) {
         adopt(TextSource(data: Data(text.utf8), fallback: Self.fallbackEncoding), format: .csv,
               forceHeader: firstRowIsTitles)
@@ -204,7 +217,7 @@ final class CSVDocument: NSDocument {
     }
 
     private func makeWorkbookModel(_ wb: WorkbookSource, sheet: Int, dialect d: Dialect) throws -> TableModel {
-        let rows = try wb.rows(sheet: sheet, numbers: NumberParser(dialect: d))
+        let rows = try wb.rows(sheet: sheet, numbers: NumberParser(dialect: d), listsAsColumns: d.jsonListsAsColumns)
         let src = SourceTable(provider: ArrayRowProvider(rows: rows), fromRow: d.fromRow, hasHeader: d.hasHeader, headerRows: d.headerRows)
         return TableModel(source: src, dialect: d)
     }
@@ -219,6 +232,8 @@ final class CSVDocument: NSDocument {
 
     private static let restoredOriginalKey = "csvOriginalURL"
     private static let restoredBookmarkKey = "csvOriginalBookmark"
+    private static let restoredSheetKey = "csvSheet"
+    private static let restoredListsKey = "csvJSONListsAsColumns"
     /// Original re-opened from a bookmark during window restoration — its security scope stays
     /// open until the document closes (re-reading with other import options needs it).
     private var restoredScope: URL?
@@ -234,6 +249,8 @@ final class CSVDocument: NSDocument {
             if let bookmark = Sandbox.bookmark(for: url) {
                 coder.encode(bookmark as NSData, forKey: Self.restoredBookmarkKey)
             }
+            coder.encode(sheetIndex, forKey: Self.restoredSheetKey)
+            coder.encode(dialect.jsonListsAsColumns, forKey: Self.restoredListsKey)
         }
     }
 
@@ -248,6 +265,9 @@ final class CSVDocument: NSDocument {
                let type = try? NSDocumentController.shared.typeForContents(of: url),
                (try? read(from: url, ofType: type)) != nil {
                 didOpen(from: url)
+                asksImportChoice = false
+                restoreSheet(state.decodeInteger(forKey: Self.restoredSheetKey),
+                             listsAsColumns: state.decodeBool(forKey: Self.restoredListsKey))
             } else {
                 completionHandler(nil, NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
                 close()
@@ -255,6 +275,19 @@ final class CSVDocument: NSDocument {
             }
         }
         super.restoreWindow(withIdentifier: identifier, state: state, completionHandler: completionHandler)
+    }
+
+    /// The sheet and JSON option the window showed before the relaunch (before any window exists).
+    private func restoreSheet(_ s: Int, listsAsColumns: Bool) {
+        guard case .workbook(let wb) = source, wb.sheetNames.indices.contains(s),
+              s != sheetIndex || listsAsColumns != dialect.jsonListsAsColumns else { return }
+        var d = dialect
+        d.jsonListsAsColumns = listsAsColumns
+        if s != sheetIndex { d = wb.dialect(sheet: s, base: d) }
+        guard let m = try? makeWorkbookModel(wb, sheet: s, dialect: d) else { return }
+        model = m
+        dialect = d
+        sheetIndex = s
     }
 
     override func close() {
@@ -271,7 +304,10 @@ final class CSVDocument: NSDocument {
         state = DocumentState()
         state.isText = inputKind == .text
         state.hasImportOptions = source != nil
-        if case .workbook(let wb) = source { state.sheetNames = wb.sheetNames }
+        if case .workbook(let wb) = source {
+            state.sheetNames = wb.sheetNames
+            state.hasNestedLists = wb.hasNestedLists
+        }
         state.setApplied(dialect, sheet: sheetIndex)
         state.apply = { [weak self] d, s in self?.reinterpret(dialect: d, sheet: s) }
         let wc = DocumentWindowController(document: self)
@@ -755,47 +791,8 @@ final class CSVDocument: NSDocument {
         }
     }
 
-    // MARK: Open in other apps
-
-    @objc func openInLibreOffice(_ sender: Any?) { openIn(ExternalApp.libreOffice) }
-    @objc func openInExcel(_ sender: Any?) { openIn(ExternalApp.excel) }
-
-    private func openIn(_ app: ExternalApp) {
-        guard let appURL = app.url else { NSSound.beep(); return }
-        // Open an unchanged spreadsheet document directly; otherwise export a copy in a suitable
-        // format (Excel/LibreOffice often read CSV incorrectly).
-        if !isDocumentEdited, let orig = originalURL, inputKind == .xlsx || inputKind == .ods {
-            app.open(orig)
-            return
-        }
-        let fmt: OutputFormat = app == .excel ? .xlsx : .ods
-        let dir = ExternalApp.exportsDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let name = (displayName as NSString).deletingPathExtension
-        let out = dir.appendingPathComponent(name + "." + fmt.fileExtension)
-        let snap = model.snapshot()
-        let d = dialect
-        state.busy = String(localized: "Exporting for \(app.name)…")
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            do {
-                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                try TableWriter.write(snap, format: fmt, dialect: d, to: out)
-                DispatchQueue.main.async {
-                    self?.state.busy = nil
-                    app.open(out)
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self?.state.busy = nil
-                    self?.presentError(error)
-                }
-            }
-        }
-    }
-
     override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
         switch item.action {
-        case #selector(openInExcel(_:)): return ExternalApp.excel.url != nil
-        case #selector(openInLibreOffice(_:)): return ExternalApp.libreOffice.url != nil
         case #selector(saveRecipe(_:)): return history.hasRepeatableSteps
         case #selector(csvReloadFromDisk(_:)): return fileURL != nil
         case #selector(csvFollowFile(_:)):
@@ -810,34 +807,13 @@ final class CSVDocument: NSDocument {
     }
 }
 
-enum ExternalApp {
-    case excel, libreOffice
-
-    var bundleID: String { self == .excel ? "com.microsoft.Excel" : "org.libreoffice.script" }
-    var name: String { self == .excel ? "Excel" : "LibreOffice" }
-    var url: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) }
-
-    func open(_ file: URL) {
-        guard let url else { return }
-        NSWorkspace.shared.open([file], withApplicationAt: url, configuration: NSWorkspace.OpenConfiguration())
-    }
-
-    /// Copies for “Open in Excel/LibreOffice” — contain the whole table, so possibly personal data.
-    static var exportsDirectory: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+/// Earlier versions wrote copies for “Open in Excel/LibreOffice” into Caches (whole tables, so
+/// possibly personal data). The command is gone; remove what may be left of them.
+enum LegacyExports {
+    static func remove() {
+        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("de.pluralog.csvandme", isDirectory: true)
-    }
-
-    /// Deletes copies older than `age`. Younger ones stay because Excel or LibreOffice may still
-    /// have them open.
-    static func removeOldExports(olderThan age: TimeInterval = 3600) {
-        let fm = FileManager.default
-        guard let items = try? fm.contentsOfDirectory(at: exportsDirectory, includingPropertiesForKeys: [.creationDateKey]) else { return }
-        let limit = Date().addingTimeInterval(-age)
-        for item in items {
-            let created = (try? item.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
-            if created < limit { try? fm.removeItem(at: item) }
-        }
+        try? FileManager.default.removeItem(at: dir)
     }
 }
 

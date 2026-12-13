@@ -2,6 +2,14 @@ import CMCore
 import Combine
 import Foundation
 
+/// One reason why rows are hidden (AutoFilter of a column, search, expression, row subset …).
+struct ActiveFilter: Identifiable {
+    let id: String
+    let symbol: String
+    let title: String
+    let remove: () -> Void
+}
+
 /// Observable state of a document for inspector and status bar. `dialect`/`sheet` are drafts:
 /// changes reach the document debounced, which adopts them or (after asking) resets them.
 @MainActor
@@ -9,6 +17,8 @@ final class DocumentState: ObservableObject {
     @Published var dialect = Dialect()
     @Published var sheet = 0
     @Published var sheetNames: [String] = []
+    /// JSON with lists inside records: the inspector offers “Lists in records”.
+    @Published var hasNestedLists = false
     @Published var isText = true
     /// False for documents created in the app (⌘N): nothing was imported, so there are no options.
     @Published var hasImportOptions = true
@@ -22,8 +32,12 @@ final class DocumentState: ObservableObject {
     @Published var progress: Double?
     @Published var hasActiveFilter = false
     @Published var hiddenColumns = 0
-    /// Why only certain rows are shown (profile, file comparison).
-    @Published var filterNote: String?
+    /// Everything that currently hides rows — the status bar's filter chip lists them, each with ✕.
+    @Published var activeFilters: [ActiveFilter] = []
+    /// Text of the toolbar's search field: shows only rows containing it (all columns,
+    /// case-insensitive). Shared by the panes of a window, cleared by “Remove All Filters”.
+    @Published var quickFilter = ""
+    var clearAllFilters: (() -> Void)?
     /// Structure check of a text file (nil while indexing and for other formats).
     @Published var structure: StructureReport?
     /// The file was changed by another program while this window has unsaved changes.

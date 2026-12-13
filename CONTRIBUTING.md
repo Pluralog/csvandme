@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in csv|and|me! Bug reports, test files that break an importer,
+Thanks for your interest in CSVandMe! Bug reports, test files that break an importer,
 translations and pull requests are welcome.
 
 ## Before you start

@@ -85,7 +85,7 @@ struct ConvertTableIntent: AppIntent {
 
 struct ApplyRecipeIntent: AppIntent {
     static var title: LocalizedStringResource = "Apply Recipe"
-    static var description = IntentDescription("Applies a csv|and|me recipe (or an OpenRefine operation history) to a table and returns the result.")
+    static var description = IntentDescription("Applies a CSVandMe recipe (or an OpenRefine operation history) to a table and returns the result.")
 
     @Parameter(title: "Table") var file: IntentFile
     @Parameter(title: "Recipe") var recipe: IntentFile
@@ -142,7 +142,7 @@ struct TableFromTextIntent: AppIntent {
 
     @Parameter(title: "Text") var text: String
     @Parameter(title: "Format", default: .csv) var format: IntentFormat
-    @Parameter(title: "Open in csv|and|me", default: false) var open: Bool
+    @Parameter(title: "Open in CSVandMe", default: false) var open: Bool
 
     static var parameterSummary: some ParameterSummary {
         Summary("Make \(\.$format) table from \(\.$text)") { \.$open }

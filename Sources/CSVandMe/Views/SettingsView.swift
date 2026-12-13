@@ -4,8 +4,9 @@ import SwiftUI
 /// Settings (⌘,) — persisted via @AppStorage.
 struct SettingsView: View {
     @AppStorage(Theme.Key.fontSize) private var fontSize = 12.0
-    @AppStorage("launchAction") private var launchAction = AppDelegate.LaunchAction.openPanel.rawValue
+    @AppStorage("launchAction") private var launchAction = AppDelegate.LaunchAction.welcome.rawValue
     @AppStorage(Theme.Key.accent) private var accent = ""
+    @AppStorage(Theme.Key.mode) private var appearanceMode = Theme.AppearanceMode.system.rawValue
     @AppStorage(Theme.Key.selectionOpacity) private var selectionOpacity = Theme.defaultSelectionOpacity
     @AppStorage(Theme.Key.cursorWidth) private var cursorWidth = Theme.defaultCursorWidth
     @AppStorage(Theme.Key.gridLines) private var gridLines = Theme.GridLines.both.rawValue
@@ -14,14 +15,6 @@ struct SettingsView: View {
     @AppStorage(Theme.Key.fontStyle) private var fontStyle = Theme.FontStyle.digits.rawValue
     @AppStorage(Theme.Key.rowHeightFactor) private var rowHeightFactor = Theme.defaultRowHeightFactor
     @AppStorage("fallbackEncoding") private var fallbackEncoding = TextEncoding.windows1252.rawValue
-    @AppStorage("statsCharacters") private var showChars = true
-    @AppStorage("statsWords") private var showWords = true
-    @AppStorage("statsSum") private var showSum = true
-    @AppStorage("statsMean") private var showMean = true
-    @AppStorage("statsMedian") private var showMedian = true
-    @AppStorage("statsMinMax") private var showMinMax = false
-    @AppStorage("statsQuartiles") private var showQuartiles = false
-    @AppStorage("statsDistinct") private var showDistinct = false
     #if WIKIDATA
     @AppStorage("wikidataLanguage") private var wdLanguage = ""
     @AppStorage("wikidataEndpoint") private var wdEndpoint = ""
@@ -33,7 +26,6 @@ struct SettingsView: View {
         TabView {
             general.tabItem { Label("General", systemImage: "gearshape") }
             appearance.tabItem { Label("Appearance", systemImage: "paintbrush") }
-            statusBar.tabItem { Label("Status Bar", systemImage: "sum") }
             #if WIKIDATA
             wikidata.tabItem { Label("Wikidata", systemImage: "globe") }
             #endif
@@ -64,6 +56,7 @@ struct SettingsView: View {
             }
             Section("Opening") {
                 Picker("At launch", selection: $launchAction) {
+                    Text("Show the welcome window").tag(AppDelegate.LaunchAction.welcome.rawValue)
                     Text("Show the open dialog").tag(AppDelegate.LaunchAction.openPanel.rawValue)
                     Text("Create an empty document").tag(AppDelegate.LaunchAction.newDocument.rawValue)
                     Text("Do nothing").tag(AppDelegate.LaunchAction.nothing.rawValue)
@@ -82,6 +75,14 @@ struct SettingsView: View {
 
     private var appearance: some View {
         Form {
+            Section("Light & Dark") {
+                Picker("Appearance", selection: $appearanceMode) {
+                    Text("Same as the system").tag(Theme.AppearanceMode.system.rawValue)
+                    Text("Light").tag(Theme.AppearanceMode.light.rawValue)
+                    Text("Dark").tag(Theme.AppearanceMode.dark.rawValue)
+                    Text("Mixed: dark sidebars, light table").tag(Theme.AppearanceMode.mixed.rawValue)
+                }
+            }
             Section("Table") {
                 Stepper(value: $fontSize, in: 9...24, step: 1) {
                     Text("Font size: \(Int(fontSize)) pt")
@@ -105,12 +106,12 @@ struct SettingsView: View {
             }
             Section("Highlighting") {
                 Picker("Highlight color", selection: accentMode) {
-                    Text("Pluralog red").tag("")
+                    Text(AppVariant.hasWikidata ? String(localized: "Emerald green") : String(localized: "Ruby red")).tag("")
                     Text("System accent color").tag("system")
                     Text("Custom").tag("custom")
                 }
                 if accentMode.wrappedValue == "custom" {
-                    ColorPicker("Custom color", selection: hexColor($accent, fallback: Theme.pluralogAccent),
+                    ColorPicker("Custom color", selection: hexColor($accent, fallback: Theme.defaultAccent),
                                 supportsOpacity: false)
                 }
                 LabeledContent("Selection opacity: \(Int(selectionOpacity)) %") {
@@ -136,22 +137,6 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    private var statusBar: some View {
-        Form {
-            Section("Statistics in the status bar") {
-                Toggle("Characters", isOn: $showChars)
-                Toggle("Words", isOn: $showWords)
-                Toggle("Sum", isOn: $showSum)
-                Toggle("Average", isOn: $showMean)
-                Toggle("Median", isOn: $showMedian)
-                Toggle("Minimum and maximum", isOn: $showMinMax)
-                Toggle("Quartiles (Q1, Q3)", isOn: $showQuartiles)
-                Toggle("Number of different values", isOn: $showDistinct)
-            }
-        }
-        .formStyle(.grouped)
-    }
-
     #if WIKIDATA
     private var wikidata: some View {
         Form {
@@ -167,13 +152,13 @@ struct SettingsView: View {
     }
     #endif
 
-    /// "" (Pluralog), "system" or "custom" (any stored hex value).
+    /// "" (app color), "system" or "custom" (any stored hex value).
     private var accentMode: Binding<String> {
         Binding(
             get: { accent == "" || accent == "system" ? accent : "custom" },
             set: { mode in
                 switch mode {
-                case "custom": if accent == "" || accent == "system" { accent = Theme.pluralogAccent.hexString }
+                case "custom": if accent == "" || accent == "system" { accent = Theme.defaultAccent.hexString }
                 default: accent = mode
                 }
             })

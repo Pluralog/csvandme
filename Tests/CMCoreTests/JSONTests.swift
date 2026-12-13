@@ -52,6 +52,31 @@ final class JSONTests: XCTestCase {
         XCTAssertEqual(rest[1], ["Lobbyregister (Auszug)", "3", "", ""])
     }
 
+    func testListsAsColumns() throws {
+        let json = """
+        [{"id": 1, "tags": ["a", "b"], "orders": [{"n": 10, "q": 2}], "name": "X"},
+         {"id": 2, "tags": ["c", "d", "e"], "orders": [{"n": 11}, {"n": 12, "q": 1}], "name": "Y"},
+         {"id": 3, "tags": [], "name": "Z"}]
+        """
+        let wb = try JSONWorkbook(data: Data(json.utf8))
+        XCTAssertTrue(wb.hasNestedLists)
+        let np = NumberParser(dialect: Dialect())
+        // default: one column per field, list values joined
+        let joined = try wb.loadSheet(0, numbers: np)
+        XCTAssertEqual(joined[0], ["id", "tags", "orders.n", "orders.q", "name"])
+        XCTAssertEqual(joined[2], ["2", "c; d; e", "11; 12", "1", "Y"])
+        // all levels flat: one column per element, new element columns next to their siblings
+        let flat = try wb.loadSheet(0, numbers: np, listsAsColumns: true)
+        XCTAssertEqual(flat[0], ["id", "tags.1", "tags.2", "tags.3", "orders.1.n", "orders.1.q",
+                                 "orders.2.n", "orders.2.q", "name"])
+        XCTAssertEqual(flat[1], ["1", "a", "b", "", "10", "2", "", "", "X"])
+        XCTAssertEqual(flat[2], ["2", "c", "d", "e", "11", "", "12", "1", "Y"])
+        XCTAssertEqual(flat[3], ["3", "", "", "", "", "", "", "", "Z"])
+
+        XCTAssertFalse(try JSONWorkbook(data: Data("[{\"a\": {\"b\": 1}}]".utf8)).hasNestedLists)
+        XCTAssertTrue(try JSONWorkbook(url: fixture("lobbyregister.json")).hasNestedLists)
+    }
+
     func testRootArraysAndJSONLines() throws {
         let np = NumberParser(localeIdentifier: "de_DE") // decimal comma
         let grid = try JSONWorkbook(data: Data("[[\"a\",\"b\"],[1,2.5]]".utf8))

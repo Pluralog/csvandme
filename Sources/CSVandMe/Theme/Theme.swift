@@ -1,13 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// Grid colors and fonts. Defaults are the Pluralog look; everything can be changed under
+/// Grid colors and fonts. Defaults are the app's own look (ruby red, emerald green in CSVandMe+); everything can be changed under
 /// Settings → Appearance. Values are cached and refreshed by `reload()` (called on
 /// `UserDefaults.didChangeNotification`) — cells read them on every draw.
 enum Theme {
     // MARK: Defaults
 
-    static let pluralogAccent = NSColor(hex: 0xD14D49)
+    /// The variant's highlight color — matches the app icon (ruby / emerald).
+    #if WIKIDATA
+    static let defaultAccent = NSColor(hex: 0x2C8722)
+    #else
+    static let defaultAccent = NSColor(hex: 0xCB2C30)
+    #endif
     static let defaultSelectionOpacity = 16.0  // percent
     static let defaultCursorWidth = 2.0
     static let defaultRowHeightFactor = 1.75
@@ -15,7 +20,7 @@ enum Theme {
 
     /// Keys in UserDefaults (also used by `SettingsView` via @AppStorage).
     enum Key {
-        static let accent = "appearanceAccent"            // "" Pluralog, "system", or "#RRGGBB"
+        static let accent = "appearanceAccent"            // "" app color, "system", or "#RRGGBB"
         static let selectionOpacity = "appearanceSelectionOpacity"
         static let cursorWidth = "appearanceCursorWidth"
         static let gridLines = "appearanceGridLines"      // GridLines.rawValue
@@ -24,9 +29,10 @@ enum Theme {
         static let fontStyle = "appearanceFontStyle"      // FontStyle.rawValue
         static let rowHeightFactor = "appearanceRowHeight"
         static let fontSize = "gridFontSize"
+        static let mode = "appearanceMode"                // AppearanceMode.rawValue
 
         static let all = [accent, selectionOpacity, cursorWidth, gridLines, zebra, diffColor, fontStyle,
-                          rowHeightFactor, fontSize]
+                          rowHeightFactor, fontSize, mode]
     }
 
     enum GridLines: String, CaseIterable {
@@ -57,12 +63,12 @@ enum Theme {
 
     // MARK: Current values
 
-    private(set) static var accent = pluralogAccent
+    private(set) static var accent = defaultAccent
     static var accentSwiftUI: Color { Color(nsColor: accent) }
-    private(set) static var selectionFill = pluralogAccent.withAlphaComponent(0.16)
-    private(set) static var editedMarker = pluralogAccent.withAlphaComponent(0.85)
+    private(set) static var selectionFill = defaultAccent.withAlphaComponent(0.16)
+    private(set) static var editedMarker = defaultAccent.withAlphaComponent(0.85)
     /// Border of the active cell.
-    private(set) static var cursorColor = pluralogAccent
+    private(set) static var cursorColor = defaultAccent
     private(set) static var cursorWidth: CGFloat = 2
     /// Cell differs from the compared file.
     private(set) static var diffFill = defaultDiffColor.withAlphaComponent(0.18)
@@ -86,14 +92,35 @@ enum Theme {
     /// Everything that requires relayout (row height, fonts) or redraw — for change detection.
     private(set) static var signature = ""
 
+    /// Light/dark. `system` is the default; `mixed` (like Bear): sidebars and inspector dark, the table light.
+    enum AppearanceMode: String, CaseIterable {
+        case mixed, light, dark, system
+    }
+
+    private(set) static var appearanceMode = AppearanceMode.system
+
+    /// Appearance of the app (windows, table, dialogs); nil = follow the system.
+    static var appAppearance: NSAppearance? {
+        switch appearanceMode {
+        case .mixed, .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        case .system: nil
+        }
+    }
+
+    /// Appearance of sidebars and the inspector; nil = same as the window.
+    static var sidebarAppearance: NSAppearance? {
+        appearanceMode == .mixed ? NSAppearance(named: .darkAqua) : nil
+    }
+
     /// Re-reads the settings; returns true if anything visible changed.
     @discardableResult
     static func reload(_ ud: UserDefaults = .standard) -> Bool {
         let accentSetting = ud.string(forKey: Key.accent) ?? ""
         let a: NSColor = switch accentSetting {
-        case "": pluralogAccent
+        case "": defaultAccent
         case "system": .controlAccentColor
-        default: NSColor(hexString: accentSetting) ?? pluralogAccent
+        default: NSColor(hexString: accentSetting) ?? defaultAccent
         }
         let opacity = clamp(ud.object(forKey: Key.selectionOpacity) as? Double ?? defaultSelectionOpacity, 4, 50)
         let width = clamp(ud.object(forKey: Key.cursorWidth) as? Double ?? defaultCursorWidth, 0, 4)
@@ -103,12 +130,15 @@ enum Theme {
         let style = ud.string(forKey: Key.fontStyle).flatMap(FontStyle.init(rawValue:)) ?? .digits
         let size = clamp(ud.double(forKey: Key.fontSize) > 0 ? ud.double(forKey: Key.fontSize) : 12, 9, 24)
         let factor = clamp(ud.object(forKey: Key.rowHeightFactor) as? Double ?? defaultRowHeightFactor, 1.3, 2.5)
+        let mode = ud.string(forKey: Key.mode).flatMap(AppearanceMode.init(rawValue:)) ?? .system
 
         let sig = [accentSetting, "\(opacity)", "\(width)", lines.rawValue, "\(zebraOn)",
-                   ud.string(forKey: Key.diffColor) ?? "", style.rawValue, "\(size)", "\(factor)"].joined(separator: "|")
+                   ud.string(forKey: Key.diffColor) ?? "", style.rawValue, "\(size)", "\(factor)", mode.rawValue].joined(separator: "|")
         guard sig != signature else { return false }
         signature = sig
 
+        appearanceMode = mode
+        NSApp?.appearance = appAppearance
         accent = a
         selectionFill = a.withAlphaComponent(opacity / 100)
         editedMarker = a.withAlphaComponent(0.85)
@@ -127,7 +157,7 @@ enum Theme {
         return true
     }
 
-    /// Back to the Pluralog defaults (font size included).
+    /// Back to the defaults (font size included).
     static func resetToDefaults(_ ud: UserDefaults = .standard) {
         for k in Key.all { ud.removeObject(forKey: k) }
     }

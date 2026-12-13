@@ -34,6 +34,7 @@ extension GridViewController {
 
     @objc func clearFilters(_ sender: Any?) {
         if find.filterRows { find.filterRows = false }
+        if !state.quickFilter.isEmpty { state.quickFilter = "" }
         guard !model.filters.isEmpty || model.search != nil || model.rowSubset != nil || !model.wdFacets.isEmpty
             || model.rowExpression != nil else { return }
         model.rowExpression = nil
@@ -46,6 +47,58 @@ extension GridViewController {
         model.rowSubset = nil
         model.rowSubsetTitle = nil
         document.runPipeline()
+    }
+
+    /// Everything that hides rows right now, for the status bar's filter chip — each with its own
+    /// way to remove it.
+    func activeFilterList() -> [ActiveFilter] {
+        var list: [ActiveFilter] = []
+        let active = model.filters.filter { $0.value.isActive }
+        for sc in active.keys.sorted(by: { (viewColumnOf[$0] ?? Int.max, $0) < (viewColumnOf[$1] ?? Int.max, $1) }) {
+            list.append(ActiveFilter(id: "column\(sc)", symbol: "line.3.horizontal.decrease.circle",
+                                     title: String(localized: "Filter on “\(model.title(forSource: sc))”")) { [weak self] in
+                self?.setFilter(nil, sourceColumn: sc)
+            })
+        }
+        if let s = model.search, !s.text.isEmpty {
+            list.append(ActiveFilter(id: "search", symbol: "magnifyingglass",
+                                     title: String(localized: "Rows containing “\(s.text)”")) { [weak self] in
+                guard let self else { return }
+                for g in self.document.grids where g.find.filterRows { g.find.filterRows = false }
+                if self.state.quickFilter.isEmpty {
+                    self.model.search = nil
+                    self.document.runPipeline()
+                } else {
+                    self.state.quickFilter = "" // re-filters and re-highlights via the window controller
+                }
+            })
+        }
+        if let e = model.rowExpression {
+            list.append(ActiveFilter(id: "expression", symbol: "function",
+                                     title: String(localized: "Expression: \(e.source)")) { [weak self] in
+                self?.model.rowExpression = nil
+                self?.document.runPipeline()
+            })
+        }
+        if model.rowSubset != nil {
+            list.append(ActiveFilter(id: "subset", symbol: "list.bullet.rectangle",
+                                     title: model.rowSubsetTitle ?? String(localized: "Selected rows")) { [weak self] in
+                self?.model.rowSubset = nil
+                self?.model.rowSubsetTitle = nil
+                self?.document.runPipeline()
+            })
+        }
+        if model.wdFacets.contains(where: { $0.value.isActive }) {
+            list.append(ActiveFilter(id: "facets", symbol: "globe", title: String(localized: "Wikidata facets")) { [weak self] in
+                guard let self else { return }
+                self.model.wdFacets = [:]
+                #if WIKIDATA
+                self.wikidataPanel.clearWithoutApplying()
+                #endif
+                self.document.runPipeline()
+            })
+        }
+        return list
     }
 
     /// Show only certain source rows (profile issues, file comparison).

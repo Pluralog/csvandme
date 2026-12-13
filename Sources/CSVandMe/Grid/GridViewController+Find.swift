@@ -34,10 +34,18 @@ extension GridViewController {
         findToken?.cancel()
         countWork?.cancel()
         countToken?.cancel()
-        highlight = nil
+        highlight = quickFilterMatcher
         if find.filterRows { find.filterRows = false } else { refreshVisibleCells() }
         view.window?.makeFirstResponder(table)
     }
+
+    /// The toolbar's search field as a search request (plain text, all columns, case-insensitive —
+    /// the raw-byte fast path of the pipeline).
+    var quickFilterSpec: SearchSpec? {
+        state.quickFilter.isEmpty ? nil : SearchSpec(text: state.quickFilter, regex: false, caseSensitive: false)
+    }
+
+    var quickFilterMatcher: TextMatcher? { quickFilterSpec.flatMap { try? TextMatcher($0) } }
 
     /// Current search request; errors (invalid regex) go into the bar.
     func currentMatcher(reportErrors: Bool = true) -> TextMatcher? {
@@ -61,14 +69,15 @@ extension GridViewController {
             findScope = nil
         }
         find.info(nil)
-        highlight = findHost.isHidden ? nil : currentMatcher()
+        highlight = findHost.isHidden ? quickFilterMatcher : currentMatcher()
         refreshVisibleCells()
         scheduleMatchCount()
 
-        // Filter rows with matches (debounced, runs through the pipeline)
+        // Filter rows with matches (debounced, runs through the pipeline); without the find bar's
+        // “only matching rows” the toolbar's quick filter applies.
         searchWork?.cancel()
-        var spec: SearchSpec?
-        if find.filterRows, highlight != nil {
+        var spec = quickFilterSpec
+        if find.filterRows, !findHost.isHidden, highlight != nil {
             spec = SearchSpec(text: find.query, regex: find.regex, caseSensitive: find.caseSensitive)
             if let scope = findScope {
                 spec?.columns = Set(scope.columnSet.compactMap { $0 < model.columnCount ? model.sourceColumn($0) : nil })

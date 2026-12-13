@@ -75,7 +75,7 @@ public final class WorkbookSource {
     public let workbook: Workbook
     public let kind: InputKind
     private var cache: [Int: [[String]]] = [:]
-    private var cacheDecimal: UInt8?
+    private var cacheKey: (decimal: UInt8, listsAsColumns: Bool)?
 
     public init(url: URL, kind: InputKind) throws {
         self.kind = kind
@@ -89,10 +89,18 @@ public final class WorkbookSource {
 
     public var sheetNames: [String] { workbook.sheetNames }
 
-    public func rows(sheet: Int, numbers: NumberParser) throws -> [[String]] {
-        if cacheDecimal != numbers.decimal { cache = [:]; cacheDecimal = numbers.decimal }
+    /// JSON whose records contain lists — only then “Lists in records” matters.
+    public var hasNestedLists: Bool { (workbook as? JSONWorkbook)?.hasNestedLists ?? false }
+
+    /// `listsAsColumns`: JSON only — see `Dialect.jsonListsAsColumns`.
+    public func rows(sheet: Int, numbers: NumberParser, listsAsColumns: Bool = false) throws -> [[String]] {
+        if cacheKey?.decimal != numbers.decimal || cacheKey?.listsAsColumns != listsAsColumns {
+            cache = [:]
+            cacheKey = (numbers.decimal, listsAsColumns)
+        }
         if let c = cache[sheet] { return c }
-        let r = try workbook.loadSheet(sheet, numbers: numbers)
+        let r = try (workbook as? JSONWorkbook)?.loadSheet(sheet, numbers: numbers, listsAsColumns: listsAsColumns)
+            ?? workbook.loadSheet(sheet, numbers: numbers)
         cache[sheet] = r
         return r
     }
@@ -108,7 +116,7 @@ public final class WorkbookSource {
     /// Default dialect for a sheet (header row, locale).
     public func dialect(sheet: Int, base: Dialect) -> Dialect {
         var d = base
-        if let rows = try? rows(sheet: sheet, numbers: NumberParser(dialect: d)) {
+        if let rows = try? rows(sheet: sheet, numbers: NumberParser(dialect: d), listsAsColumns: d.jsonListsAsColumns) {
             // Generic XML/JSON always delivers the column names as the first row.
             let fixedHeader = (workbook as? XMLWorkbook)?.isGeneric
                 ?? (workbook as? JSONWorkbook)?.hasFixedHeader(sheet: sheet) ?? false

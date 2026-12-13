@@ -3,7 +3,7 @@ import PackageDescription
 
 // Two variants from one codebase:
 // - CSVandMe (default, App Store): without Wikidata — no network code in the binary.
-// - CSVandME+ (`CSVANDME_PLUS=1`): with Wikidata reconciliation and QuickStatements.
+// - CSVandMe+ (`CSVANDME_PLUS=1`): with Wikidata reconciliation and QuickStatements.
 // `make app` / `make app-plus` set the variable and separate build directories.
 let plus = Context.environment["CSVANDME_PLUS"] == "1"
 // `make app` extracts the App Intents metadata (Shortcuts actions) like Xcode does: the compiler

@@ -3,27 +3,37 @@ extension HelpContent {
     static let germanCommon: [HelpSection: [HelpBlock]] = [
         .overview: [
             .p(AppVariant.hasWikidata
-                ? "csv|and|me+ ist ein schneller Betrachter und Editor für Tabellen — auch für sehr große CSV-Dateien (10 Mio. Zeilen öffnen in wenigen Sekunden). Alles bleibt auf dem Mac — nur wenn du einen Wikidata-Abgleich startest, gehen die Werte dieser Spalte an den Abgleichsdienst."
-                : "csv|and|me ist ein schneller Betrachter und Editor für Tabellen — auch für sehr große CSV-Dateien (10 Mio. Zeilen öffnen in wenigen Sekunden). Alles bleibt auf dem Mac: Die App stellt keine Verbindung ins Internet her."),
+                ? "CSVandMe+ ist ein schneller Betrachter und Editor für Tabellen — auch für sehr große CSV-Dateien (10 Mio. Zeilen öffnen in wenigen Sekunden). Alles bleibt auf dem Mac — nur wenn du einen Wikidata-Abgleich startest, gehen die Werte dieser Spalte an den Abgleichsdienst."
+                : "CSVandMe ist ein schneller Betrachter und Editor für Tabellen — auch für sehr große CSV-Dateien (10 Mio. Zeilen öffnen in wenigen Sekunden). Alles bleibt auf dem Mac: Die App stellt keine Verbindung ins Internet her."),
             .h("Was die App kann"),
             .bullets([
                 "**Öffnen:** CSV, TSV, TXT (beliebige Trenner, feste Breite), XLSX, ODS, XML, JSON — Zeichensatz, Trenner und Kopfzeile werden erkannt.",
-                "**Ansehen:** sortieren, filtern wie in Excel (AutoFilter), suchen und ersetzen mit regulären Ausdrücken.",
-                "**Bearbeiten:** Zellen, Zeilen und Spalten; Spalten teilen, zusammenführen, ausblenden.",
-                "**Prüfen:** Spaltenprofil mit Auffälligkeiten, Duplikate (auch unscharf), Vergleich mit einer zweiten Datei.",
-                "**Umwandeln:** GREL-Ausdrücke wie in OpenRefine, oder eine KI-Anweisung in eigenen Worten (Apple Intelligence, lokal).",
+                "**Ansehen:** sortieren, filtern wie in Excel (AutoFilter), Schnellfilter in der Symbolleiste, suchen und ersetzen mit regulären Ausdrücken, Spalten fixieren, Lesezeichen, bedingte Formatierung, geteilte Ansicht.",
+                "**Bearbeiten:** Zellen, Zeilen und Spalten; Reihen fortsetzen; Spalten teilen, zusammenführen, ausblenden.",
+                "**Analysieren:** Spaltenprofil mit Auffälligkeiten, Strukturprüfung, Duplikate (auch unscharf), Vergleich mit einer zweiten Datei, Werte aus einer anderen Tabelle nachschlagen (wie SVERWEIS), gruppieren & zusammenfassen, SQL, Schema-Prüfung.",
+                "**Umwandeln:** GREL-Ausdrücke wie in OpenRefine, eine KI-Anweisung in eigenen Worten (Apple Intelligence, lokal), Reparatur verunstalteter Zeichen, IDs statt Personendaten.",
+                "**Wiederholen:** Jede Änderung steht im Verlauf; als Rezept gesichert lässt sie sich auf die nächste Datei oder einen ganzen Ordner anwenden — auch aus der Kurzbefehle-App.",
             ] + (AppVariant.hasWikidata ? [
                 "**Wikidata:** Spalten mit Wikidata abgleichen (wie in OpenRefine), Werte wie „ist ein(e)“ oder Einwohnerzahl holen und Aussagen für QuickStatements exportieren.",
             ] : []) + [
-                "**Sichern:** CSV, „CSV für Excel“, TSV, XLSX, ODS.",
+                "**Sichern & exportieren:** CSV, „CSV für Excel“, TSV, XLSX, ODS; exportieren auch als JSON, JSON Lines, Markdown, HTML, SQL oder feste Breite.",
             ]),
             .h("Grundprinzip"),
-            .p("Die Originaldatei bleibt unverändert, bis du sicherst. Jede Änderung lässt sich mit **⌘Z** widerrufen; geänderte Zellen haben ein rotes Eck. Filter und Suche blenden nur aus — gesichert wird immer die ganze Tabelle in der aktuellen Sortierung."),
+            .p("Wie andere Mac-Apps sichert die App Änderungen an CSV-, TSV- und TXT-Dateien automatisch. Jede Änderung lässt sich mit **⌘Z** widerrufen, und Ablage → **Zurück zur gesicherten Version** holt einen früheren Stand zurück. XLSX-, ODS-, XML- und JSON-Dateien werden nie überschrieben — ⌘S sichert eine neue Datei. Geänderte Zellen haben ein Eck in der Hervorhebungsfarbe. Filter und Suche blenden nur aus — gesichert wird immer die ganze Tabelle in der aktuellen Sortierung."),
             .example("Erste Schritte", [
                 "Datei per Doppelklick oder **⌘O** öffnen.",
-                "Stimmt die Erkennung nicht (z. B. alles in einer Spalte), unten rechts auf „UTF-8 · Komma · Kopfzeile“ klicken und Trenner/Zeichensatz ändern.",
+                "Stimmt die Erkennung nicht (z. B. alles in einer Spalte), unten rechts auf „UTF-8 · Komma · Kopfzeile“ klicken (oder ⌥⌘I drücken) und Trenner/Zeichensatz ändern.",
                 "Doppelklick auf einen Spaltenkopf sortiert, Klick auf den Pfeil im Kopf filtert.",
                 "Mit **⌘S** sichern.",
+            ]),
+            .h("Wo was zu finden ist"),
+            .bullets([
+                "Menü **Tabelle:** Zeilen und Spalten (einfügen, löschen, ausblenden, fixieren), Sortieren und Filter.",
+                "Menü **Daten:** Werte ändern — GREL, KI-Anweisung, Spalten teilen und zusammenführen, Reparieren, IDs, Rezepte.",
+                "Menü **Analyse:** die Daten ansehen, ohne sie zu ändern — Profil, Struktur, Duplikate, Vergleich, Nachschlagen, Gruppieren, SQL, Schema. Dieselbe Liste steckt im Knopf „Analyse“ der Symbolleiste.",
+                "**Rechtsklick** auf einen Spaltenkopf, eine Zelle oder eine Zeilennummer zeigt die Befehle, die dort passen.",
+                "**Symbolleiste:** Darstellung → Symbolleiste anpassen … fügt Knöpfe für GREL, KI-Anweisung, Teilen/Zusammenführen, Profil, Duplikate, SQL, Verlauf, Rezepte, Lesezeichen, geteilte Ansicht, Fixieren, Formatierung und Schriftgröße hinzu.",
+                "**Willkommensfenster** (Fenster → Willkommen bei …, ⇧⌘1): zuletzt geöffnete Dateien, eine neue Tabelle, eine Tabelle aus der Zwischenablage und eine **Beispieltabelle** zum Ausprobieren.",
             ]),
         ],
         .open: [
@@ -31,13 +41,15 @@ extension HelpContent {
             .h("Importoptionen (⌥⌘I)"),
             .p("Das Seitenfeld entspricht dem Importdialog von LibreOffice; jede Änderung wirkt sofort:"),
             .bullets([
-                "**Zeichensatz** und **Sprache** (Zahl- und Datumsformat).",
+                "**Zeichensatz** und **Zahlen- & Datumsformat** (Dezimalkomma oder -punkt, Reihenfolge im Datum — z. B. „Englisch (USA)“ für 1,234.56 und 12/31/2026).",
                 "**Ab Zeile** — Zeilen davor werden übersprungen (z. B. Titelzeilen über der Tabelle).",
                 "**Erste Zeile ist Kopfzeile** und **Titelzeilen** — mehrere Titelzeilen (z. B. eine Gruppenzeile „Umsatz 2024“ über „Q1“, „Q2“) werden zu einem Titel je Spalte: „Umsatz 2024 – Q1“. Beim Sichern ersetzen die zusammengefassten Titel die Titelzeilen.",
                 "**Getrennt** (Tabulator, Komma, Semikolon, Leerzeichen, eigenes Zeichen) oder **feste Breite**.",
                 "**Felder in Anführung als Text** — „00123“ bleibt Text statt Zahl.",
                 "Bei XLSX/ODS/JSON mit mehreren Blättern wird hier das **Blatt** gewählt.",
+                "**Listen in Datensätzen** (nur JSON): in einer Spalte zusammengefasst oder eine Spalte je Element — siehe „XML und JSON“.",
             ]),
+            .p("**Mehrere Blätter:** Hat eine Arbeitsmappe (XLSX, ODS, Excel-2003-XML, JSON) mehr als ein Blatt, fragt die App beim Öffnen, welches. Wechseln lässt es sich später über den Blattnamen links unten in der Statusleiste oder in den Importoptionen. Gesichert und exportiert wird nur das gewählte Blatt."),
             .p("**Tabellendokumente:** Leere Zeilen und Spalten am Rand werden weggelassen (eine Tabelle, die bei C4 beginnt), und **verbundene Zellen** werden aufgefüllt — eine über fünf Zeilen verbundene Zelle „Region“ gilt für alle fünf."),
             .p("**Komprimierte Dateien:** Eine `.csv.gz` oder eine `.zip` mit einer Tabelle darin (CSV, TSV, XLSX …) öffnet sich direkt; wie XLSX gilt sie als importiert, ⌘S fragt also nach einem neuen Namen. Auch in „Rezept auf Ordner anwenden“."),
             .p("**Änderungen durch andere Programme:** Ändert sich die Datei auf der Festplatte (ein wachsendes Log, ein Skript, das den Export neu schreibt), lädt eine unveränderte Tabelle automatisch neu; mit eigenen Änderungen erscheint in der Statusleiste „Auf der Festplatte geändert — neu laden“. Darstellung → **Dateiende folgen** springt nach jedem Neuladen in die letzte Zeile. Ablage → **Von der Festplatte neu laden** liest sie auf Wunsch neu ein."),
@@ -47,21 +59,21 @@ extension HelpContent {
             ]),
             .h("Neue Dokumente"),
             .bullets([
-                "**⌘N** legt eine leere Tabelle mit den Spalten A, B und C an. In der Zeile „＋“ unten tippen, um Zeilen anzulegen; Einfügen über den rechten oder unteren Rand hinaus legt die fehlenden Spalten und Zeilen an. Umbenennen über Bearbeiten → **Spaltentitel bearbeiten …** oder per Rechtsklick auf den Spaltenkopf.",
+                "**⌘N** legt eine leere Tabelle mit den Spalten A, B und C an. In der Zeile „＋“ unten tippen, um Zeilen anzulegen; Einfügen über den rechten oder unteren Rand hinaus legt die fehlenden Spalten und Zeilen an. Umbenennen über Tabelle → **Spaltentitel bearbeiten …** oder per Rechtsklick auf den Spaltenkopf.",
                 "**⌥⌘N** (Ablage → **Neu aus Zwischenablage**) macht aus kopierten Daten eine neue Tabelle: Zellen aus Excel, Numbers oder LibreOffice, eine im Browser kopierte HTML-Tabelle oder CSV-Text (Trennzeichen, Kopfzeile und Zahlenformat werden erkannt — korrigieren im Inspektor, ⌥⌘I).",
-                "Ein neues Dokument gibt es nur in der App, bis Sie es sichern; ⌘S fragt nach Name und Format (CSV, TSV, XLSX, ODS …).",
-                "Was beim Start passiert (Öffnen-Dialog, leeres Dokument oder nichts), stellen Sie unter ⌘, → Allgemein ein.",
+                "Ein neues Dokument gibt es nur in der App, bis du es sicherst; ⌘S fragt nach Name und Format (CSV, TSV, XLSX, ODS …).",
+                "Was beim Start passiert (Willkommensfenster, Öffnen-Dialog, leeres Dokument oder nichts), stellst du unter ⌘, → Allgemein ein.",
             ]),
             .h("Strukturprüfung"),
-            .p("Beim Einlesen einer CSV/TSV/TXT-Datei prüft die App ihre Struktur: Zeilen, deren Feldanzahl von der Kopfzeile abweicht (ein fehlendes oder zusätzliches Trennzeichen), ein Anführungszeichen, das nie geschlossen wird (es verschluckt den Rest der Datei), gemischte Zeilenenden und NUL-Bytes. Wird etwas gefunden, erscheint in der Statusleiste **„Strukturprobleme“** — ein Klick darauf (oder Daten → **Struktur prüfen …**) zeigt die Einzelheiten und **„Betroffene Zeilen zeigen“**. Leerzeilen zählen nicht; bei „Trennzeichen zusammenfassen“ oder fester Breite wird die Feldanzahl nicht geprüft."),
+            .p("Beim Einlesen einer CSV/TSV/TXT-Datei prüft die App ihre Struktur: Zeilen, deren Feldanzahl von der Kopfzeile abweicht (ein fehlendes oder zusätzliches Trennzeichen), ein Anführungszeichen, das nie geschlossen wird (es verschluckt den Rest der Datei), gemischte Zeilenenden und NUL-Bytes. Wird etwas gefunden, erscheint in der Statusleiste **„Strukturprobleme“** — ein Klick darauf (oder Analyse → **Struktur prüfen …**) zeigt die Einzelheiten und **„Betroffene Zeilen zeigen“**. Leerzeilen zählen nicht; bei „Trennzeichen zusammenfassen“ oder fester Breite wird die Feldanzahl nicht geprüft."),
             .p("**Reparieren:** Zeilen mit zu vielen Feldern (meist ein Trennzeichen in einem Wert ohne Anführungszeichen) lassen sich im Bericht beheben: die Spalte wählen, zu der die überzähligen Felder gehören, und **„Zusammenführen“** — leere Überschuss-Spalten verschwinden danach. Gemischte Zeilenenden werden beim Sichern vereinheitlicht. Unter Daten → **Reparieren** gibt es außerdem **„Zeichensalat reparieren“** („KÃ¶ln“ → „Köln“: UTF-8, das als Windows-1252 gelesen wurde) und **„Unsichtbare Zeichen entfernen“** (Nullbreiten-Leerzeichen, weiche Trennzeichen, BOM; geschützte Leerzeichen werden normale) — für die markierten Spalten oder alle, als wiederholbare Rezeptschritte (GREL `fixMojibake()`, `cleanInvisible()`). Darstellung → **Unsichtbare Zeichen zeigen** markiert sie in den Zellen: · Sonder-Leerzeichen, ¬ unsichtbares Zeichen, → Tabulator, ⏎ Zeilenumbruch."),
             .h("XML und JSON"),
             .p("Beide werden vereinfacht als Tabelle gezeigt. Bei **XML** wird das häufigste wiederholte Element zur Zeile, Unterelemente und Attribute (`@name`) werden Spalten; Excel-2003-XML wird blattweise gelesen."),
-            .p("Bei **JSON** wird jede Liste von Objekten ein eigenes **Blatt** — die größte zuerst, Auswahl unter ⌥⌘I. Übrige Felder der obersten Ebene (z. B. Quelle, Datum, Anzahl) stehen im Blatt „Übrige Felder“."),
+            .p("Bei **JSON** wird jede Liste von Objekten ein eigenes **Blatt** — die größte zuerst; welches, fragt die App beim Öffnen. Übrige Felder der obersten Ebene (z. B. Quelle, Datum, Anzahl) stehen im Blatt „Übrige Felder“."),
             .bullets([
                 "Verschachtelte Felder werden Spalten mit Punkt: `lobbyistIdentity.name`, `donators.totalDonationsEuro.from`.",
-                "Listen innerhalb eines Datensatzes werden in einer Zelle mit „; “ zusammengefasst, z. B. „Kultur; Digitalisierung; Urheberrecht“.",
-                "Spalten erscheinen in der Reihenfolge der Datei. Ganzzahlen bleiben exakt (auch sehr lange IDs), Dezimalzahlen bekommen das Dezimalzeichen der Sprache, Wahrheitswerte stehen als `true`/`false`.",
+                "**Listen innerhalb eines Datensatzes** werden standardmäßig in einer Zelle mit „; “ zusammengefasst, z. B. „Kultur; Digitalisierung; Urheberrecht“ — nur die oberen Ebenen werden Spalten. Mit **„Alle Ebenen flach“** bekommt stattdessen jedes Listenelement eine eigene Spalte: `tags.1`, `tags.2`, `orders.1.id`, `orders.2.id`. Enthält eine Datei solche Listen, fragt die App beim Öffnen; umstellen lässt es sich später unter ⌥⌘I → „Listen in Datensätzen“.",
+                "Spalten erscheinen in der Reihenfolge der Datei. Ganzzahlen bleiben exakt (auch sehr lange IDs), Dezimalzahlen bekommen das Dezimalzeichen des Zahlenformats, Wahrheitswerte stehen als `true`/`false`.",
                 "Auch **JSON Lines** (.jsonl/.ndjson, ein Datensatz pro Zeile) und Listen von Listen (Zeilen direkt) werden gelesen.",
                 "XML und JSON werden nie überschrieben — ⌘S fragt nach einem neuen Namen, z. B. als CSV oder XLSX.",
             ]),
@@ -83,44 +95,47 @@ extension HelpContent {
             .h("Große Tabellen"),
             .bullets([
                 "**Gehe zu (⌘J):** zu einer Zeilennummer und/oder Spalte springen — Spaltentitel eintippen (mit Vervollständigung) oder den Buchstaben (A, B, … AA).",
-                "**Spalten fixieren:** Darstellung → **Spalten bis hier fixieren** (oder Rechtsklick auf einen Kopf) hält die Spalten bis zur markierten beim waagerechten Scrollen fest — z. B. ID und Name bei 80 Spalten. Fixierte Zellen lassen sich wie gewohnt markieren und bearbeiten; **Fixierung aufheben** löst sie. Fixierte Spalten lassen sich nicht verschieben oder in der Breite ändern — vorher Fixierung aufheben.",
+                "**Spalten fixieren:** Tabelle → **Spalten bis hier fixieren** (oder Rechtsklick auf einen Kopf) hält die Spalten bis zur markierten beim waagerechten Scrollen fest — z. B. ID und Name bei 80 Spalten. Fixierte Zellen lassen sich wie gewohnt markieren und bearbeiten; **Fixierung aufheben** löst sie. Fixierte Spalten lassen sich nicht verschieben oder in der Breite ändern — vorher Fixierung aufheben.",
                 "**VoiceOver** liest die Zellen vor; beim Bewegen des Cursors werden Spalte, Zeile und Wert angesagt.",
             ]),
             .h("Lesen und vergleichen"),
             .bullets([
                 "**Zellinhalt (⇧⌘I** oder Rechtsklick auf eine Zelle): zeigt den ganzen Wert mit Zeilenumbrüchen in einem Fenster — mit Zahl der Wörter, Zeilen und Zeichen. **JSON** (Objekte und Listen) erscheint eingerückt, die Schlüssel in ihrer Reihenfolge; bearbeitetes JSON kommt wieder einzeilig in die Zelle. Der Wert lässt sich dort bearbeiten und kopieren.",
                 "**Zeile als Formular (⇧⌘F** oder Rechtsklick): eine Zeile von oben nach unten — Spaltentitel neben dem Wert, praktisch bei vielen Spalten. ⌘↑ / ⌘↓ gehen zur vorigen/nächsten Zeile, das Suchfeld findet eine Spalte oder einen Wert. Änderungen werden beim Zeilenwechsel oder mit „Fertig“ übernommen, ein Widerrufen-Schritt je Zeile.",
-                "**Lesezeichen:** **⌘B** markiert die markierten Zeilen (ein roter Strich an der Zeilennummer) oder entfernt die Markierung; **⌥⌘B / ⇧⌥⌘B** springen zur nächsten/vorigen Zeile mit Lesezeichen. Darstellung → Lesezeichen → **Nur Zeilen mit Lesezeichen zeigen** filtert sie. Lesezeichen bleiben, solange das Fenster offen ist; sie werden nicht gesichert.",
+                "**Lesezeichen:** **⌘B** markiert die markierten Zeilen (ein Strich in der Hervorhebungsfarbe an der Zeilennummer) oder entfernt die Markierung; **⌥⌘B / ⇧⌥⌘B** springen zur nächsten/vorigen Zeile mit Lesezeichen. Darstellung → Lesezeichen → **Nur Zeilen mit Lesezeichen zeigen** filtert sie. Lesezeichen bleiben, solange das Fenster offen ist; sie werden nicht gesichert.",
                 "**Bedingte Formatierung** (Menü Darstellung oder Spaltenkopf-Menü → Spaltenfarbe): Regeln färben Zellen — leer/nicht leer, gleich, enthält, beginnt/endet mit, größer/kleiner als, zwischen, regulärer Ausdruck, mehrfach oder nur einmal vorkommende Werte oder eine **Farbskala** (je größer die Zahl, desto kräftiger die Farbe). Eine Regel kann die **ganze Zeile** färben (z. B. jede Zeile, deren Status „offen“ ist). Die erste passende Regel gewinnt (die Pfeile ändern die Reihenfolge). **Spaltenfarbe** färbt eine ganze Spalte. Die Farben dienen nur der Ansicht und werden nicht gesichert.",
                 "**Ansicht teilen** (Menü Darstellung): Die Tabelle erscheint zweimal übereinander — jeder Teil scrollt für sich und hat eine eigene Markierung, z. B. um Zeile 10 mit Zeile 90.000 zu vergleichen. Änderungen erscheinen in beiden. Nochmals wählen hebt die Teilung auf.",
                 "**Tabs:** Mehrere Tabellen können sich ein Fenster als Tabs teilen — Fenster → Alle Fenster zusammenführen, oder ein Fenster auf die Tableiste ziehen.",
             ]),
             .h("Statusleiste"),
-            .p("Unten links stehen für die Markierung Anzahl, Zeichen, Wörter, Summe, Durchschnitt und Median (einstellbar unter **⌘,**). Ein oranges Warnzeichen vor Σ, Ø und Median heißt: Nicht alle gefüllten markierten Zellen sind Zahlen, ein Teil fehlt also in der Berechnung (Tooltip zeigt, wie viele). Steckt dahinter eine falsch erkannte Sprache (Dezimalkomma vs. Dezimalpunkt), im Inspektor (⌥⌘I) umstellen. Rechts: Zeilen (bei Filter „x von y“), Spalten und ausgeblendete Spalten, Format der Datei."),
+            .p("Unten links stehen für die Markierung Anzahl, Zeichen, Wörter, Summe, Durchschnitt und Median — **Rechtsklick auf die Statusleiste** wählt, welche Werte erscheinen (auch Minimum/Maximum, Quartile und die Anzahl verschiedener Werte). Ein oranges Warnzeichen vor Σ, Ø und Median heißt: Nicht alle gefüllten markierten Zellen sind Zahlen, ein Teil fehlt also in der Berechnung (Tooltip zeigt, wie viele). Steckt dahinter ein falsch erkanntes Zahlenformat (Dezimalkomma vs. Dezimalpunkt), im Inspektor (⌥⌘I) umstellen. Rechts: der Filter-Chip (siehe „Filter“), Zeilen (bei Filter „x von y“), Spalten und ausgeblendete Spalten und das erkannte Format — ein Klick darauf öffnet den Inspektor. Auch der Untertitel des Fensters zeigt das erkannte Format (oder das Blatt)."),
             .p("Sortieren ändert die Reihenfolge beim Sichern und ist widerrufbar; „Sortierung aufheben“ stellt die Originalreihenfolge her."),
             .h("Einstellungen (⌘,)"),
             .bullets([
                 "**Allgemein — Sprache:** Sprache der App (Deutsch oder Englisch), standardmäßig die des Systems. Eine Änderung gilt nach einem Neustart („Jetzt neu starten“). Zahlen- und Datumsformate hängen nicht davon ab — sie folgen der Region in den Systemeinstellungen und dem erkannten Format der Datei.",
-                "**Allgemein — Beim Start:** Öffnen-Dialog zeigen, leeres Dokument anlegen oder nichts tun.",
+                "**Allgemein — Beim Start:** Willkommensfenster zeigen (Standard), Öffnen-Dialog zeigen, leeres Dokument anlegen oder nichts tun.",
                 "**Allgemein — Zeichensatz, wenn kein UTF-8:** gilt für Dateien ohne erkennbares UTF-8 oder UTF-16 — meist Windows-1252 (ältere Excel-Exporte), sonst z. B. ISO-8859-1 oder Mac Roman. UTF-8 und UTF-16 werden immer automatisch erkannt.",
+                "**Darstellung — Hell & Dunkel:** Standardmäßig folgt die App dem System; alternativ alles hell, alles dunkel oder „Gemischt“ — dunkle Seitenleisten und Inspektor mit heller Tabelle (wie bei Bear).",
                 "**Darstellung — Tabelle:** Schriftgröße (⌘+ / ⌘− ändern sie ebenfalls), Schrift (Systemschrift mit gleich breiten Ziffern, Systemschrift oder Festbreitenschrift), Zeilenhöhe, Gitterlinien (beide, waagerecht, senkrecht, keine) und abwechselnde Zeilenfarben.",
-                "**Darstellung — Hervorhebung:** Farbe für Markierung, Rahmen der aktiven Zelle und die Ecke geänderter Zellen (Pluralog-Rot, Systemakzentfarbe oder eine beliebige Farbe), Deckkraft der Markierung, Rahmenstärke und die Farbe der Vergleichsmarkierungen. „Darstellung zurücksetzen“ stellt die Standardwerte wieder her.",
-                "**Statusleiste:** welche Werte für die Markierung angezeigt werden — Zeichen, Wörter, Summe, Durchschnitt, Median, Minimum/Maximum, Quartile (Q1/Q3) und die Anzahl verschiedener Werte.",
+                "**Darstellung — Hervorhebung:** Farbe für Markierung, Rahmen der aktiven Zelle und die Ecke geänderter Zellen (Rubinrot — in CSVandMe+ Smaragdgrün —, Systemakzentfarbe oder eine beliebige Farbe), Deckkraft der Markierung, Rahmenstärke und die Farbe der Vergleichsmarkierungen. „Darstellung zurücksetzen“ stellt die Standardwerte wieder her.",
             ]),
         ],
         .filter: [
-            .p("Klick auf den kleinen Pfeil im Spaltenkopf (oder **⇧⌘L**) öffnet den AutoFilter der Spalte. Gefilterte Spalten zeigen ein rotes Trichtersymbol."),
+            .p("Klick auf den kleinen Pfeil im Spaltenkopf (oder **⇧⌘L**) öffnet den AutoFilter der Spalte. Gefilterte Spalten zeigen ein Trichtersymbol in der Hervorhebungsfarbe."),
             .bullets([
                 "**Werteliste:** Häkchen an/aus. „Keine“ blendet alles aus, dann gezielt anhaken — das funktioniert auch bei Spalten mit sehr vielen verschiedenen Werten.",
                 "**Bedingungen:** enthält, beginnt mit, ist gleich, größer/kleiner als, ist leer, regulärer Ausdruck …",
                 "**Rechtsklick auf eine Zelle:** „Nur … zeigen“ oder „… ausblenden“.",
                 "**Filter entfernen:** im Spaltenmenü bzw. Rechtsklick auf den Kopf; **alle Filter:** ⇧⌥⌘L oder Trichter-Knopf in der Symbolleiste.",
             ]),
-            .p("Spaltenprofil und Dateivergleich können ebenfalls „nur bestimmte Zeilen zeigen“ — der Grund steht dann unten in der Statusleiste, „Alle Filter entfernen“ hebt es auf."),
+            .h("Schnellfilter"),
+            .p("Das Suchfeld in der Symbolleiste zeigt nur die Zeilen, die den Text enthalten — in jeder Spalte, ohne Rücksicht auf Groß-/Kleinschreibung, Treffer hervorgehoben. Esc leert es, ↩ springt zurück in die Tabelle. Für reguläre Ausdrücke, einzelne Spalten oder Ersetzen gibt es die Suchleiste (⌘F, „Nur Zeilen mit Treffern“)."),
+            .h("Welche Filter sind aktiv?"),
+            .p("Sobald Zeilen ausgeblendet sind, erscheint unten in der Statusleiste ein **Filter-Chip** („Filter auf „Ort““ oder „3 Filter“). Ein Klick darauf listet alles, was Zeilen ausblendet — AutoFilter je Spalte, Schnellfilter oder Suche, Ausdrucksfilter, von Profil, Vergleich, Schema-Prüfung oder Lesezeichen gezeigte Zeilen — jeweils mit **✕** zum einzelnen Entfernen, dazu „Alle Filter entfernen“."),
             .h("Nach Ausdruck filtern"),
-            .p("**Daten → Nach Ausdruck filtern …** zeigt die Zeilen, für die ein GREL-Ausdruck wahr ist — Bedingungen über mehrere Spalten, die der AutoFilter nicht kann. Spalten schreibt man `[Titel]`, verknüpft wird mit `&&` (und) und `||` (oder). Der Dialog zählt schon beim Tippen die passenden Zeilen."),
+            .p("**Tabelle → Nach Ausdruck filtern …** zeigt die Zeilen, für die ein GREL-Ausdruck wahr ist — Bedingungen über mehrere Spalten, die der AutoFilter nicht kann. Spalten schreibt man `[Titel]`, verknüpft wird mit `&&` (und) und `||` (oder). Der Dialog zählt schon beim Tippen die passenden Zeilen."),
             .code("[Ort] == \"Köln\" && [Mitarbeitende].toNumber() > 50\nisBlank([E-Mail]) || [E-Mail].contains(\"@\") == false"),
-            .p("**Daten → Sichtbare Zeilen löschen** löscht genau die Zeilen, die die aktuellen Filter zeigen; **Nur sichtbare Zeilen behalten** löscht alle anderen. Beides sind wiederholbare Schritte (siehe „Verlauf & Rezepte“)."),
+            .p("**Tabelle → Sichtbare Zeilen löschen** löscht genau die Zeilen, die die aktuellen Filter zeigen; **Nur sichtbare Zeilen behalten** löscht alle anderen. Beides sind wiederholbare Schritte (siehe „Verlauf & Rezepte“)."),
             .example("Nur Organisationen in Köln ohne Geodaten", [
                 "Filter der Spalte „Ort“: „Keine“, dann „Köln“ anhaken, „Anwenden“.",
                 "Filter der Spalte „lat“: Bedingung „ist leer“.",
@@ -143,14 +158,14 @@ extension HelpContent {
             .bullets([
                 "**Zelle bearbeiten:** Doppelklick, ↩ oder einfach lostippen. ↩ / ⇥ übernimmt und springt weiter, Esc bricht ab.",
                 "**⌫** leert markierte Zellen; **⌘C / ⌘X / ⌘V** kopieren und einfügen als Tabelle — kompatibel mit Excel und Numbers. Einfügungen über die letzte Zeile oder Spalte hinaus legen neue Zeilen und Spalten an. **Ganze Spalten** (per Klick auf den Spaltenkopf markiert) werden mitsamt Titel kopiert; auf ganze Spalten oder in eine leere Tabelle eingefügt, werden die Titel zu Spaltentiteln.",
-                "**Spaltentitel** lassen sich in jeder Tabelle bearbeiten (Bearbeiten → Spaltentitel bearbeiten …). Hat die Tabelle keine Kopfzeile, entsteht durch den ersten Titel eine; Spalten ohne Titel behalten ihren Buchstaben.",
+                "**Spaltentitel** lassen sich in jeder Tabelle bearbeiten (Tabelle → Spaltentitel bearbeiten …). Hat die Tabelle keine Kopfzeile, entsteht durch den ersten Titel eine; Spalten ohne Titel behalten ihren Buchstaben.",
                 "**Neue Zeile:** in die letzte Zeile mit „＋“ tippen.",
-                "**Zeilen löschen:** ⌘⌫, **Spalten löschen:** ⌥⌘⌫.",
+                "**Zeilen löschen:** ⌘⌫, **Spalten löschen:** ⌥⌘⌫. Das Menü **Tabelle** fügt außerdem Zeilen ein, dupliziert sie und fügt Spalten links oder rechts der Markierung ein.",
                 "**Rechtsklick auf eine Zeilennummer** (oder mehrere markierte): ausschneiden, kopieren (auch mit Spaltentiteln, z. B. für E-Mails), einfügen, Inhalte löschen; **Zeilen oberhalb/unterhalb einfügen** (so viele wie markiert), **duplizieren**, löschen; **nur diese Zeilen zeigen** oder **exportieren**. Zeilen einfügen und duplizieren geht auch über das Menü Bearbeiten.",
                 "Eingefügte Zeilen bleiben an ihrer Stelle — auch nach Filtern und „Sortierung aufheben“. Eine neue Sortierung ordnet sie wie alle anderen ein.",
                 "**Kopieren als** (Menü Bearbeiten oder Rechtsklick auf eine Zelle): die Auswahl als CSV, TSV mit Spaltentiteln, Markdown-Tabelle, JSON, JSON Lines, HTML-Tabelle (lässt sich als Tabelle in Mail oder Pages einfügen), SQL INSERT oder als **SQL-IN-Liste** — `('a', 'b')` der verschiedenen Werte, praktisch für Abfragen.",
                 "**Spaltentitel ändern:** Rechtsklick auf den Kopf.",
-                "Alles ist mit **⌘Z** widerrufbar; geänderte Zellen haben ein rotes Eck.",
+                "Alles ist mit **⌘Z** widerrufbar; geänderte Zellen haben ein Eck in der Hervorhebungsfarbe.",
             ]),
             .h("Füllen"),
             .bullets([
@@ -168,7 +183,7 @@ extension HelpContent {
                 "**Löschen:** ⌥⌘⌫ — die Spalte fehlt dann auch beim Sichern.",
             ]),
             .h("Ausblenden und einblenden"),
-            .p("Rechtsklick auf den Kopf → **„Spalte ausblenden“** (auch für mehrere markierte). Ausgeblendete Spalten bleiben beim Sichern erhalten — sie sind nur aus dem Weg. Einblenden: Rechtsklick auf einen Kopf → „Ausgeblendete Spalten“ oder Darstellung → „Alle Spalten einblenden“. Die Statusleiste zeigt, wie viele ausgeblendet sind."),
+            .p("Rechtsklick auf den Kopf → **„Spalte ausblenden“** (auch für mehrere markierte). Ausgeblendete Spalten bleiben beim Sichern erhalten — sie sind nur aus dem Weg. Einblenden: Rechtsklick auf einen Kopf → „Ausgeblendete Spalten“ oder Tabelle → „Alle Spalten einblenden“. Die Statusleiste zeigt, wie viele ausgeblendet sind."),
             .h("Spalte teilen"),
             .p("Daten → **„Spalte teilen …“**: an Komma, Semikolon, Leerzeichen, Tabulator, |, eigenem Text oder regulärem Ausdruck. Optional höchstens n Teile (Rest bleibt im letzten), Leerzeichen um die Teile entfernen, Original danach entfernen. Die neuen Spalten heißen „Titel 1“, „Titel 2“ …"),
             .example("„Max Muster“ in Vor- und Nachname", [
@@ -185,7 +200,7 @@ extension HelpContent {
             .p("Teilen und Zusammenführen wirken auf **alle** Zeilen (auch weggefilterte) und sind ein Widerrufen-Schritt. Für komplexere Fälle: GREL, z. B. `[Strasse] + \" \" + [Hausnummer]`."),
         ],
         .profile: [
-            .p("Daten → **„Spaltenprofil …“** (⌥⌘P) oder Rechtsklick auf den Kopf zeigt für eine Spalte (oben umschaltbar):"),
+            .p("Analyse → **„Spaltenprofil …“** (⌥⌘P) oder Rechtsklick auf den Kopf zeigt für eine Spalte (oben umschaltbar):"),
             .bullets([
                 "**Typ** (Zahl, Datum, Text), **gefüllt/leer**, **verschiedene Werte** und ob alle eindeutig sind.",
                 "Bei Zahlen **Minimum, Maximum, Summe, Mittelwert, Median**; die Textlänge.",
@@ -202,7 +217,7 @@ extension HelpContent {
             ]),
         ],
         .duplicates: [
-            .p("Daten → **„Duplikate suchen …“** (⇧⌘D). Zeilen gelten als gleich, wenn sie in allen angehakten Spalten übereinstimmen (vorausgewählt: markierte ganze Spalten, sonst alle)."),
+            .p("Analyse → **„Duplikate suchen …“** (⇧⌘D). Zeilen gelten als gleich, wenn sie in allen angehakten Spalten übereinstimmen (vorausgewählt: markierte ganze Spalten, sonst alle)."),
             .keys([("Genau", "gleicher Text (optional Groß/klein und Leerzeichen ignorieren)"),
                    ("Unscharf", "Fingerprint wie in OpenRefine: Groß/klein, Akzente, Satzzeichen, Wortreihenfolge egal — „Müller, Anna“ = „anna MÜLLER“"),
                    ("Gleicher Klang (Kölner Phonetik)", "für deutsche Namen: „Meier“ = „Mayr“, „Schmidt“ = „Schmitt“"),
@@ -216,7 +231,7 @@ extension HelpContent {
         ],
         .tables: [
             .h("Werte nachschlagen (SVERWEIS)"),
-            .p("**Daten → Werte nachschlagen …** (⌥⌘J) übernimmt Spalten aus einer anderen Tabelle — einem offenen Dokument oder einer Datei. Zeilen werden über eine oder mehrere **Schlüsselspalten** gepaart (z. B. „PLZ“ hier = „Postleitzahl“ dort; das wahrscheinlichste Paar wird anhand der Inhalte vorgeschlagen)."),
+            .p("**Analyse → Werte nachschlagen …** (⌥⌘J) übernimmt Spalten aus einer anderen Tabelle — wie SVERWEIS oder XVERWEIS in Excel oder ein Join in SQL — — einem offenen Dokument oder einer Datei. Zeilen werden über eine oder mehrere **Schlüsselspalten** gepaart (z. B. „PLZ“ hier = „Postleitzahl“ dort; das wahrscheinlichste Paar wird anhand der Inhalte vorgeschlagen)."),
             .bullets([
                 "Schlüssel exakt vergleichen (optional ohne Groß-/Kleinschreibung und Leerzeichen), unscharf (Fingerprint) oder nach Klang.",
                 "Mehrere Treffer: den ersten verwenden oder alle Werte mit „; “ verbinden.",
@@ -226,17 +241,17 @@ extension HelpContent {
             .h("Dateien anhängen"),
             .p("**Ablage → Dateien anhängen …** setzt mehrere Dateien (oder alle Tabellendateien eines Ordners) untereinander zu einer neuen Tabelle zusammen. Spalten werden über ihren Titel zugeordnet; fehlt einer Datei eine Spalte, bleibt sie leer, neue Spalten kommen rechts dazu. Optional zeigt eine Spalte „Quelldatei“, woher jede Zeile stammt. Funktioniert mit Dateien jeder Größe — die Zeilen werden durchgereicht."),
             .h("Gruppieren & Zusammenfassen"),
-            .p("**Daten → Gruppieren & Zusammenfassen …** (⌥⌘G) erstellt eine neue Tabelle mit einer Zeile je Kombination der Gruppenspalten: Anzahl Zeilen oder Werte, Anzahl verschiedener Werte, Summe, Mittelwert, Median, Minimum, Maximum, erster/letzter Wert oder alle Werte verbunden. **Kreuztabelle:** Die Werte einer weiteren Spalte werden zu Spalten (z. B. Summe „Betrag“ je Region und Produkt). Optional nur die gefilterten Zeilen."),
+            .p("**Analyse → Gruppieren & Zusammenfassen …** (⌥⌘G) erstellt eine neue Tabelle mit einer Zeile je Kombination der Gruppenspalten: Anzahl Zeilen oder Werte, Anzahl verschiedener Werte, Summe, Mittelwert, Median, Minimum, Maximum, erster/letzter Wert oder alle Werte verbunden. **Kreuztabelle:** Die Werte einer weiteren Spalte werden zu Spalten (z. B. Summe „Betrag“ je Region und Produkt). Optional nur die gefilterten Zeilen."),
             .h("In Dateien aufteilen"),
             .p("**Ablage → In Dateien aufteilen …** schreibt eine Datei je Wert einer Spalte (z. B. eine je Ort) oder Teile mit N Zeilen (für Uploads mit Größengrenze) in einen Ordner — als CSV, CSV für Excel, TSV, XLSX oder ODS. Vorhandene Dateien werden nur ersetzt, wenn du es erlaubst."),
             .example("Den Ort zu jeder Bestellung ergänzen", [
                 "Bestellungen und PLZ-Liste öffnen.",
-                "Daten → Werte nachschlagen …, PLZ-Liste wählen; Schlüssel „PLZ“ = „Postleitzahl“, „Ort“ übernehmen.",
+                "Analyse → Werte nachschlagen …, PLZ-Liste wählen; Schlüssel „PLZ“ = „Postleitzahl“, „Ort“ übernehmen.",
                 "„Treffer suchen“, Zahlen prüfen, „Übernehmen“.",
             ]),
         ],
         .sql: [
-            .p("**Daten → SQL …** (⌥⌘R) fragt die Tabelle mit SQL ab (SQLite). Diese Tabelle heißt **`t`** (und nach ihrem Dateinamen), andere offene Tabellen **`t2`**, **`t3`** … — so lassen sie sich verknüpfen. Die Daten werden direkt aus den offenen Tabellen gelesen, nichts wird kopiert."),
+            .p("**Analyse → SQL …** (⌥⌘R) fragt die Tabelle mit SQL ab (SQLite). Diese Tabelle heißt **`t`** (und nach ihrem Dateinamen), andere offene Tabellen **`t2`**, **`t3`** … — so lassen sie sich verknüpfen. Die Daten werden direkt aus den offenen Tabellen gelesen, nichts wird kopiert."),
             .bullets([
                 "Spalten heißen wie ihre Titel; Titel mit Leer- oder Sonderzeichen in doppelte Anführungszeichen: `\"Postleitzahl\"`. Ein Klick links auf Tabelle oder Spalte fügt sie ein.",
                 "**Leere Zellen sind NULL** (`WHERE \"E-Mail\" IS NULL`, `COUNT(\"E-Mail\")` zählt gefüllte Zellen). Zahlenspalten liefern Zahlen im Format der Datei, also funktionieren `SUM`, `AVG` und `> 5`; Werte mit führender Null bleiben Text.",
@@ -249,12 +264,12 @@ extension HelpContent {
             .code("SELECT t.*, t2.Bundesland\nFROM t LEFT JOIN t2 ON t.PLZ = t2.PLZ"),
         ],
         .schema: [
-            .p("**Daten → Gegen Schema prüfen …** prüft jeden Wert gegen Regeln je Spalte — den Typ und weitere Bedingungen. Die Regeln werden aus den Daten vorgeschlagen und lassen sich anpassen; sie bleiben beim Dokument, solange es offen ist."),
+            .p("**Analyse → Gegen Schema prüfen …** prüft jeden Wert gegen Regeln je Spalte — den Typ und weitere Bedingungen. Die Regeln werden aus den Daten vorgeschlagen und lassen sich anpassen; sie bleiben beim Dokument, solange es offen ist."),
             .bullets([
                 "**Typen:** Text (optional E-Mail, URL, UUID), Ganzzahl, Zahl (im Format der Datei), Ja/Nein (true/false), Datum, Datum und Uhrzeit, Uhrzeit, Jahr.",
                 "**Datumsangaben:** leeres Format = ISO (2024-12-31, prüft auch, ob es den Tag gibt); „any“ = jedes Datumsformat, das die App liest; oder ein Muster wie `%d.%m.%Y`.",
                 "**Pflicht**, **eindeutig** und unter „Regeln“: Muster (regulärer Ausdruck für den ganzen Wert), erlaubte Werte, Minimum/Maximum, Mindest-/Höchstlänge. Ein **Primärschlüssel** muss eindeutig sein.",
-                "**„Prüfen“** zählt die Verstöße je Spalte (Details beim Darüberfahren); **„Verstöße markieren“** färbt die Zellen orange (der Tooltip nennt das Problem) und zeigt nur die betroffenen Zeilen; **„Bericht exportieren …“** schreibt eine Zeile je Verstoß. Markierungen entfernen: Daten → „Markierungen entfernen“.",
+                "**„Prüfen“** zählt die Verstöße je Spalte (Details beim Darüberfahren); **„Verstöße markieren“** färbt die Zellen orange (der Tooltip nennt das Problem) und zeigt nur die betroffenen Zeilen; **„Bericht exportieren …“** schreibt eine Zeile je Verstoß. Markierungen entfernen: Analyse → „Vergleichs- & Schema-Markierungen entfernen“.",
                 "**Schema importieren/exportieren:** JSON im Format **Frictionless Table Schema**, das viele Open-Data-Portale und Werkzeuge nutzen (auch ein Data Package oder eine Ressource mit eingebettetem Schema). Unbekannte Typen werden als „beliebig“ geprüft.",
             ]),
             .example("Eine Lieferung gegen das vereinbarte Format prüfen", [
@@ -274,7 +289,7 @@ extension HelpContent {
             .p("Zeilen mit einer ID, die nicht in der Schlüsseldatei steht (z. B. neu hinzugefügte), bleiben leer; die ID-Spalte bleibt dann stehen und die Zeilen lassen sich anzeigen."),
         ],
         .compare: [
-            .p("Daten → **„Mit Datei vergleichen …“** vergleicht die offene Tabelle mit einer anderen offenen Tabelle oder einer zweiten Datei (CSV, XLSX, ODS, XML, JSON) — z. B. zwei Exporte desselben Systems."),
+            .p("Analyse → **„Mit Datei vergleichen …“** vergleicht die offene Tabelle mit einer anderen offenen Tabelle oder einer zweiten Datei (CSV, XLSX, ODS, XML, JSON) — z. B. zwei Exporte desselben Systems."),
             .bullets([
                 "Verglichen werden **gleich benannte Spalten**. Spalten, die unterschiedlich heißen („Betrag“ hier, „Amount“ dort), lassen sich unter „Spalten mit unterschiedlichem Titel“ einander zuordnen.",
                 "**Schlüssel:** Spalte(n), über die Zeilen einander zugeordnet werden (z. B. „ID“, wird oft erraten). Ohne Schlüssel wird nach Zeilenposition verglichen.",
@@ -282,13 +297,13 @@ extension HelpContent {
             ]),
             .p("Ergebnis: unverändert, geändert (Zeilen und Zellen), nur hier, nur in der anderen Datei — mit Beispielen. Doppelte Schlüssel werden gemeldet und der Reihe nach zugeordnet."),
             .bullets([
-                "**„Unterschiede markieren“** färbt geänderte Zellen blau (der Tooltip zeigt den Wert in der anderen Datei) und zeigt nur geänderte und nur hier vorhandene Zeilen. Entfernen: Daten → „Markierungen entfernen“.",
+                "**„Unterschiede markieren“** färbt geänderte Zellen blau (der Tooltip zeigt den Wert in der anderen Datei) und zeigt nur geänderte und nur hier vorhandene Zeilen. Entfernen: Analyse → „Vergleichs- & Schema-Markierungen entfernen“.",
                 "**„Bericht exportieren …“**: eine Zeile je Unterschied (Status, Schlüssel, Spalte, Wert hier, Wert dort).",
                 "**„Nebeneinander exportieren …“**: eine Zeile je abweichender Zeile — Status, Schlüssel, dann jede verglichene Spalte hier und in der anderen Datei nebeneinander.",
                 "**„Neue Zeilen exportieren …“**: Zeilen, die nur in der anderen Datei stehen.",
             ]),
             .example("Was hat sich seit dem letzten Export geändert?", [
-                "Neuen Export öffnen, Daten → Mit Datei vergleichen, alten Export wählen.",
+                "Neuen Export öffnen, Analyse → Mit Datei vergleichen, alten Export wählen.",
                 "Schlüssel „ID“ anhaken, „Vergleichen“.",
                 "„Unterschiede markieren“ und durch die blauen Zellen gehen — oder den Bericht exportieren.",
             ]),
@@ -306,15 +321,15 @@ extension HelpContent {
         ],
         .automation: [
             .h("Kurzbefehle"),
-            .p("Die App **Kurzbefehle** kennt vier Aktionen von csv|and|me — sie arbeiten ohne Fenster und geben ihr Ergebnis an die nächste Aktion weiter (z. B. „Datei sichern“ oder „E-Mail senden“):"),
+            .p("Die App **Kurzbefehle** kennt vier Aktionen von CSVandMe — sie arbeiten ohne Fenster und geben ihr Ergebnis an die nächste Aktion weiter (z. B. „Datei sichern“ oder „E-Mail senden“):"),
             .bullets([
                 "**Tabelle umwandeln:** eine Tabellendatei (CSV, TSV, XLSX, ODS, XML, JSON, auch .gz/.zip) in CSV, CSV für Excel, TSV, XLSX, ODS, JSON, JSON Lines, Markdown, HTML oder SQL.",
                 "**Rezept anwenden:** ein Rezept (oder einen OpenRefine-Verlauf) auf eine Tabelle — die automatische Variante von „Rezept auf Ordner anwenden“, z. B. für Dateien, die in einem Ordner ankommen (Ordner-Automation in Kurzbefehle).",
                 "**Tabellenprofil erstellen:** eine Zeile je Spalte mit Typ, gefüllten/leeren Zellen, verschiedenen Werten, Minimum/Maximum und Auffälligkeiten.",
-                "**Tabelle aus Text erstellen:** Text aus einer anderen Aktion (mit Tabulatoren, CSV, eine HTML-Tabelle) als Tabellendatei; auf Wunsch öffnet csv|and|me sie gleich.",
+                "**Tabelle aus Text erstellen:** Text aus einer anderen Aktion (mit Tabulatoren, CSV, eine HTML-Tabelle) als Tabellendatei; auf Wunsch öffnet CSVandMe sie gleich.",
             ]),
             .h("Dienste"),
-            .p("In einer beliebigen App eine Tabelle markieren (Zellen einer Webseite, Zeilen in einem Texteditor oder einer Mail), dann im App-Menü **Dienste → Als Tabelle in csv|and|me öffnen**: Die Auswahl wird zur neuen Tabelle, wie bei „Neu aus Zwischenablage“."),
+            .p("In einer beliebigen App eine Tabelle markieren (Zellen einer Webseite, Zeilen in einem Texteditor oder einer Mail), dann im App-Menü **Dienste → Als Tabelle in CSVandMe öffnen**: Die Auswahl wird zur neuen Tabelle, wie bei „Neu aus Zwischenablage“."),
         ],
         .save: [
             .bullets([
@@ -322,10 +337,9 @@ extension HelpContent {
                 "**XLSX/ODS/XML/JSON** werden nie überschrieben: ⌘S fragt nach einem neuen Namen.",
                 "**Exportieren (⇧⌘E):** Format wählbar, bei CSV auch der Trenner. Unter **Erweiterte Optionen** (die App merkt sich, ob sie offen sind): Zeichensatz, Zeilenende, BOM, **Anführungszeichen** (wo nötig, alle Felder, alle außer Zahlen, nie), **Anführungszeichen im Wert** (verdoppelt `\"\"` oder Backslash `\\\"`) und das **Dezimaltrennzeichen** (wie in der Tabelle, Punkt, Komma). „CSV für Excel“ öffnet sich per Doppelklick sauber in Excel: UTF-8 mit BOM und das Listentrennzeichen deiner Region — Semikolon, wo Zahlen ein Dezimalkomma haben (z. B. Deutschland, Österreich, Frankreich), sonst Komma. Optional „Nur gefilterte Zeilen“ und „Nur sichtbare Spalten“.",
                 "**Weitere Exportformate:** JSON (eine Liste von Objekten; Zahlen als Zahlen, leere Zellen als null), JSON Lines, Markdown-Tabelle, HTML-Tabelle, SQL (`CREATE TABLE` + `INSERT`, die Tabelle heißt wie die Datei) und Text mit fester Breite. Das sind Exportformate — „Sichern unter“ bietet weiter die Tabellenformate an.",
-                "**In LibreOffice öffnen (⌥⌘L) / In Excel öffnen (⌥⌘X).** Bei geänderten Tabellen wird dafür eine Kopie (XLSX/ODS) im Cache-Ordner der App abgelegt; Kopien, die älter als eine Stunde sind, löscht die App beim Start und Beenden.",
             ]),
             .h("Formeln in CSV-Dateien"),
-            .p("Excel und LibreOffice werten Zellen, die mit **=**, **+**, **−** oder **@** beginnen, beim Öffnen einer CSV-Datei als Formel aus. Stammen die Daten aus fremder Quelle (Webformular, Export), kann so eine Formel ungewollt ausgeführt werden. csv|and|me speichert die Werte unverändert; wer die Datei in Excel weitergibt, exportiert besser als **XLSX** — dort sind alle Zellen Text bzw. Zahl, nie Formel."),
+            .p("Excel und LibreOffice werten Zellen, die mit **=**, **+**, **−** oder **@** beginnen, beim Öffnen einer CSV-Datei als Formel aus. Stammen die Daten aus fremder Quelle (Webformular, Export), kann so eine Formel ungewollt ausgeführt werden. CSVandMe speichert die Werte unverändert; wer die Datei in Excel weitergibt, exportiert besser als **XLSX** — dort sind alle Zellen Text bzw. Zahl, nie Formel."),
             .p("Gesichert wird die aktuelle Sortierung und alle Spalten — auch ausgeblendete. Filter blenden nur aus. Zeilen oberhalb von „Ab Zeile“ werden nicht mitgesichert."),
             .h("Kommandozeile"),
             .code("CSVANDME_CONVERT=eingabe.xlsx CSVANDME_CONVERT_OUT=ausgabe.csv \\\n  /Applications/CSVandMe.app/Contents/MacOS/CSVandMe\n\nCSVANDME_CONVERT_FORMAT=csvExcel   (csv, csvExcel, tsv, xlsx, ods)"),
@@ -337,21 +351,43 @@ extension HelpContent {
             .bullets([
                 "**Rezept sichern …** (Verlauf oder Daten → Rezepte) schreibt die wiederholbaren Schritte als `.cmrecipe`-Datei (lesbares JSON).",
                 "**Rezept anwenden …** zeigt die Schritte und die Spalten, die dieser Tabelle fehlen, und wendet dann alles als **einen** Widerrufen-Schritt an.",
-                "**Rezept auf Ordner anwenden …** (Menü Ablage) wendet ein Rezept auf jede Tabellendatei eines Ordners an und schreibt die Ergebnisse in einen anderen Ordner — im Format der Eingabe oder als CSV, TSV, XLSX, ODS. Die Eingabedateien bleiben unverändert; vorhandene Ergebnisse werden nur ersetzt, wenn du es erlaubst. Fehler (z. B. eine fehlende Spalte) stehen pro Datei in der Liste.",
+                "**Rezept auf Ordner anwenden …** (Daten → Rezepte) wendet ein Rezept auf jede Tabellendatei eines Ordners an und schreibt die Ergebnisse in einen anderen Ordner — im Format der Eingabe oder als CSV, TSV, XLSX, ODS. Die Eingabedateien bleiben unverändert; vorhandene Ergebnisse werden nur ersetzt, wenn du es erlaubst. Fehler (z. B. eine fehlende Spalte) stehen pro Datei in der Liste.",
                 "**OpenRefine:** Ein Verlauf (Undo/Redo → Extract…, als .json gesichert) lässt sich als Rezept öffnen. Unterstützt: Textumwandlungen, Spalte aus Ausdruck hinzufügen, Spalten umbenennen, entfernen, umordnen und teilen; durch Facetten eingeschränkte Operationen werden übersprungen und aufgelistet.",
             ]),
             .p("Schritte finden Spalten über ihren **Titel** — heißt eine Spalte in der neuen Datei anders, benenne sie vorher um. Nennt ein GREL-Filter oder -Ausdruck eine fehlende Spalte, bricht der Schritt mit einer Meldung ab, statt still nichts zu tun."),
             .example("Jede Monatslieferung gleich bereinigen", [
                 "Erste Lieferung öffnen und bereinigen (Namen trimmen, Duplikate löschen, sortieren …).",
                 "Verlauf → „Rezept sichern …“.",
-                "Im nächsten Monat: Ablage → „Rezept auf Ordner anwenden …“, Rezept, Ordner mit den neuen Dateien und einen Ausgabeordner wählen, „Starten“.",
+                "Im nächsten Monat: Daten → Rezepte → „Rezept auf Ordner anwenden …“, Rezept, Ordner mit den neuen Dateien und einen Ausgabeordner wählen, „Starten“.",
             ]),
         ],
+        .privacy: [
+            .p(AppVariant.hasWikidata
+                ? "CSVandMe+ arbeitet auf deinem Mac. Ins Internet geht die App nur für die Wikidata-Befehle, und nur wenn du einen startest — siehe „Was den Mac verlässt“ unten."
+                : "CSVandMe arbeitet vollständig auf deinem Mac. Die App enthält überhaupt keinen Netzwerk-Code: Sie kann deine Daten nirgendwohin schicken."),
+            .bullets([
+                "**Kein Konto, keine Statistik, kein Tracking, keine Absturzberichte.** Die App sammelt nichts über dich oder deine Dateien.",
+                "**Deine Dateien:** Die App liest die Dateien, die du öffnest, und schreibt nur in diese (CSV/TSV/TXT, automatisch gesichert wie in anderen Mac-Apps) und dorthin, wo du sicherst oder exportierst. XLSX, ODS, XML und JSON werden nie überschrieben (⌘S fragt nach einer neuen Datei); neue und importierte Tabellen bewahrt die automatische Sicherung von macOS im eigenen Ordner der App (~/Library) auf, bis du sie sicherst.",
+                "**KI-Anweisung:** läuft mit Apple Intelligence auf dem Gerät — die Werte verlassen den Mac nicht.",
+                "**IDs statt Personendaten:** Die Schlüsseldatei ist die einzige Verbindung zwischen IDs und Personen. Sie ist eine einfache CSV-Datei — bewahre sie so sicher auf wie die Originaldaten.",
+                "**Benutzte Dokumente:** macOS merkt sich geöffnete Dateien (Ablage → Benutzte Dokumente, Willkommensfenster). Ablage → Benutzte Dokumente → Einträge löschen leert die Liste.",
+            ] + (AppVariant.hasWikidata ? [] : [
+                "**Aus dem App Store** läuft die App in Apples App-Sandbox: Sie kommt nur an Dateien, die du in einem Dialog wählst oder auf sie ziehst.",
+            ])),
+        ] + (AppVariant.hasWikidata ? [
+            .h("Was den Mac verlässt (nur CSVandMe+)"),
+            .bullets([
+                "**Abgleichen:** Die Werte der abgeglichenen Spalte (und der Spalten, die du als Bedingung hinzufügst) gehen an den Abgleichsdienst aus ⌘, → Wikidata.",
+                "**Über Kennung abgleichen, Werte holen, Constraint-Prüfung, „nur wenn leer“:** QIDs, Property-IDs und Kennungswerte gehen an Wikidata (wikidata.org, query.wikidata.org).",
+                "Ohne einen dieser Befehle wird nichts gesendet — auch keine Vorschau. Antworten werden nicht auf der Festplatte gespeichert; nur Datentypen und Constraints von Properties werden zwischengespeichert.",
+                "QuickStatements werden nur in eine Datei geschrieben; das Hochladen liegt bei dir.",
+            ]),
+        ] : []),
         .shortcuts: [
             .keys([
                 ("⌘N / ⌥⌘N", "Neues Dokument / Neu aus Zwischenablage"),
                 ("⌘O / ⌘S", "Öffnen / Sichern"), ("⇧⌘S / ⌥⇧⌘S", "Duplizieren / Sichern unter"),
-                ("⇧⌘E", "Exportieren"), ("⌥⌘L / ⌥⌘X", "In LibreOffice / Excel öffnen"), ("⌥⌘I", "Importoptionen"),
+                ("⇧⌘E", "Exportieren"), ("⌥⌘I", "Inspektor: Importoptionen und Verlauf"), ("⇧⌘1", "Willkommensfenster"),
                 ("⌘J", "Gehe zu Zeile/Spalte"), ("⌘D", "Nach unten füllen"), ("⇧⌘I", "Zellinhalt"), ("⇧⌘F", "Zeile als Formular"),
                 ("⌘B / ⌥⌘B", "Lesezeichen / nächstes Lesezeichen"),
                 ("⌘F / ⌥⌘F", "Suchen / Suchen und ersetzen"), ("⌘G / ⇧⌘G", "Nächster / vorheriger Treffer"),
@@ -369,7 +405,7 @@ extension HelpContent {
         .grelBasics: [
             .p("GREL (General Refine Expression Language) ist die Ausdruckssprache aus OpenRefine. Ein Ausdruck wird für jede markierte Zelle ausgewertet; das Ergebnis ersetzt den Wert oder landet in einer neuen Spalte. Daten → **„Spalte umwandeln (GREL) …“** (⌥⌘U) — mit Live-Vorschau und Zähler für Änderungen und Fehler."),
             .h("Werte der Zeile"),
-            .code("value                     Wert der aktuellen Zelle (Text)\ncells[\"Ort\"].value        Wert der Spalte „Ort“ in derselben Zeile\ncells.Ort.value           dasselbe, wenn der Titel keine Leer-/Sonderzeichen hat\n[Ort]                     Kurzform (csv|and|me), auch mit Leerzeichen\nrow.index, rowIndex       Zeilennummer ab 0 · columnName  Titel der Spalte"),
+            .code("value                     Wert der aktuellen Zelle (Text)\ncells[\"Ort\"].value        Wert der Spalte „Ort“ in derselben Zeile\ncells.Ort.value           dasselbe, wenn der Titel keine Leer-/Sonderzeichen hat\n[Ort]                     Kurzform (CSVandMe), auch mit Leerzeichen\nrow.index, rowIndex       Zeilennummer ab 0 · columnName  Titel der Spalte"),
             .h("Schreibweisen"),
             .p("Funktionen lassen sich auf zwei Arten aufrufen — beide sind gleich:"),
             .code("value.trim().toUppercase()\ntoUppercase(trim(value))"),
@@ -386,7 +422,7 @@ extension HelpContent {
                 "Leere Zellen sind \"\" statt null (`isBlank()` erkennt beides).",
                 "Alle Zahlen sind Kommazahlen: 7 / 2 = 3,5.",
                 "`toNumber()` liest das Zahlformat der Datei (1.234,56); Ausgaben ebenso.",
-                "Erweiterungen sind mit „csv|and|me“ markiert (z. B. `[Spalte]`, `padLeft`, `formatNumber`).",
+                "Erweiterungen sind mit „CSVandMe“ markiert (z. B. `[Spalte]`, `padLeft`, `formatNumber`).",
                 "Nicht vorhanden: Jython/Clojure, cross(), recon, record, facetCount, Web-Abrufe.",
                 "Grenzen zum Schutz vor Hängern: Ausdrücke bis 200 Ebenen tief (Klammern, Funktionsketten, Verknüpfungen mit + usw.), `padLeft`/`padRight` bis 100.000 Zeichen, `forRange` bis 100.000 Schritte.",
             ]),

@@ -8,7 +8,9 @@ enum MainMenu {
         main.addItem(submenu(appMenu()))
         main.addItem(submenu(fileMenu()))
         main.addItem(submenu(editMenu()))
+        main.addItem(submenu(tableMenu()))
         main.addItem(submenu(dataMenu()))
+        main.addItem(submenu(analyzeMenu()))
         #if WIKIDATA
         main.addItem(submenu(wikidataMenu()))
         #endif
@@ -17,7 +19,7 @@ enum MainMenu {
         main.addItem(submenu(window))
         NSApp.windowsMenu = window
         let help = NSMenu(title: String(localized: "Help"))
-        help.addItem(item("\(AppVariant.name)-Hilfe", #selector(AppDelegate.csvShowHelp(_:)), "?"))
+        help.addItem(item(String(localized: "\(AppVariant.name) Help"), #selector(AppDelegate.csvShowHelp(_:)), "?"))
         help.addItem(item(String(localized: "GREL Expressions"), #selector(AppDelegate.csvShowGRELHelp(_:))))
         main.addItem(submenu(help))
         NSApp.helpMenu = help
@@ -30,7 +32,7 @@ enum MainMenu {
         return item
     }
 
-    private static func item(_ title: String, _ action: Selector?, _ key: String = "",
+    static func item(_ title: String, _ action: Selector?, _ key: String = "",
                              _ mods: NSEvent.ModifierFlags = .command, target: AnyObject? = nil) -> NSMenuItem {
         let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
         i.keyEquivalentModifierMask = mods
@@ -86,10 +88,6 @@ enum MainMenu {
         m.addItem(.separator())
         m.addItem(item(String(localized: "Split into Files…"), #selector(GridViewController.csvSplitIntoFiles(_:))))
         m.addItem(item(String(localized: "Append Files…"), #selector(DocumentController.csvAppendFiles(_:))))
-        m.addItem(item(String(localized: "Apply Recipe to Folder…"), #selector(AppDelegate.csvApplyRecipeToFolder(_:))))
-        m.addItem(.separator())
-        m.addItem(item(String(localized: "Open in LibreOffice"), #selector(CSVDocument.openInLibreOffice(_:)), "l", [.command, .option]))
-        m.addItem(item(String(localized: "Open in Excel"), #selector(CSVDocument.openInExcel(_:)), "x", [.command, .option]))
         return m
     }
 
@@ -107,23 +105,9 @@ enum MainMenu {
         m.addItem(item(String(localized: "Delete"), #selector(NSText.delete(_:))))
         m.addItem(item(String(localized: "Select All"), #selector(NSText.selectAll(_:)), "a"))
         m.addItem(.separator())
-        m.addItem(item(String(localized: "Delete Rows"), #selector(GridViewController.deleteSelectedRows(_:)), "\u{8}", .command))
-        m.addItem(item(String(localized: "Delete Columns"), #selector(GridViewController.deleteSelectedColumns(_:)), "\u{8}", [.command, .option]))
-        m.addItem(.separator())
-        m.addItem(item(String(localized: "Insert Rows Above"), #selector(GridViewController.csvInsertRowsAbove(_:))))
-        m.addItem(item(String(localized: "Insert Rows Below"), #selector(GridViewController.csvInsertRowsBelow(_:))))
-        m.addItem(item(String(localized: "Duplicate Rows"), #selector(GridViewController.csvDuplicateRows(_:))))
-        m.addItem(.separator())
         m.addItem(item(String(localized: "Fill Down"), #selector(GridViewController.csvFillDown(_:)), "d"))
         m.addItem(item(String(localized: "Fill Series"), #selector(GridViewController.csvFillSeries(_:))))
         m.addItem(item(String(localized: "Fill Cells…"), #selector(GridViewController.csvFillCells(_:))))
-        m.addItem(.separator())
-        m.addItem(item(String(localized: "Edit Column Title…"), #selector(GridViewController.renameColumn(_:))))
-        m.addItem(item(String(localized: "Insert Column Left"), #selector(GridViewController.csvInsertColumnLeft(_:))))
-        m.addItem(item(String(localized: "Insert Column Right"), #selector(GridViewController.csvInsertColumnRight(_:))))
-        m.addItem(.separator())
-        m.addItem(item(String(localized: "Remove Filter"), #selector(GridViewController.clearColumnFilter(_:))))
-        m.addItem(item(String(localized: "Remove All Filters"), #selector(GridViewController.clearFilters(_:)), "l", [.command, .shift, .option]))
         m.addItem(.separator())
         let find = NSMenu(title: String(localized: "Find"))
         find.addItem(item(String(localized: "Find…"), #selector(GridViewController.csvShowFind(_:)), "f"))
@@ -136,17 +120,56 @@ enum MainMenu {
         return m
     }
 
-    private static func dataMenu() -> NSMenu {
-        let m = NSMenu(title: String(localized: "Data"))
+    /// Rows, columns, sorting and filters — the structure of the table.
+    private static func tableMenu() -> NSMenu {
+        let m = NSMenu(title: String(localized: "Table"))
+        m.addItem(item(String(localized: "Insert Rows Above"), #selector(GridViewController.csvInsertRowsAbove(_:))))
+        m.addItem(item(String(localized: "Insert Rows Below"), #selector(GridViewController.csvInsertRowsBelow(_:))))
+        m.addItem(item(String(localized: "Duplicate Rows"), #selector(GridViewController.csvDuplicateRows(_:))))
+        m.addItem(item(String(localized: "Delete Rows"), #selector(GridViewController.deleteSelectedRows(_:)), "\u{8}", .command))
+        m.addItem(.separator())
+        m.addItem(item(String(localized: "Insert Column Left"), #selector(GridViewController.csvInsertColumnLeft(_:))))
+        m.addItem(item(String(localized: "Insert Column Right"), #selector(GridViewController.csvInsertColumnRight(_:))))
+        m.addItem(item(String(localized: "Edit Column Title…"), #selector(GridViewController.renameColumn(_:))))
+        m.addItem(item(String(localized: "Delete Columns"), #selector(GridViewController.deleteSelectedColumns(_:)), "\u{8}", [.command, .option]))
+        m.addItem(item(String(localized: "Hide Columns"), #selector(GridViewController.csvHideColumns(_:))))
+        m.addItem(item(String(localized: "Show All Columns"), #selector(GridViewController.csvShowAllColumns(_:))))
+        m.addItem(item(String(localized: "Freeze Columns up to Here"), #selector(GridViewController.csvFreezeColumns(_:))))
+        m.addItem(item(String(localized: "Unfreeze Columns"), #selector(GridViewController.csvUnfreezeColumns(_:))))
+        m.addItem(.separator())
         m.addItem(item(String(localized: "Sort Ascending"), #selector(GridViewController.sortAscending(_:)), "<", [.command, .option]))
         m.addItem(item(String(localized: "Sort Descending"), #selector(GridViewController.sortDescending(_:)), ">", [.command, .option]))
         m.addItem(item(String(localized: "Clear Sort"), #selector(GridViewController.clearSort(_:))))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Filter Column…"), #selector(GridViewController.showFilter(_:)), "l", [.command, .shift]))
         m.addItem(item(String(localized: "Filter by Expression…"), #selector(GridViewController.csvFilterByExpression(_:))))
+        m.addItem(item(String(localized: "Remove Filter"), #selector(GridViewController.clearColumnFilter(_:))))
         m.addItem(item(String(localized: "Remove All Filters"), #selector(GridViewController.clearFilters(_:)), "l", [.command, .shift, .option]))
         m.addItem(item(String(localized: "Delete Visible Rows"), #selector(GridViewController.csvDeleteVisibleRows(_:))))
         m.addItem(item(String(localized: "Keep Only Visible Rows"), #selector(GridViewController.csvKeepVisibleRows(_:))))
+        m.addItem(.separator())
+        m.addItem(item(String(localized: "First Row Is Header"), #selector(CSVDocument.toggleHeaderRow(_:))))
+        return m
+    }
+
+    /// Changing values: transformations, repair, pseudonyms, recipes.
+    private static func dataMenu() -> NSMenu {
+        let m = NSMenu(title: String(localized: "Data"))
+        m.addItem(item(String(localized: "Transform Column (GREL)…"), #selector(GridViewController.csvGRELTransform(_:)), "u", [.command, .option]))
+        m.addItem(item(String(localized: "AI Instruction…"), #selector(GridViewController.csvAITransform(_:)), "k", [.command, .option]))
+        m.addItem(.separator())
+        m.addItem(item(String(localized: "Split Column…"), #selector(GridViewController.csvSplitColumn(_:))))
+        m.addItem(item(String(localized: "Merge Columns…"), #selector(GridViewController.csvMergeColumns(_:))))
+        m.addItem(.separator())
+        let repair = NSMenu(title: String(localized: "Repair"))
+        repair.addItem(item(String(localized: "Fix Mojibake (Ã¤ → ä)"), #selector(GridViewController.csvFixMojibake(_:))))
+        repair.addItem(item(String(localized: "Remove Invisible Characters"), #selector(GridViewController.csvCleanInvisible(_:))))
+        let repairItem = NSMenuItem(title: String(localized: "Repair"), action: nil, keyEquivalent: "")
+        repairItem.submenu = repair
+        m.addItem(repairItem)
+        m.addItem(.separator())
+        m.addItem(item(String(localized: "Replace with IDs…"), #selector(GridViewController.csvPseudonymize(_:))))
+        m.addItem(item(String(localized: "Resolve IDs…"), #selector(GridViewController.csvResolveIDs(_:))))
         m.addItem(.separator())
         let recipes = NSMenu(title: String(localized: "Recipes"))
         recipes.addItem(item(String(localized: "Show History"), #selector(GridViewController.csvShowHistory(_:)), "y", [.command, .option]))
@@ -157,36 +180,32 @@ enum MainMenu {
         let r = NSMenuItem(title: String(localized: "Recipes"), action: nil, keyEquivalent: "")
         r.submenu = recipes
         m.addItem(r)
-        m.addItem(.separator())
-        m.addItem(item(String(localized: "Column Profile…"), #selector(GridViewController.csvShowProfile(_:)), "p", [.command, .option]))
-        m.addItem(item(String(localized: "Check Structure…"), #selector(GridViewController.csvShowStructure(_:))))
-        m.addItem(item(String(localized: "Find Duplicates…"), #selector(GridViewController.csvFindDuplicates(_:)), "d", [.command, .shift]))
-        m.addItem(item(String(localized: "Compare with File…"), #selector(GridViewController.csvCompareWithFile(_:))))
-        m.addItem(item(String(localized: "Look Up Values…"), #selector(GridViewController.csvLookupValues(_:)), "j", [.command, .option]))
-        m.addItem(item(String(localized: "Group & Aggregate…"), #selector(GridViewController.csvGroupAggregate(_:)), "g", [.command, .option]))
-        m.addItem(item(String(localized: "SQL…"), #selector(GridViewController.csvSQLConsole(_:)), "r", [.command, .option]))
-        m.addItem(item(String(localized: "Check Against Schema…"), #selector(GridViewController.csvCheckSchema(_:))))
-        let repair = NSMenu(title: String(localized: "Repair"))
-        repair.addItem(item(String(localized: "Fix Mojibake (Ã¤ → ä)"), #selector(GridViewController.csvFixMojibake(_:))))
-        repair.addItem(item(String(localized: "Remove Invisible Characters"), #selector(GridViewController.csvCleanInvisible(_:))))
-        repair.addItem(.separator())
-        repair.addItem(item(String(localized: "Check Structure…"), #selector(GridViewController.csvShowStructure(_:))))
-        let repairItem = NSMenuItem(title: String(localized: "Repair"), action: nil, keyEquivalent: "")
-        repairItem.submenu = repair
-        m.addItem(repairItem)
-        m.addItem(item(String(localized: "Remove Marks"), #selector(GridViewController.csvClearDiffMarks(_:))))
-        m.addItem(.separator())
-        m.addItem(item(String(localized: "Split Column…"), #selector(GridViewController.csvSplitColumn(_:))))
-        m.addItem(item(String(localized: "Merge Columns…"), #selector(GridViewController.csvMergeColumns(_:))))
-        m.addItem(item(String(localized: "Transform Column (GREL)…"), #selector(GridViewController.csvGRELTransform(_:)), "u", [.command, .option]))
-        m.addItem(item(String(localized: "AI Instruction…"), #selector(GridViewController.csvAITransform(_:)), "k", [.command, .option]))
-        m.addItem(.separator())
-        m.addItem(item(String(localized: "Replace with IDs…"), #selector(GridViewController.csvPseudonymize(_:))))
-        m.addItem(item(String(localized: "Resolve IDs…"), #selector(GridViewController.csvResolveIDs(_:))))
-        m.addItem(.separator())
-        m.addItem(item(String(localized: "First Row Is Header"), #selector(CSVDocument.toggleHeaderRow(_:))))
-        m.addItem(item(String(localized: "Import Options…"), #selector(NSSplitViewController.toggleInspector(_:)), "i", [.command, .option]))
         return m
+    }
+
+    /// Looking at the data without changing it: checks, comparisons, queries.
+    private static func analyzeMenu() -> NSMenu {
+        let m = NSMenu(title: String(localized: "Analyze"))
+        for i in analysisItems() { m.addItem(i) }
+        m.addItem(.separator())
+        m.addItem(item(String(localized: "Remove Comparison & Schema Marks"), #selector(GridViewController.csvClearDiffMarks(_:))))
+        return m
+    }
+
+    /// Shared by the Analyze menu and the toolbar's tools menu.
+    static func analysisItems() -> [NSMenuItem] {
+        [
+            item(String(localized: "Column Profile…"), #selector(GridViewController.csvShowProfile(_:)), "p", [.command, .option]),
+            item(String(localized: "Check Structure…"), #selector(GridViewController.csvShowStructure(_:))),
+            item(String(localized: "Find Duplicates…"), #selector(GridViewController.csvFindDuplicates(_:)), "d", [.command, .shift]),
+            .separator(),
+            item(String(localized: "Compare with File…"), #selector(GridViewController.csvCompareWithFile(_:))),
+            item(String(localized: "Look Up Values…"), #selector(GridViewController.csvLookupValues(_:)), "j", [.command, .option]),
+            item(String(localized: "Group & Aggregate…"), #selector(GridViewController.csvGroupAggregate(_:)), "g", [.command, .option]),
+            .separator(),
+            item(String(localized: "SQL…"), #selector(GridViewController.csvSQLConsole(_:)), "r", [.command, .option]),
+            item(String(localized: "Check Against Schema…"), #selector(GridViewController.csvCheckSchema(_:))),
+        ]
     }
 
     #if WIKIDATA
@@ -220,6 +239,7 @@ enum MainMenu {
         let m = NSMenu(title: String(localized: "View"))
         m.addItem(item(String(localized: "Show Toolbar"), #selector(NSWindow.toggleToolbarShown(_:)), "t", [.command, .option]))
         m.addItem(item(String(localized: "Customize Toolbar…"), #selector(NSWindow.runToolbarCustomizationPalette(_:))))
+        m.addItem(item(String(localized: "Show Inspector"), #selector(NSSplitViewController.toggleInspector(_:)), "i", [.command, .option]))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Bigger Font"), #selector(GridViewController.increaseFontSize(_:)), "+"))
         m.addItem(item(String(localized: "Smaller Font"), #selector(GridViewController.decreaseFontSize(_:)), "-"))
@@ -243,13 +263,8 @@ enum MainMenu {
         m.addItem(item(String(localized: "Split View"), #selector(PaneSplitController.csvToggleSplitView(_:))))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Go To…"), #selector(GridViewController.csvGoTo(_:)), "j"))
-        m.addItem(item(String(localized: "Freeze Columns up to Here"), #selector(GridViewController.csvFreezeColumns(_:))))
-        m.addItem(item(String(localized: "Unfreeze Columns"), #selector(GridViewController.csvUnfreezeColumns(_:))))
         m.addItem(item(String(localized: "Follow End of File"), #selector(CSVDocument.csvFollowFile(_:))))
         m.addItem(item(String(localized: "Show Invisible Characters"), #selector(GridViewController.csvShowInvisible(_:))))
-        m.addItem(.separator())
-        m.addItem(item(String(localized: "Hide Columns"), #selector(GridViewController.csvHideColumns(_:))))
-        m.addItem(item(String(localized: "Show All Columns"), #selector(GridViewController.csvShowAllColumns(_:))))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Enter Full Screen"), #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]))
         return m
@@ -261,6 +276,8 @@ enum MainMenu {
         m.addItem(item(String(localized: "Zoom"), #selector(NSWindow.performZoom(_:))))
         m.addItem(.separator())
         m.addItem(item(String(localized: "Bring All to Front"), #selector(NSApplication.arrangeInFront(_:))))
+        m.addItem(.separator())
+        m.addItem(item(String(localized: "Welcome to \(AppVariant.name)"), #selector(AppDelegate.csvShowWelcome(_:)), "1", [.command, .shift]))
         return m
     }
 }

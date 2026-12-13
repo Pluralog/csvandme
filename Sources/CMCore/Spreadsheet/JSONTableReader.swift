@@ -4,6 +4,8 @@ import Foundation
 /// becomes a sheet — the largest first. Nested objects become columns “a.b.c”, arrays inside a
 /// record are joined with “; ”. Remaining fields of the root object go into the sheet “Other
 /// fields” (one row). JSON Lines (one value per line) is treated like a root array.
+/// With `listsAsColumns` every list element gets its own column (`tags.1`, `orders.2.id`), and new
+/// element columns are placed next to their siblings.
 public final class JSONWorkbook: Workbook {
     private let root: JSONValue
     private let sheets: [Sheet]
@@ -46,11 +48,43 @@ public final class JSONWorkbook: Workbook {
         return !items.allSatisfy { if case .array = $0 { true } else { false } }
     }
 
+    /// Does any record (or the “Other fields” object) contain a list? Arrays reached via object
+    /// keys from the root are sheets, not lists in a record.
+    public private(set) lazy var hasNestedLists: Bool = {
+        func containsList(_ v: JSONValue) -> Bool {
+            switch v {
+            case .array: true
+            case .object(let fields): fields.contains { containsList($0.value) }
+            default: false
+            }
+        }
+        let paths = Set(sheets.filter { !$0.isRest }.map(\.path))
+        func scan(_ v: JSONValue, path: [String]) -> Bool {
+            switch v {
+            case .array(let items):
+                // every non-empty array reached via object keys is a sheet
+                guard paths.contains(path) else { return false }
+                return items.contains { item in
+                    if case .object(let fields) = item { return fields.contains { containsList($0.value) } }
+                    return false
+                }
+            case .object(let fields):
+                return fields.contains { scan($0.value, path: path + [$0.key]) }
+            default: return false
+            }
+        }
+        return scan(root, path: [])
+    }()
+
     public func loadSheet(_ index: Int, numbers: NumberParser) throws -> [[String]] {
+        try loadSheet(index, numbers: numbers, listsAsColumns: false)
+    }
+
+    public func loadSheet(_ index: Int, numbers: NumberParser, listsAsColumns: Bool) throws -> [[String]] {
         guard sheets.indices.contains(index) else { return [] }
         let sheet = sheets[index]
         if sheet.isRest {
-            var rec = Record(numbers: numbers)
+            var rec = Record(numbers: numbers, listsAsColumns: listsAsColumns)
             if case .object(let fields) = root {
                 let excluded = Set(sheets.filter { !$0.isRest }.map(\.path))
                 rec.flattenObject(fields, prefix: "", pathPrefix: [], excluding: excluded)
@@ -71,19 +105,20 @@ public final class JSONWorkbook: Workbook {
                 }
             }.trimmedGrid()
         }
-        var columns = Columns()
+        var columns = Columns(groupSiblings: listsAsColumns)
         var rows: [[Int: String]] = []
         rows.reserveCapacity(items.count)
         for item in items {
-            var rec = Record(numbers: numbers)
+            var rec = Record(numbers: numbers, listsAsColumns: listsAsColumns)
             rec.flatten(item, prefix: "")
             var row: [Int: String] = [:]
             for (i, name) in rec.columns.enumerated() { row[columns.index(name)] = rec.values[i] }
             rows.append(row)
         }
-        var out: [[String]] = [columns.names]
+        let order = columns.order
+        var out: [[String]] = [order.map { columns.names[$0] }]
         out.reserveCapacity(rows.count + 1)
-        for r in rows { out.append((0..<columns.names.count).map { r[$0] ?? "" }) }
+        for r in rows { out.append(order.map { r[$0] ?? "" }) }
         return out
     }
 
@@ -110,25 +145,49 @@ public final class JSONWorkbook: Workbook {
         }
     }
 
+    /// Column names by id (first-seen order) and the output order. With `groupSiblings` a new
+    /// column goes after the last column sharing the longest dotted prefix — `tags.3`, first seen
+    /// in the tenth record, lands behind `tags.2`, not at the end.
     struct Columns {
         var names: [String] = []
+        private(set) var order: [Int] = []
         private var lookup: [String: Int] = [:]
+        let groupSiblings: Bool
+
+        init(groupSiblings: Bool = false) { self.groupSiblings = groupSiblings }
+
         mutating func index(_ name: String) -> Int {
             if let i = lookup[name] { return i }
+            let id = names.count
             names.append(name)
-            lookup[name] = names.count - 1
-            return names.count - 1
+            lookup[name] = id
+            if groupSiblings, let pos = insertionPoint(name) { order.insert(id, at: pos) } else { order.append(id) }
+            return id
+        }
+
+        private func insertionPoint(_ name: String) -> Int? {
+            let parts = name.split(separator: ".", omittingEmptySubsequences: false)
+            guard parts.count > 1 else { return nil }
+            for k in stride(from: parts.count - 1, through: 1, by: -1) {
+                let prefix = parts[..<k].joined(separator: ".") + "."
+                if let last = order.lastIndex(where: { names[$0].hasPrefix(prefix) }) { return last + 1 }
+            }
+            return nil
         }
     }
 
     /// A flattened record in key order.
     struct Record {
         let numbers: NumberParser
+        let listsAsColumns: Bool
         var columns: [String] = []
         var values: [String] = []
         private var lookup: [String: Int] = [:]
 
-        init(numbers: NumberParser) { self.numbers = numbers }
+        init(numbers: NumberParser, listsAsColumns: Bool = false) {
+            self.numbers = numbers
+            self.listsAsColumns = listsAsColumns
+        }
 
         func row(count: Int) -> [String] { (0..<count).map { $0 < values.count ? values[$0] : "" } }
 
@@ -151,8 +210,12 @@ public final class JSONWorkbook: Workbook {
             case .string(let s): put(name, s)
             case .number(let raw): put(name, Self.render(raw, numbers))
             case .array(let items):
-                if items.isEmpty { put(name, "") }
-                for item in items { flatten(item, prefix: prefix) }
+                if items.isEmpty { put(listsAsColumns ? name + ".1" : name, "") }
+                if listsAsColumns {
+                    for (i, item) in items.enumerated() { flatten(item, prefix: name + "." + String(i + 1)) }
+                } else {
+                    for item in items { flatten(item, prefix: prefix) }
+                }
             case .object(let fields):
                 flattenObject(fields, prefix: prefix, pathPrefix: nil, excluding: [])
             }

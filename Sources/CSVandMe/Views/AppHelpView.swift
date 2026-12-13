@@ -32,13 +32,13 @@ final class HelpNavigation: ObservableObject {
 }
 
 enum HelpSection: Hashable {
-    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, tables, sql, schema, pseudonyms, wikidata, ai, recipes, automation, save, shortcuts
+    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, tables, sql, schema, pseudonyms, wikidata, ai, recipes, automation, save, privacy, shortcuts
     case grelBasics, grel(GRELCategory), grelTemplates
 
     static let app: [HelpSection] = [.overview, .open, .view, .filter, .find, .edit, .columns, .profile,
                                      .duplicates, .compare, .tables, .sql, .schema, .pseudonyms]
-        + (AppVariant.hasWikidata ? [.wikidata] : []) + [.ai, .recipes, .automation, .save, .shortcuts]
-    /// GREL categories in the help — the Wikidata functions only in CSVandME+ (they work offline
+        + (AppVariant.hasWikidata ? [.wikidata] : []) + [.ai, .recipes, .automation, .save, .privacy, .shortcuts]
+    /// GREL categories in the help — the Wikidata functions only in CSVandMe+ (they work offline
     /// without it too, but are just clutter there).
     static let grelCategories = GRELCategory.allCases.filter { AppVariant.hasWikidata || $0 != .wikidata }
     static let grelSections: [HelpSection] = [.grelBasics] + grelCategories.map { .grel($0) } + [.grelTemplates]
@@ -64,6 +64,7 @@ enum HelpSection: Hashable {
         case .recipes: String(localized: "History & Recipes")
         case .automation: String(localized: "Automation")
         case .save: String(localized: "Save & Export")
+        case .privacy: String(localized: "Privacy")
         case .shortcuts: String(localized: "Keyboard Shortcuts")
         case .grelBasics: String(localized: "GREL Basics")
         case .grel(let c): c.title
@@ -92,6 +93,7 @@ enum HelpSection: Hashable {
         case .recipes: "list.bullet.rectangle"
         case .automation: "gearshape.2"
         case .save: "square.and.arrow.down"
+        case .privacy: "hand.raised"
         case .shortcuts: "keyboard"
         case .grelBasics: "function"
         case .grelTemplates: "wand.and.stars"
@@ -137,7 +139,7 @@ struct AppHelpView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $nav.section) {
-                Section("csv|and|me") {
+                Section(AppVariant.name) {
                     ForEach(HelpSection.app, id: \.self) { s in Label(s.title, systemImage: s.icon).tag(s) }
                 }
                 Section("GREL Expressions") {
@@ -253,7 +255,7 @@ struct AppHelpView: View {
                     HStack(spacing: 6) {
                         Text(d.localizedSignature).font(.system(.body, design: .monospaced).bold())
                         if d.isExtension {
-                            Text("csv|and|me")
+                            Text("CSVandMe")
                                 .font(.caption2)
                                 .padding(.horizontal, 5).padding(.vertical, 1)
                                 .background(Capsule().fill(Color.accentColor.opacity(0.15)))

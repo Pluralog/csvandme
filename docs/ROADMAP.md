@@ -4,8 +4,8 @@ Status: 2026-12-12 · based on commit cbd8355 (≈21,500 lines of Swift, 102 tes
 
 ## Why
 
-csv|and|me is a very fast viewer and editor with strong single tools: profile, duplicates,
-comparison, GREL, AI instruction, pseudonymization, and Wikidata in CSVandME+. CSV
+CSVandMe is a very fast viewer and editor with strong single tools: profile, duplicates,
+comparison, GREL, AI instruction, pseudonymization, and Wikidata in CSVandMe+. CSV
 professionals (data journalists, data engineers, analysts, archives, public administration)
 work **repeatably, with several files, and with broken files**. That is where the app
 falls short today:
@@ -46,7 +46,7 @@ in the base variant, byte-exact preservation on save, performance at 10 M rows.
    NSOpenPanel/NSSavePanel (folders via `canChooseDirectories`, which grants access to their
    contents), drag & drop or security-scoped bookmarks (`CMCore.Sandbox`). The app never
    writes hidden files next to the original. Every package is verified with
-   `make app SANDBOX=1`. Exceptions only in CSVandME+.
+   `make app SANDBOX=1`. Exceptions only in CSVandMe+.
 
 ---
 
@@ -61,7 +61,7 @@ in the base variant, byte-exact preservation on save, performance at 10 M rows.
 | 0.5 ✅ | Grid accessibility: accessibility elements for visible cells (`GridCellView`), headers, ruler | App Store quality, public sector/education | `GridCells.swift` |
 | 0.6 ✅ | Navigation: “Go to Row/Column…” (⌘J), freeze the left N columns (like `RowRulerView`), jump to a column by name | Wide tables are tedious today | Grid |
 | 0.7 ✅ | **New empty document** (⌘N) and **New from Clipboard** (⌥⌘N) | Nothing like this exists. `CSVDocument.init()` has no model (also a crash risk on window restoration). People often copy tables from browsers, Excel or mail | see below |
-| 0.8 ✅ | **Appearance settings** (optional; the defaults are today's Pluralog values) | Colors and borders are hard-coded in `Theme` | see below |
+| 0.8 ✅ | **Appearance settings** (optional; the defaults are the app's own values) | Colors and borders are hard-coded in `Theme` | see below |
 
 ### 0.7 in detail: new document / from clipboard
 
@@ -92,7 +92,7 @@ instead of constants and falls back to today's values:
 
 | Setting | Default (today) | Theme value |
 |---|---|---|
-| Highlight color (selection, edited marker, accent) | Pluralog red `#D14D49` | `accent`, `selectionFill`, `editedMarker` |
+| Highlight color (selection, edited marker, accent) | ruby red `#CB2C30` (CSVandMe+: emerald `#2C8722`) | `accent`, `selectionFill`, `editedMarker` |
 | Selection opacity | 16 % | `selectionFill` |
 | Grid lines: on/off, horizontal only/both, width/color | subtle, both | `gridLine` |
 | Border of the active cell (color, width) | accent | cursor frame in `GridCellView` |
@@ -275,6 +275,23 @@ Phase 6 shipped (2026-12-13). Notes:
 - Verified in the GUI (test copy): fill series, cell detail with JSON, row form navigation,
   bookmarks, live rule preview, split and unsplit. Found on the way: the hidden find bar's
   `onAppear` took the keyboard focus from the table (fixed).
+
+Follow-ups (2026-12-13): sheet choice when opening a workbook with several sheets (plus a sheet
+menu in the status bar); JSON option “Flatten all levels” (one column per list element);
+“Open in Excel/LibreOffice” removed (user decision — export covers it, and the temporary copies
+in Caches held whole tables).
+
+Release review (2026-12-13): menus regrouped by purpose (Table / Data / Analyze, no duplicates),
+toolbar with quick filter, Sort and Analyze menus and optional buttons for most tools, filter chip
+in the status bar (every active filter, each removable), status-bar statistics via right-click,
+welcome window with a sample table (new launch default), window subtitle with the detected
+format, appearance default “system”, help: complete overview, “where to find what”, privacy page,
+corrected autosave statement (CSV/TSV/TXT are autosaved in place), number & date format instead of
+“language” in the inspector, German help consistently uses “du”.
+Still open for the release (needs the developer account): signing/notarization targets,
+`PrivacyInfo.xcprivacy` (UserDefaults, file timestamps), `ITSAppUsesNonExemptEncryption`,
+version 1.0, App Store metadata and privacy policy URL; decide whether to support macOS 15 by
+gating the AI instruction behind `#available`.
 
 ## Deliberately not planned
 

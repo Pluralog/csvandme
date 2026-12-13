@@ -30,7 +30,7 @@ public struct GRELFunctionDoc: Identifiable, Sendable {
     public let summary: String
     public let example: String
     public let result: String
-    /// Not in OpenRefine, csv|and|me only.
+    /// Not in OpenRefine, CSVandMe only.
     public let isExtension: Bool
 
     /// Signature/description in the UI language (English source, German from `GRELLibrary.germanDocs`).

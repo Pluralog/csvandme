@@ -1,4 +1,4 @@
-// English help page “Wikidata & QuickStatements” — CSVandME+ only (see HelpContent.pages).
+// English help page “Wikidata & QuickStatements” — CSVandMe+ only (see HelpContent.pages).
 // The German translation is in WikidataHelp+de.swift — keep both in sync.
 extension HelpContent {
     static let wikidataPageEN: [HelpBlock] = [
@@ -33,7 +33,7 @@ extension HelpContent {
         .h("Add values"),
         .p("On a Wikidata column: choose one or more properties (e.g. instance of P31, population P1082). Each property becomes a new column; a field can contain **several values**, each with qualifiers (none, all or selected ones like P580 start time). Rank “Best” takes preferred statements, otherwise normal ones; at most 50 values per cell."),
         .h("Storage format"),
-        .p("A Wikidata cell is a small JSON starting with `{\"wd\":1`, e.g. `{\"wd\":1,\"q\":\"Berlin\",\"s\":\"m\",\"m\":[{\"id\":\"Q64\",\"l\":\"Berlin\"}]}` — `q` query, `s` status, `m` values, `c` up to three candidates, `p` property. This way reconciliation survives saving as CSV, XLSX or ODS. ⌘C copies the JSON, “Copy as Text” the labels; **“As Text (QID, Label)”** creates two plain columns for recipients without csv|and|me. In GREL: `wdIds(value)`, `wdLabels(value)`, `wdStatus(value)`, `wdQualifier(value, \"P580\")`, `wdValue(\"Q64\")`."),
+        .p("A Wikidata cell is a small JSON starting with `{\"wd\":1`, e.g. `{\"wd\":1,\"q\":\"Berlin\",\"s\":\"m\",\"m\":[{\"id\":\"Q64\",\"l\":\"Berlin\"}]}` — `q` query, `s` status, `m` values, `c` up to three candidates, `p` property. This way reconciliation survives saving as CSV, XLSX or ODS. ⌘C copies the JSON, “Copy as Text” the labels; **“As Text (QID, Label)”** creates two plain columns for recipients without CSVandMe. In GREL: `wdIds(value)`, `wdLabels(value)`, `wdStatus(value)`, `wdQualifier(value, \"P580\")`, `wdValue(\"Q64\")`."),
         .h("QuickStatements"),
         .bullets([
             "**“QuickStatements Schema…”**: item column (a Wikidata column), labels (label, description, alias per language) and statements: property = **fixed value**, **fixed QID** (with Wikidata search), **today** or a value from a column — each with qualifiers and references (e.g. P854 reference URL, P813 retrieved).",

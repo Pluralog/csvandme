@@ -45,7 +45,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Open as Table in csv|and|me</string>
+				<string>Open as Table in CSVandMe</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>openSelectionAsTable</string>
@@ -67,7 +67,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>de.pluralog.csvandme.recipe</string>
 			<key>UTTypeDescription</key>
-			<string>csv|and|me Recipe</string>
+			<string>CSVandMe Recipe</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.json</string>

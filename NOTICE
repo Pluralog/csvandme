@@ -1,12 +1,12 @@
-csv|and|me
+CSVandMe
 Copyright 2026 Pluralog
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The names "csv|and|me", "CSVandMe" and "CSVandME+" and the app icon
-(Resources/AppIcon*.png, Resources/AppIcon.icns) are not covered by the
+The names "CSVandMe" and "CSVandMe+" and the app icon
+(Resources/Icons/) are not covered by the
 license. Forks and redistributions must use a different name and icon.
 
 GREL (General Refine Expression Language) was created by the OpenRefine
-project (https://openrefine.org). csv|and|me contains its own independent
+project (https://openrefine.org). CSVandMe contains its own independent
 implementation of the language; no OpenRefine code is included.

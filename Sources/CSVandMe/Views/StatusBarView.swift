@@ -12,6 +12,7 @@ struct StatusBarView: View {
     @AppStorage("statsMinMax") private var showMinMax = false
     @AppStorage("statsQuartiles") private var showQuartiles = false
     @AppStorage("statsDistinct") private var showDistinct = false
+    @State private var showsFilters = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -51,33 +52,80 @@ struct StatusBarView: View {
                 .foregroundStyle(.orange)
                 .help("Rows with a different number of fields, an unclosed quote, mixed line endings or NUL bytes — click for details.")
             }
-            if let note = state.filterNote {
-                Text(note).foregroundStyle(Theme.accentSwiftUI).lineLimit(1)
+            if !state.activeFilters.isEmpty {
+                Button {
+                    showsFilters.toggle()
+                } label: {
+                    Label(filterChipTitle, systemImage: "line.3.horizontal.decrease.circle.fill")
+                        .lineLimit(1)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Theme.accentSwiftUI.opacity(0.14)))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.accentSwiftUI)
+                .help("Show which filters hide rows")
+                .popover(isPresented: $showsFilters, arrowEdge: .top) {
+                    ActiveFiltersView(state: state) { showsFilters = false }
+                }
             }
             Text(rowsText)
                 .foregroundStyle(state.hasActiveFilter ? Theme.accentSwiftUI : .secondary)
                 .monospacedDigit()
+            if !state.isText, state.sheetNames.count > 1 {
+                Menu {
+                    Picker("Sheet", selection: $state.sheet) {
+                        ForEach(Array(state.sheetNames.enumerated()), id: \.offset) { i, n in
+                            Text(n).tag(i)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } label: {
+                    Label(state.sheet < state.sheetNames.count ? state.sheetNames[state.sheet] : "", systemImage: "tablecells")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Switch sheet")
+            }
             Button {
                 state.toggleInspector?()
             } label: {
-                Text(formatText)
+                Label(formatText, systemImage: "slider.horizontal.3")
+                    .lineLimit(1)
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .help("Show import options (⌥⌘I)")
+            .help("Import options and history (⌥⌘I)")
         }
         .font(.system(size: 11))
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
+        .contentShape(Rectangle())
+        .contextMenu {
+            Section("Statistics in the status bar") {
+                Toggle("Characters", isOn: $showChars)
+                Toggle("Words", isOn: $showWords)
+                Toggle("Sum", isOn: $showSum)
+                Toggle("Average", isOn: $showMean)
+                Toggle("Median", isOn: $showMedian)
+                Toggle("Minimum and maximum", isOn: $showMinMax)
+                Toggle("Quartiles (Q1, Q3)", isOn: $showQuartiles)
+                Toggle("Number of distinct values", isOn: $showDistinct)
+            }
+        }
+    }
+
+    private var filterChipTitle: String {
+        let n = state.activeFilters.count
+        return n == 1 ? state.activeFilters[0].title : String(localized: "\(n) filters")
     }
 
     private var formatText: String {
-        if !state.isText, state.sheetNames.count > 1, state.sheet < state.sheetNames.count {
-            return state.sheetNames[state.sheet] + " · " + (state.dialect.hasHeader ? String(localized: "Header row") : String(localized: "no header row"))
-        }
-        if !state.isText { return state.dialect.hasHeader ? String(localized: "Header row") : String(localized: "no header row") }
+        if !state.hasImportOptions { return String(localized: "New table") }
+        if !state.isText { return state.dialect.hasHeader ? String(localized: "Header row") : String(localized: "No header row") }
         return state.dialect.summary
     }
 
@@ -110,7 +158,7 @@ struct StatusBarView: View {
         guard isIncomplete(s) else { return nil }
         let n = s.filled - s.numbers
         let cells = n == 1 ? String(localized: "1 filled cell is") : String(localized: "\(n.formatted(.number.locale(Locale.current))) filled cells are")
-        return String(localized: "\(cells) not a number and missing from sum, average and median. Is the language in the inspector (⌥⌘I) correct?")
+        return String(localized: "\(cells) not a number and missing from sum, average and median. Is the number format in the inspector (⌥⌘I) correct?")
     }
 
     private func statsLine(_ s: SelectionStats) -> Text {
@@ -126,7 +174,7 @@ struct StatusBarView: View {
         if showChars { parts.append(Text("Characters \(int(s.characters))")) }
         if showWords { parts.append(Text("Words \(int(s.words))")) }
         if showDistinct, s.filled > 0 {
-            parts.append(Text(s.distinctCapped ? "Different ≥ \(int(s.distinct))" : "Different \(int(s.distinct))"))
+            parts.append(Text(s.distinctCapped ? "Distinct ≥ \(int(s.distinct))" : "Distinct \(int(s.distinct))"))
         }
         if s.numbers > 0 {
             if s.numbers != s.filled { parts.append(Text("Numbers \(int(s.numbers))")) }
@@ -137,5 +185,55 @@ struct StatusBarView: View {
             if showQuartiles, let a = s.q1, let b = s.q3 { parts.append(calc(String(localized: "Q1 \(dbl(a)) · Q3 \(dbl(b))"))) }
         }
         return parts.dropFirst().reduce(parts[0]) { Text("\($0)  ·  \($1)") }
+    }
+}
+
+/// Popover of the filter chip: every reason why rows are hidden, each removable on its own.
+struct ActiveFiltersView: View {
+    @ObservedObject var state: DocumentState
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Rows are hidden by")
+                .font(.headline)
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(state.activeFilters) { f in
+                    HStack(spacing: 8) {
+                        Image(systemName: f.symbol)
+                            .foregroundStyle(Theme.accentSwiftUI)
+                            .frame(width: 18)
+                        Text(f.title)
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 8)
+                        Button {
+                            f.remove()
+                            if state.activeFilters.count <= 1 { dismiss() }
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                        }
+                        .buttonStyle(.plain)
+                        .focusEffectDisabled()
+                        .foregroundStyle(.secondary)
+                        .help("Remove this filter")
+                    }
+                    .padding(.vertical, 3)
+                }
+            }
+            Divider()
+            HStack {
+                Text("\(state.visibleRows.formatted()) of \(state.totalRows.formatted()) rows visible")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Remove All Filters") {
+                    state.clearAllFilters?()
+                    dismiss()
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: 340)
     }
 }

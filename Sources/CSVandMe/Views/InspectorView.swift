@@ -56,13 +56,19 @@ struct InspectorView: View {
                 }
             }
 
+            if state.hasNestedLists {
+                Section("Lists in records") {
+                    JSONListsPicker(listsAsColumns: $state.dialect.jsonListsAsColumns)
+                }
+            }
+
             Section("Import") {
                 if state.isText {
                     Picker("Character set", selection: $state.dialect.encoding) {
                         ForEach(TextEncoding.allCases, id: \.self) { Text($0.displayName).tag($0) }
                     }
                 }
-                Picker("Language", selection: $state.dialect.localeIdentifier) {
+                Picker("Number & date format", selection: $state.dialect.localeIdentifier) {
                     ForEach(Self.locales, id: \.self) { id in
                         Text(Locale.current.localizedString(forIdentifier: id) ?? id).tag(id)
                     }

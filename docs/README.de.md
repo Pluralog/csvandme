@@ -1,5 +1,5 @@
-csv|and|me
-==========
+CSVandMe – Advanced CSV Editor & Viewer
+=======================================
 
 *Deutsche Kurzübersicht für Anwenderinnen und Anwender. Englische Projektbeschreibung,
 Build-Anleitung und Mitwirken: [README.md](../README.md).
@@ -12,7 +12,9 @@ vollständig indiziert in rund 1–2 Sekunden).
 
 Öffnen:    CSV, TSV, TXT (beliebig getrennt oder feste Breite),
            XLSX, ODS, XML (generisch und Excel-2003-XML), JSON — auch
-           komprimiert (.csv.gz, .zip); geänderte Dateien neu laden
+           komprimiert (.csv.gz, .zip); bei mehreren Blättern fragt die
+           App, welches; JSON-Listen zusammengefasst oder alle Ebenen
+           flach (eine Spalte je Element); geänderte Dateien neu laden
 Neu:       leere Tabelle (⌘N) oder aus der Zwischenablage (⌥⌘N) —
            Zellen aus Excel/Numbers, HTML-Tabellen aus dem Browser, CSV-Text
 Sichern:   CSV, CSV für Excel, TSV, XLSX, ODS; Export auch als JSON,
@@ -26,7 +28,12 @@ Navigation: Gehe zu Zeile/Spalte (⌘J), Spalten fixieren, Ansicht teilen,
            eingerücktem JSON (⇧⌘I), bedingte Formatierung, VoiceOver
 Füllen:    nach unten (⌘D), Reihe fortsetzen (Zahlen, Daten, „Posten 7“),
            Wert oder fortlaufende Nummern
-Filtern:   AutoFilter, Suche und GREL-Ausdrücke über mehrere Spalten
+Filtern:   AutoFilter, Schnellfilter in der Symbolleiste, Suche und
+           GREL-Ausdrücke über mehrere Spalten; ein Filter-Chip in der
+           Statusleiste zeigt alle aktiven Filter, einzeln entfernbar
+Orientierung: Willkommensfenster mit zuletzt geöffneten Dateien und
+           Beispieltabelle; Menüs nach Zweck (Tabelle, Daten, Analyse);
+           Symbolleiste mit Menü „Analyse“ und optionalen Knöpfen
 Mehrere Tabellen: Werte nachschlagen (SVERWEIS über Schlüsselspalten),
            Dateien anhängen, Gruppieren & Zusammenfassen (auch Kreuztabelle),
            in Dateien aufteilen, Vergleich mit Spaltenzuordnung
@@ -37,16 +44,17 @@ Automatisch: Kurzbefehle (umwandeln, Rezept anwenden, Profil, Tabelle
 Rezepte:   Verlauf aller Änderungen (⌥⌘Y); wiederholbare Schritte als
            Rezept (.cmrecipe) sichern und auf die nächste Lieferung oder
            einen ganzen Ordner anwenden; OpenRefine-Verläufe lesbar
-Aussehen:  Hervorhebungsfarbe, Rahmen, Gitterlinien, Schrift, Zeilenhöhe
-           einstellbar (⌘, → Darstellung)
+Aussehen:  wie das System (Standard), hell, dunkel oder gemischt
+           (Seitenleisten dunkel, Tabelle hell); Hervorhebungsfarbe (Rubinrot, in CSVandMe+ Smaragdgrün),
+           Rahmen, Gitterlinien, Schrift, Zeilenhöhe (⌘, → Darstellung)
 Wikidata:  Spalten abgleichen, Werte holen, QuickStatements exportieren
-           (nur in CSVandME+, siehe unten)
+           (nur in CSVandMe+, siehe unten)
 
 Zwei Varianten aus demselben Code:
 - CSVandMe (App Store): ohne Wikidata, stellt keine Verbindung ins
-  Internet her. Wikidata-Spalten aus CSVandME+ werden als Text (Labels)
+  Internet her. Wikidata-Spalten aus CSVandMe+ werden als Text (Labels)
   angezeigt und beim Sichern unverändert übernommen.
-- CSVandME+: zusätzlich Menü „Wikidata“, Seitenleiste und
+- CSVandMe+: zusätzlich Menü „Wikidata“, Seitenleiste und
   QuickStatements. Eigene App (de.pluralog.csvandme.plus), lässt sich
   neben CSVandMe installieren; eigene Einstellungen.
 - Die App-Store-Variante ist für die App Sandbox vorbereitet. In der
@@ -59,7 +67,7 @@ Bauen und starten
 
     make run        # baut build/CSVandMe.app (ohne Wikidata) und öffnet sie
     make install    # ersetzt /Applications/CSVandMe.app
-    make run-plus   # baut build/CSVandMePlus.app (CSVandME+, mit Wikidata)
+    make run-plus   # baut build/CSVandMePlus.app (CSVandMe+, mit Wikidata)
     make install-plus   # ersetzt /Applications/CSVandMePlus.app
     make check      # baut beide Varianten (vor jedem Commit)
     make test       # Tests (braucht das volle Xcode)
@@ -125,7 +133,7 @@ Betrachten
 - Rechtsklick auf eine Zelle: „Nur … zeigen“ / „… ausblenden“.
 - Filter zurücksetzen: Trichter-Knopf in der Symbolleiste oder ⇧⌥⌘L;
   einzelne Spalte: Rechtsklick auf den Kopf → „Filter entfernen“ (beides
-  auch im Menü Bearbeiten).
+  auch im Menü Tabelle).
 - ⌘A markiert alles; Klick auf Zeilennummern markiert ganze Zeilen.
 
 
@@ -143,9 +151,10 @@ Bearbeiten
   kompatibel mit Excel/Numbers).
 - ⌘⌫ löscht markierte Zeilen, ⌥⌘⌫ markierte Spalten.
 - Spalten per Drag im Kopf verschieben, Titel per Rechtsklick ändern.
-- Alles ist mit ⌘Z widerrufbar. Geänderte Zellen haben ein rotes Eck.
+- Alles ist mit ⌘Z widerrufbar. Geänderte Zellen haben ein Eck in der
+  Hervorhebungsfarbe.
 
-Spalten (Rechtsklick auf den Kopf, Menüs Bearbeiten/Daten/Darstellung):
+Spalten (Rechtsklick auf den Kopf, Menüs Tabelle/Daten):
 - Spalte links/rechts einfügen (Titel gleich vergeben).
 - Ausblenden/einblenden — ausgeblendete Spalten bleiben beim Sichern
   erhalten; die Statusleiste zählt sie.
@@ -160,7 +169,7 @@ Datum, ungültige E-Mail/URL, PLZ abweichend vom üblichen Format der Spalte, ab
 Schreibweisen, Leerzeichen am Rand, Zeilenumbrüche. „Zeilen zeigen“
 blendet alle anderen aus, „Beheben mit GREL …“ schlägt eine Korrektur vor.
 
-Mit Datei vergleichen (Menü Daten): gleich benannte Spalten zweier
+Mit Datei vergleichen (Menü Analyse): gleich benannte Spalten zweier
 Dateien über Schlüsselspalte(n) oder Zeilenposition vergleichen —
 unverändert, geändert, nur hier, nur dort. „Unterschiede markieren“
 färbt geänderte Zellen blau (Tooltip: Wert dort), Bericht und neue
@@ -182,7 +191,7 @@ Fehlermeldung eintragen. Ergebnis auf Wunsch in eine neue Spalte.
 Alle 77 Funktionen mit Beispielen: Hilfe → GREL-Hilfe (⌥⌘?) oder das
 Fragezeichen im Fenster. 500.000 Zeilen dauern etwa eine Sekunde.
 
-Duplikate suchen (⇧⌘D, Menü Daten): Spalten anhaken, in denen Zeilen
+Duplikate suchen (⇧⌘D, Menü Analyse): Spalten anhaken, in denen Zeilen
 übereinstimmen müssen (vorausgewählt: markierte ganze Spalten, sonst alle).
 Vergleich: genau, unscharf (Fingerprint wie in OpenRefine: Groß/klein,
 Akzente, Satzzeichen und Wortreihenfolge egal) oder gleicher Klang
@@ -221,7 +230,7 @@ auch mehrere Bereiche mit ⌘. Auch im Rechtsklick-Menü der Zellen. Erst kommt 
   12 Werte; die Restzeit wird angezeigt). Das lokale Modell ist klein — Vorschau prüfen, besonders bei
   Datumsangaben und Zahlen.
 
-Wikidata (nur CSVandME+; Menü Wikidata, ⌥⌘W):
+Wikidata (nur CSVandMe+; Menü Wikidata, ⌥⌘W):
 - Spalte abgleichen: wie „Reconcile“ in OpenRefine über den Dienst
   wikidata-reconciliation.wmcloud.org. Typ (z. B. Stadt Q515) und
   weitere Spalten als Hinweis (z. B. „Land“ → P17) verbessern die
@@ -290,8 +299,6 @@ Sichern
   Zeichensatz, Zeilenende und BOM — „CSV für Excel“ öffnet sich per
   Doppelklick sauber in Excel (UTF-8 mit BOM, Listentrennzeichen der
   Region: Semikolon bei Dezimalkomma, sonst Komma).
-- In LibreOffice öffnen (⌥⌘L) / In Excel öffnen (⌥⌘X): unveränderte
-  XLSX/ODS direkt, sonst als ODS bzw. XLSX-Kopie.
 
 Gespeichert wird die aktuelle Sortierung; Filter blenden nur aus (beim
 Export lässt sich „Nur gefilterte Zeilen“ wählen). Zeilen oberhalb von

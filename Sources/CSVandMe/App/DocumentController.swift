@@ -11,6 +11,12 @@ final class DocumentController: NSDocumentController {
         return doc
     }
 
+    /// Any document that opens (panel, Finder, Dock, restoration) replaces the welcome window.
+    override func addDocument(_ document: NSDocument) {
+        super.addDocument(document)
+        WelcomeWindow.close()
+    }
+
     /// ⌘N. The model is set up here and not in `CSVDocument.init()`: window restoration also
     /// creates documents via `init()` and relies on `model == nil` to re-import originals.
     override func openUntitledDocumentAndDisplay(_ displayDocument: Bool) throws -> NSDocument {
@@ -42,7 +48,7 @@ final class DocumentController: NSDocumentController {
     /// New untitled document from a CSV file written by the app (the file may be deleted afterwards:
     /// the document maps a clone).
     @discardableResult
-    func openNewTable(textFile url: URL, name: String) -> NSDocument? {
+    func openNewTable(textFile url: URL, name: String, edited: Bool = true) -> NSDocument? {
         do {
             var failure: Error?
             let doc = try openNew(true) { d in
@@ -52,7 +58,7 @@ final class DocumentController: NSDocumentController {
                 doc.close()
                 throw failure
             }
-            doc.updateChangeCount(.changeDone)
+            if edited { doc.updateChangeCount(.changeDone) }
             return doc
         } catch {
             presentError(error)
@@ -110,7 +116,7 @@ final class DocumentController: NSDocumentController {
         PastedTable.text(tsv: pb.string(forType: tsvType), html: pb.string(forType: .html), plain: pb.string(forType: .string))
     }
 
-    /// Services → “Open as Table in csv|and|me”: the selected text of any app as a new table.
+    /// Services → “Open as Table in CSVandMe”: the selected text of any app as a new table.
     @objc func openSelectionAsTable(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString>) {
         guard let text = Self.table(from: pboard) else {
             error.pointee = String(localized: "The selection contains no text.") as NSString

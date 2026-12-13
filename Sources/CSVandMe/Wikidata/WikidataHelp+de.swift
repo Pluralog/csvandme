@@ -1,4 +1,4 @@
-// German help page “Wikidata & QuickStatements” — CSVandME+ only (see HelpContent.pages).
+// German help page “Wikidata & QuickStatements” — CSVandMe+ only (see HelpContent.pages).
 extension HelpContent {
     static let wikidataPageDE: [HelpBlock] = [
         .p("Das Menü **Wikidata** gleicht eine Spalte mit Wikidata ab (wie „Reconcile“ in OpenRefine), holt Werte aus Wikidata und exportiert Aussagen für **QuickStatements**. Der Abgleich landet immer in einer **neuen Spalte** — die Ausgangsspalte bleibt unverändert."),
@@ -32,7 +32,7 @@ extension HelpContent {
         .h("Werte hinzufügen"),
         .p("Auf einer Wikidata-Spalte: eine oder mehrere Properties wählen (z. B. ist ein(e) P31, Einwohnerzahl P1082). Je Property entsteht eine neue Spalte; ein Feld kann **mehrere Werte** enthalten, jeweils mit Qualifikatoren (keine, alle oder ausgewählte wie P580 Startzeitpunkt). Rang „Beste“ nimmt bevorzugte Aussagen, sonst normale; höchstens 50 Werte je Zelle."),
         .h("Speicherformat"),
-        .p("Eine Wikidata-Zelle ist ein kleines JSON, das mit `{\"wd\":1` beginnt, z. B. `{\"wd\":1,\"q\":\"Berlin\",\"s\":\"m\",\"m\":[{\"id\":\"Q64\",\"l\":\"Berlin\"}]}` — `q` Anfrage, `s` Status, `m` Werte, `c` bis zu drei Kandidaten, `p` Property. So übersteht der Abgleich Sichern als CSV, XLSX oder ODS. ⌘C kopiert das JSON, „Als Text kopieren“ die Labels; **„Als Text (QID, Label)“** legt zwei einfache Spalten für Empfänger ohne csv|and|me an. In GREL: `wdIds(value)`, `wdLabels(value)`, `wdStatus(value)`, `wdQualifier(value, \"P580\")`, `wdValue(\"Q64\")`."),
+        .p("Eine Wikidata-Zelle ist ein kleines JSON, das mit `{\"wd\":1` beginnt, z. B. `{\"wd\":1,\"q\":\"Berlin\",\"s\":\"m\",\"m\":[{\"id\":\"Q64\",\"l\":\"Berlin\"}]}` — `q` Anfrage, `s` Status, `m` Werte, `c` bis zu drei Kandidaten, `p` Property. So übersteht der Abgleich Sichern als CSV, XLSX oder ODS. ⌘C kopiert das JSON, „Als Text kopieren“ die Labels; **„Als Text (QID, Label)“** legt zwei einfache Spalten für Empfänger ohne CSVandMe an. In GREL: `wdIds(value)`, `wdLabels(value)`, `wdStatus(value)`, `wdQualifier(value, \"P580\")`, `wdValue(\"Q64\")`."),
         .h("QuickStatements"),
         .bullets([
             "**„QuickStatements-Schema …“**: Item-Spalte (eine Wikidata-Spalte), Bezeichnungen (Label, Beschreibung, Alias je Sprache) und Aussagen: Property = **fester Wert**, **feste Q-ID** (mit Wikidata-Suche), **heute** oder Wert aus einer Spalte — jeweils mit Qualifikatoren und Referenzen (z. B. P854 Referenz-URL, P813 abgerufen am).",
