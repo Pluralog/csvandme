@@ -121,12 +121,17 @@ public final class WorkbookSource {
 /// Synchronous loading + conversion — for tests and the headless conversion.
 public enum Converter {
     public static func load(_ url: URL, sheet: Int? = nil) throws -> (SourceTable, Dialect) {
+        if CompressedFile.isCompressed(url) {
+            let inner = try CompressedFile.extract(url)
+            defer { try? FileManager.default.removeItem(at: inner) }
+            return try load(inner, sheet: sheet)
+        }
         let kind = InputKind.detect(url)
         if kind == .text {
             let src = try TextSource(url: url)
             let d = src.sniffed
             let p = src.provider(for: d)
-            return (SourceTable(provider: p, fromRow: d.fromRow, hasHeader: d.hasHeader), d)
+            return (SourceTable(provider: p, fromRow: d.fromRow, hasHeader: d.hasHeader, headerRows: d.headerRows), d)
         }
         let wb = try WorkbookSource(url: url, kind: kind)
         var base = Dialect()

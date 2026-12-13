@@ -4,6 +4,26 @@ import Foundation
 /// XLSX/ODS are always UTF-8 XML.
 public enum OutputFormat: String, CaseIterable, Sendable {
     case csv, csvExcel, tsv, xlsx, ods
+    // export only (“Save As” stays with the table formats above)
+    case json, jsonLines, markdown, html, sql, fixedWidth
+
+    /// Formats a document can be saved in; the others are offered for export only.
+    public static let documentFormats: [OutputFormat] = [.csv, .csvExcel, .tsv, .xlsx, .ods]
+
+    public var isExportOnly: Bool { !Self.documentFormats.contains(self) }
+
+    /// Encoder of the export-only text formats.
+    public var textFormat: TextTableFormat? {
+        switch self {
+        case .json: .json
+        case .jsonLines: .jsonLines
+        case .markdown: .markdown
+        case .html: .html
+        case .sql: .sql
+        case .fixedWidth: .fixedWidth
+        default: nil
+        }
+    }
 
     public var displayName: String {
         switch self {
@@ -13,6 +33,7 @@ public enum OutputFormat: String, CaseIterable, Sendable {
         case .tsv: String(localized: "TSV (tab-separated)")
         case .xlsx: String(localized: "Excel workbook (.xlsx)")
         case .ods: String(localized: "OpenDocument spreadsheet (.ods)")
+        default: textFormat!.title
         }
     }
 
@@ -22,6 +43,12 @@ public enum OutputFormat: String, CaseIterable, Sendable {
         case .tsv: "tsv"
         case .xlsx: "xlsx"
         case .ods: "ods"
+        case .json: "json"
+        case .jsonLines: "jsonl"
+        case .markdown: "md"
+        case .html: "html"
+        case .sql: "sql"
+        case .fixedWidth: "txt"
         }
     }
 
@@ -31,6 +58,12 @@ public enum OutputFormat: String, CaseIterable, Sendable {
         case .tsv: "public.tab-separated-values-text"
         case .xlsx: "org.openxmlformats.spreadsheetml.sheet"
         case .ods: "org.oasis-open.opendocument.spreadsheet"
+        case .json: "public.json"
+        case .jsonLines: "public.data"
+        case .markdown: "net.daringfireball.markdown"
+        case .html: "public.html"
+        case .sql: "public.plain-text"
+        case .fixedWidth: "public.plain-text"
         }
     }
 
@@ -48,6 +81,11 @@ public enum OutputFormat: String, CaseIterable, Sendable {
         case "tsv", "tab": .tsv
         case "xlsx": .xlsx
         case "ods": .ods
+        case "json": .json
+        case "jsonl", "ndjson": .jsonLines
+        case "md", "markdown": .markdown
+        case "html", "htm": .html
+        case "sql": .sql
         default: nil
         }
     }
@@ -75,7 +113,7 @@ public enum OutputFormat: String, CaseIterable, Sendable {
             d.hasHeader = source.hasHeader
             d.localeIdentifier = source.localeIdentifier
             return d
-        case .xlsx, .ods:
+        default:
             return source
         }
     }
@@ -83,10 +121,15 @@ public enum OutputFormat: String, CaseIterable, Sendable {
 
 public enum TableWriter {
     public static func write(_ t: TableSnapshot, format: OutputFormat, dialect: Dialect, to url: URL,
+                             options: CSVOptions = CSVOptions(),
                              cancel: CancelToken? = nil, progress: ((Double) -> Void)? = nil) throws {
         switch format {
         case .csv, .csvExcel, .tsv:
-            try CSVWriter.write(t, dialect: dialect, to: url, progress: progress)
+            try CSVWriter.write(t, dialect: dialect, options: options, to: url, progress: progress)
+        case .json, .jsonLines, .markdown, .html, .sql, .fixedWidth:
+            let name = url.deletingPathExtension().lastPathComponent
+            try TextFormatWriter.write(t, format: format.textFormat!, numbers: NumberParser(dialect: dialect),
+                                       tableName: format == .sql ? SQLDatabase.tableName(name) : name, to: url, progress: progress)
         case .xlsx:
             try XLSXWriter.write(t, numbers: NumberParser(dialect: dialect), to: url, progress: progress)
         case .ods:

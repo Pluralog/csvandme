@@ -131,20 +131,49 @@ public final class SourceTable: @unchecked Sendable {
     public let provider: RowProvider
     public let firstRecord: Int
     public let hasHeader: Bool
+    /// Rows that together form the column titles (Excel tables with a group row above the titles).
+    public let headerRows: Int
 
-    public init(provider: RowProvider, fromRow: Int, hasHeader: Bool) {
+    public init(provider: RowProvider, fromRow: Int, hasHeader: Bool, headerRows: Int = 1) {
         self.provider = provider
         firstRecord = max(0, fromRow - 1)
         self.hasHeader = hasHeader
+        self.headerRows = max(1, headerRows)
     }
 
-    public var dataStart: Int { firstRecord + (hasHeader ? 1 : 0) }
+    public var dataStart: Int { firstRecord + (hasHeader ? headerRows : 0) }
     public var rowCount: Int { max(0, provider.recordCount - dataStart) }
     public var columnCount: Int { max(provider.columnCount, headers?.count ?? 0, 1) }
 
     public var headers: [String]? {
         guard hasHeader, firstRecord < provider.recordCount else { return nil }
-        return provider.fields(firstRecord)
+        guard headerRows > 1 else { return provider.fields(firstRecord) }
+        let rows = (firstRecord..<min(provider.recordCount, firstRecord + headerRows)).map { provider.fields($0) }
+        return Self.combinedTitles(rows)
+    }
+
+    /// Several title rows → one title per column: “Sales 2024 – Q1”. In upper rows an empty cell
+    /// takes the value on its left (a merged group title over several columns), but only where a
+    /// lower row has a title.
+    public static func combinedTitles(_ rows: [[String]]) -> [String] {
+        let width = rows.map(\.count).max() ?? 0
+        var grid = rows.map { $0 + [String](repeating: "", count: width - $0.count) }
+        for r in 0..<max(0, grid.count - 1) {
+            var last = ""
+            for c in 0..<width {
+                let below = grid[(r + 1)...].contains { !$0[c].trimmingCharacters(in: .whitespaces).isEmpty }
+                if !grid[r][c].trimmingCharacters(in: .whitespaces).isEmpty { last = grid[r][c] }
+                else if below { grid[r][c] = last }
+            }
+        }
+        return (0..<width).map { c in
+            var parts: [String] = []
+            for r in grid.indices {
+                let v = grid[r][c].trimmingCharacters(in: .whitespaces)
+                if !v.isEmpty && parts.last != v { parts.append(v) }
+            }
+            return parts.joined(separator: " – ")
+        }
     }
 
     @inline(__always) public func record(_ row: Int) -> Int { dataStart + row }

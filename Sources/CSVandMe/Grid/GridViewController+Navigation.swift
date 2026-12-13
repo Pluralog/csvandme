@@ -132,4 +132,14 @@ extension GridViewController {
         if let i = titles.firstIndex(where: { $0.lowercased().hasPrefix(t) }) { return i }
         return titles.firstIndex { $0.lowercased().contains(t) }
     }
+
+    // MARK: End of the table
+
+    /// Last row in view, cursor on it (“Follow End of File”).
+    func scrollToEnd() {
+        guard model.rowCount > 0 else { return }
+        let last = model.rowCount - 1
+        setSelection { $0.select(CellPos(row: last, col: $0.cursor?.col ?? 0)) }
+        table.scrollRowToVisible(last)
+    }
 }

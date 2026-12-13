@@ -59,6 +59,8 @@ public struct Dialect: Equatable, Codable, Sendable {
     /// 1-based as in LibreOffice.
     public var fromRow = 1
     public var hasHeader = true
+    /// Number of title rows (combined into one title per column).
+    public var headerRows = 1
     /// Number/date format (decimal separator, day before month). Default: the system region.
     public var localeIdentifier = Dialect.systemLocale
 

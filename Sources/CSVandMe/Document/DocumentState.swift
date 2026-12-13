@@ -26,6 +26,9 @@ final class DocumentState: ObservableObject {
     @Published var filterNote: String?
     /// Structure check of a text file (nil while indexing and for other formats).
     @Published var structure: StructureReport?
+    /// The file was changed by another program while this window has unsaved changes.
+    @Published var changedOnDisk = false
+    var reloadFromDisk: (() -> Void)?
 
     enum InspectorTab: String { case importOptions, history }
     @Published var inspectorTab = InspectorTab.importOptions

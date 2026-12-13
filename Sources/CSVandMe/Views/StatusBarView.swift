@@ -31,6 +31,16 @@ struct StatusBarView: View {
                 }
                 .foregroundStyle(.secondary)
             }
+            if state.changedOnDisk {
+                Button {
+                    state.reloadFromDisk?()
+                } label: {
+                    Label("Changed on disk — Reload", systemImage: "arrow.clockwise.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.orange)
+                .help("Another program changed the file. Reloading discards the changes in this window.")
+            }
             if let s = state.structure, s.hasIssues {
                 Button {
                     state.showStructure?()

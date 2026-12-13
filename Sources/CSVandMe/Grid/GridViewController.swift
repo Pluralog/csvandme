@@ -42,6 +42,8 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
     /// Title of the row subset shown by "Mark Differences" (removed again with the marks).
     var diffSubsetTitle: String?
     var issueSubsetTitle: String?
+    /// View → “Show Invisible Characters”: NBSP, zero-width characters, tabs and line breaks visible.
+    var showsInvisible = false
     #if WIKIDATA
     /// Wikidata: status counts per source column (bar in the header) and cell cache for drawing.
     var wdStats: [Int: WDColumnStats] = [:]
@@ -159,6 +161,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         view = container
 
         state.showStructure = { [weak self] in self?.csvShowStructure(nil) }
+        state.reloadFromDisk = { [weak self] in self?.document.csvReloadFromDisk(nil) }
         NotificationCenter.default.addObserver(self, selector: #selector(defaultsChanged),
                                                name: UserDefaults.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged),
@@ -380,6 +383,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         let cellTip: String? = nil
         #endif
         v.isEdited = !model.edits.isEmpty && model.edits.isEdited(srcRow, sc)
+        if showsInvisible { v.text = TextRepair.visualized(v.text) }
         if diffMarks.isEmpty {
             v.isDiff = false
             v.toolTip = cellTip
@@ -454,7 +458,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         case #selector(deleteSelectedRows(_:)): return !selection.isEmpty && !busy
         case #selector(csvInsertRowsAbove(_:)), #selector(csvInsertRowsBelow(_:)), #selector(csvDuplicateRows(_:)):
             return !selectedDataRows.isEmpty && !busy
-        case #selector(csvCopyWithHeaders(_:)): return !selection.isEmpty
+        case #selector(csvCopyWithHeaders(_:)), #selector(csvCopyAs(_:)): return !selection.isEmpty
         case #selector(csvShowSelectedRows(_:)): return !selectedDataRows.isEmpty && !busy
         case #selector(csvExportSelectedRows(_:)): return !selectedDataRows.isEmpty
         case #selector(deleteSelectedColumns(_:)): return !selection.isEmpty && selection.columnSet.count < model.columnCount
@@ -491,6 +495,10 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         case #selector(csvSplitIntoFiles(_:)): return model.rowCount > 0 && !busy
         case #selector(csvClearDiffMarks(_:)): return !diffMarks.isEmpty || !issueMarks.isEmpty
         case #selector(csvCheckSchema(_:)), #selector(csvSQLConsole(_:)): return model.columnCount > 0 && !busy
+        case #selector(csvFixMojibake(_:)), #selector(csvCleanInvisible(_:)): return model.rowCount > 0 && !busy
+        case #selector(csvShowInvisible(_:)):
+            item.state = showsInvisible ? .on : .off
+            return true
         case #selector(csvAITransform(_:)): return !selection.isEmpty && model.rowCount > 0 && !busy
         default: return true
         }

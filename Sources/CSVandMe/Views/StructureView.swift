@@ -7,8 +7,13 @@ struct StructureView: View {
     let report: StructureReport
     /// Number of data rows that can be shown (deviating rows + the row with the open quote).
     let affectedRows: Int
+    /// Rows with more fields than the header, and the column titles to merge into.
+    var tooManyRows = 0
+    var columnTitles: [String] = []
     var onShowRows: (() -> Void)?
+    var onMerge: ((Int) -> Void)?
     var onClose: (() -> Void)?
+    @State private var mergeColumn = 0
 
     private func n(_ v: Int) -> String { v.formatted() }
 
@@ -36,6 +41,8 @@ struct StructureView: View {
                 }
                 if report.mixedLineEndings {
                     Text("Mixed line endings: \(n(report.lf)) × LF, \(n(report.crlf)) × CRLF, \(n(report.cr)) × CR.")
+                    Text("Saving writes the same line ending everywhere (choose it in “Save As…”).")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 if report.nulBytes > 0 {
                     Text("\(n(report.nulBytes)) NUL bytes — the file may be binary or use another character set.")
@@ -46,6 +53,23 @@ struct StructureView: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
+
+            if tooManyRows > 0, onMerge != nil, !columnTitles.isEmpty {
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(n(tooManyRows)) rows have too many fields — usually a separator inside a value that wasn't quoted. Merge the extra fields back into one column:")
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack {
+                            Picker("Column:", selection: $mergeColumn) {
+                                ForEach(Array(columnTitles.enumerated()), id: \.offset) { Text($0.element).tag($0.offset) }
+                            }
+                            .frame(width: 260)
+                            Button("Merge") { onMerge?(mergeColumn) }
+                        }
+                    }
+                    .padding(4)
+                }
+            }
 
             HStack {
                 if affectedRows > 0, let onShowRows {

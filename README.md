@@ -4,8 +4,10 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
 10 million rows (830 MB) are fully indexed in 1–2 seconds and sorted in about 5 seconds.
 
 - **Open:** CSV, TSV, TXT (any separator or fixed width), XLSX, ODS, XML (generic and
-  Excel 2003 XML), JSON and JSON Lines. Character set, separator, quoting, header row and
-  number format are detected automatically.
+  Excel 2003 XML), JSON and JSON Lines — also compressed (`.csv.gz`, `.zip`). Character set,
+  separator, quoting, header row and number format are detected automatically; merged
+  spreadsheet cells are filled, several title rows can be combined. Files changed by other
+  programs reload (“Follow End of File” for growing logs).
 - **View:** sort (multiple keys, umlauts sorted next to their base letter), AutoFilter like
   Excel/LibreOffice, find & replace with regular expressions.
 - **New:** an empty table (⌘N) or a table from the clipboard (⌥⌘N) — cells copied from Excel or
@@ -19,7 +21,7 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
   spellings, stray spaces …), duplicates (exact, fuzzy fingerprint, same sound via Soundex or Cologne phonetics),
   comparison with a second file.
 - **Transform:** [GREL](https://openrefine.org/docs/manual/grelfunctions) expressions as in
-  OpenRefine (75 functions, live preview), or an instruction in your own words processed
+  OpenRefine (77 functions, live preview), or an instruction in your own words processed
   by Apple Intelligence **on device**.
 - **Several tables:** look up values in another table (VLOOKUP-style join on one or more
   key columns, exact, fuzzy or by sound), append files with columns matched by title, group &
@@ -36,7 +38,11 @@ A native macOS viewer and editor for tables, built for **very large CSV files**:
 - **Pseudonymize:** replace personal data with random IDs and restore them later from a
   key file.
 - **Save:** CSV in the detected dialect (unchanged rows are written byte for byte),
-  “CSV for Excel” (UTF-8 with BOM and the list separator of your region), TSV, XLSX, ODS.
+  “CSV for Excel” (UTF-8 with BOM and the list separator of your region), TSV, XLSX, ODS;
+  export with quoting/escape/decimal options, and as JSON, JSON Lines, Markdown, HTML, SQL or
+  fixed-width text. “Copy As” puts the selection on the clipboard in these formats.
+- **Repair:** merge rows with too many fields, fix mojibake (“KÃ¶ln” → “Köln”), remove
+  invisible characters, show them in the grid.
 
 The UI is available in **English and German** — by default the system's language, changeable
 in Settings → General → Language (after a restart). Number and date formats follow the

@@ -97,6 +97,37 @@ extension GridViewController {
     }
 }
 
+// MARK: - Repair (4.7)
+
+extension GridViewController {
+    @objc func csvFixMojibake(_ sender: Any?) {
+        repair(expression: "value.fixMojibake()", name: String(localized: "Fix Mojibake"))
+    }
+
+    @objc func csvCleanInvisible(_ sender: Any?) {
+        repair(expression: "value.cleanInvisible()", name: String(localized: "Remove Invisible Characters"))
+    }
+
+    /// A GREL repair over the selected columns (all columns without a selection) — as a recipe
+    /// step, so it is repeatable.
+    private func repair(expression: String, name: String) {
+        endEditing(commit: true)
+        // whole selected columns, otherwise all (there is always a cursor cell)
+        let whole = selection.coversFullColumns(rowCount: model.rowCount) && !selection.columnSet.isEmpty
+        let vcs = whole ? selection.columnSet.filter { $0 < model.columnCount }.sorted() : Array(0..<model.columnCount)
+        // all columns as “[]” so the recipe step fits files with other columns
+        let step = Step.transform(.init(columns: whole ? vcs.map(model.header) : [], expression: expression))
+        document.applySteps([step], actionName: name) { [weak self] err, _ in
+            if let err, let window = self?.view.window { NSAlert(error: err).beginSheetModal(for: window) }
+        }
+    }
+
+    @objc func csvShowInvisible(_ sender: Any?) {
+        showsInvisible.toggle()
+        table.reloadData()
+    }
+}
+
 // MARK: - Schema dialog
 
 @MainActor

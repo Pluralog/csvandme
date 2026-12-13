@@ -72,6 +72,10 @@ struct InspectorView: View {
                 }
                 Stepper("From row: \(state.dialect.fromRow)", value: $state.dialect.fromRow, in: 1...100_000)
                 Toggle("First row is header", isOn: $state.dialect.hasHeader)
+                if state.dialect.hasHeader {
+                    Stepper("Title rows: \(state.dialect.headerRows)", value: $state.dialect.headerRows, in: 1...5)
+                        .help(String(localized: "Several rows of titles (e.g. a group row above) are combined into one title per column."))
+                }
             }
 
             if state.isText {

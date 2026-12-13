@@ -17,7 +17,7 @@ public enum RecipeBatch {
         public let rows: Int
     }
 
-    static let inputExtensions: Set<String> = ["csv", "tsv", "tab", "txt", "xlsx", "xlsm", "ods", "xml", "json", "jsonl", "ndjson"]
+    static let inputExtensions: Set<String> = ["csv", "tsv", "tab", "txt", "xlsx", "xlsm", "ods", "xml", "json", "jsonl", "ndjson", "gz", "zip"]
 
     /// Table files directly in the folder (not in subfolders), sorted by name.
     public static func inputFiles(in folder: URL) -> [URL] {
@@ -28,6 +28,12 @@ public enum RecipeBatch {
     }
 
     public static func outputURL(for input: URL, in folder: URL, format: Format) -> URL {
+        if CompressedFile.isCompressed(input) {
+            // orders.csv.gz → orders.csv
+            let inner = input.deletingPathExtension()
+            let ext = format?.fileExtension ?? (inner.pathExtension.isEmpty ? "csv" : inner.pathExtension)
+            return folder.appendingPathComponent(inner.deletingPathExtension().lastPathComponent).appendingPathExtension(ext)
+        }
         let base = input.deletingPathExtension().lastPathComponent
         let ext: String
         if let format { ext = format.fileExtension } else {
@@ -53,7 +59,8 @@ public enum RecipeBatch {
             fmt = format
             dialect = format.dialect(basedOn: d)
         } else {
-            switch InputKind.detect(input) {
+            // “same as input”: the format of the written file follows its name (compressed: the inner file)
+            switch OutputFormat.from(extension: output.pathExtension).map({ $0 == .xlsx ? InputKind.xlsx : $0 == .ods ? .ods : .text }) ?? .text {
             case .text: fmt = .csv; dialect = d
             case .xlsx: fmt = .xlsx; dialect = OutputFormat.xlsx.dialect(basedOn: d)
             case .ods: fmt = .ods; dialect = OutputFormat.ods.dialect(basedOn: d)

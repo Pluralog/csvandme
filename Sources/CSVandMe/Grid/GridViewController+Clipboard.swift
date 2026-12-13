@@ -139,3 +139,51 @@ extension GridViewController {
         }
     }
 }
+
+// MARK: Copy as … (4.3)
+
+extension GridViewController {
+    /// Submenu “Copy As” (Edit menu and cell context menu); `representedObject` = format.
+    static func copyAsMenu() -> NSMenu {
+        let m = NSMenu(title: String(localized: "Copy As"))
+        let items: [(String, String)] = [
+            (String(localized: "CSV"), TextTableFormat.csv.rawValue),
+            (String(localized: "TSV with Column Titles"), TextTableFormat.tsv.rawValue),
+            (String(localized: "Markdown Table"), TextTableFormat.markdown.rawValue),
+            (String(localized: "JSON"), TextTableFormat.json.rawValue),
+            (String(localized: "JSON Lines"), TextTableFormat.jsonLines.rawValue),
+            (String(localized: "HTML Table"), TextTableFormat.html.rawValue),
+            (String(localized: "SQL INSERT"), TextTableFormat.sql.rawValue),
+            (String(localized: "SQL IN List"), "sqlIn"),
+        ]
+        for (title, key) in items {
+            let i = NSMenuItem(title: title, action: #selector(csvCopyAs(_:)), keyEquivalent: "")
+            i.representedObject = key
+            m.addItem(i)
+        }
+        return m
+    }
+
+    @objc func csvCopyAs(_ sender: Any?) {
+        endEditing(commit: true)
+        guard let key = (sender as? NSMenuItem)?.representedObject as? String else { return }
+        let block = selectedBlock()
+        guard !block.isEmpty else { NSSound.beep(); return }
+        let cols = selection.ranges.map(\.cols)
+        let c0 = cols.map(\.lowerBound).min()!, c1 = cols.map(\.upperBound).max()!
+        let headers = (c0...c1).map(model.header)
+        let np = NumberParser(dialect: model.dialect)
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        if key == "sqlIn" {
+            pb.setString(TableEncoder.sqlInList(block.flatMap { $0 }, numbers: np), forType: .string)
+            return
+        }
+        guard let format = TextTableFormat(rawValue: key) else { return }
+        let name = SQLDatabase.tableName((document.displayName as NSString).deletingPathExtension)
+        let text = TableEncoder.string(format, headers: headers, rows: block, numbers: np, tableName: name)
+        pb.setString(text, forType: .string)
+        // rich paste into Mail, Pages, Word …
+        if format == .html { pb.setString(text, forType: .html) }
+    }
+}

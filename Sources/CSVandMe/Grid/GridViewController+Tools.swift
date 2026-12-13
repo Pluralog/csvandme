@@ -578,6 +578,25 @@ extension GridViewController {
 
 extension GridViewController {
     /// Data rows (source indices) named in the structure report.
+    /// Structure repair: extra fields back into one column; columns beyond the header that are empty
+    /// afterwards are removed — one undo step.
+    func mergeExtraFields(rows: [Int32], expected: Int, column: Int) {
+        let sep = String(UnicodeScalar(model.dialect.primarySeparator))
+        let changes = StructureRepair.mergeExtraFields(model.source, rows: rows, expected: expected, column: column, separator: sep)
+        guard !changes.isEmpty else { return }
+        let name = String(localized: "Merge Extra Fields")
+        document.undoGroup(name) {
+            document.setCells(changes, actionName: name)
+            let extra = model.columns.filter { $0 >= expected }
+            let empty = extra.filter { c in (0..<model.dataRowCount).allSatisfy { model.sourceValue($0, c).isEmpty } }
+            if !empty.isEmpty {
+                let remove = Set(empty)
+                document.setColumns(model.columns.filter { !remove.contains($0) }, actionName: name)
+            }
+        }
+        document.updateStructureAfterRepair()
+    }
+
     func structureRows(_ r: StructureReport) -> Set<Int32> {
         let start = model.source.dataStart
         var rows = Set<Int32>()
@@ -591,7 +610,20 @@ extension GridViewController {
         guard let report = document.structureReport else { NSSound.beep(); return }
         let rows = structureRows(report)
         var view = StructureView(report: report, affectedRows: rows.count)
+        // rows with more fields than the header (merge only for plain separated files)
+        let expected = report.expectedFields
+        let tooMany = report.checksFields && expected > 0
+            ? rows.filter { Int($0) < model.source.rowCount && model.source.row(Int($0)).count > expected }.sorted() : []
+        view.tooManyRows = tooMany.count
+        view.columnTitles = (0..<expected).map { model.title(forSource: $0) }
         let host = NSHostingController(rootView: view)
+        if !tooMany.isEmpty {
+            view.onMerge = { [weak self, weak host] col in
+                guard let self, let host else { return }
+                self.dismiss(host)
+                self.mergeExtraFields(rows: tooMany, expected: expected, column: col)
+            }
+        }
         view.onClose = { [weak self, weak host] in if let host { self?.dismiss(host) } }
         view.onShowRows = { [weak self, weak host] in
             guard let self, let host else { return }

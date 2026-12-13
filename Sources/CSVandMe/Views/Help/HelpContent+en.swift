@@ -34,11 +34,14 @@ extension HelpContent {
             .bullets([
                 "**Character set** and **language** (number and date format).",
                 "**From row** — rows before it are skipped (e.g. title rows above the table).",
-                "**First row is header.**",
+                "**First row is header** and **title rows** — several rows of titles (e.g. a group row “Sales 2024” above “Q1”, “Q2”) become one title per column: “Sales 2024 – Q1”. When saving, the combined titles replace the title rows.",
                 "**Separated** (tab, comma, semicolon, space, custom character) or **fixed width**.",
                 "**Quoted fields as text** — “00123” stays text instead of becoming a number.",
                 "For XLSX/ODS/JSON with several sheets, the **sheet** is chosen here.",
             ]),
+            .p("**Spreadsheets:** empty rows and columns at the edges are left out (a table that starts at C4), and **merged cells** are filled — a “Region” cell merged over five rows applies to all five."),
+            .p("**Compressed files:** a `.csv.gz` or a `.zip` with a table inside (CSV, TSV, XLSX …) opens directly; like XLSX it is treated as imported, so ⌘S asks for a new name. Also in “Apply Recipe to Folder”."),
+            .p("**Changes by other programs:** if the file changes on disk (a log that grows, a script that rewrites the export), an unchanged table reloads automatically; with your own changes, “Changed on disk — Reload” appears in the status bar. View → **Follow End of File** jumps to the last row after every reload. File → **Reload from Disk** reads it again on request."),
             .example("Web analytics export with garbled umlauts", [
                 "Open the file — UTF-16 is detected automatically.",
                 "If it still looks wrong: ⌥⌘I → set the character set to “UTF-16” or “Windows-1252”.",
@@ -52,6 +55,7 @@ extension HelpContent {
             ]),
             .h("Structure check"),
             .p("While a CSV/TSV/TXT file is read, the app checks its structure: rows whose number of fields differs from the header row (a missing or extra separator), a quote that is never closed (it swallows the rest of the file), mixed line endings and NUL bytes. If something is found, **“Structure problems”** appears in the status bar — click it (or Data → **Check Structure…**) for the details and **“Show Affected Rows”**. Blank lines don't count; with “Merge delimiters” or fixed width the field count is not checked."),
+            .p("**Repair:** rows with too many fields (usually a separator inside a value that wasn't quoted) can be fixed in the report: choose the column the extra fields belong to and **“Merge”** — empty surplus columns disappear afterwards. Mixed line endings are unified when saving. Data → **Repair** also has **“Fix Mojibake”** (“KÃ¶ln” → “Köln”: UTF-8 that was read as Windows-1252) and **“Remove Invisible Characters”** (zero-width spaces, soft hyphens, BOM; non-breaking spaces become normal spaces) — for the selected columns or all, as repeatable recipe steps (GREL `fixMojibake()`, `cleanInvisible()`). View → **Show Invisible Characters** marks them in the cells: · special space, ¬ invisible character, → tab, ⏎ line break."),
             .h("XML and JSON"),
             .p("Both are shown as a simplified table. In **XML**, the most frequent repeated element becomes the row, child elements and attributes (`@name`) become columns; Excel 2003 XML is read sheet by sheet."),
             .p("In **JSON**, every list of objects becomes its own **sheet** — the largest first, choose under ⌥⌘I. Remaining top-level fields (e.g. source, date, count) are in the sheet “Other fields”."),
@@ -138,6 +142,7 @@ extension HelpContent {
                 "Inserted rows stay in place — even after filtering and “Clear Sort”. A new sort orders them like all others.",
                 "**Change a column title:** right-click the header.",
                 "Everything can be undone with **⌘Z**; changed cells have a red corner.",
+                "**Copy As** (Edit menu or right-click a cell): the selection as CSV, TSV with column titles, Markdown table, JSON, JSON Lines, HTML table (pastes as a table into Mail or Pages), SQL INSERT, or an **SQL IN list** — `('a', 'b')` of the distinct values, handy for queries.",
             ]),
         ],
         .columns: [
@@ -288,7 +293,8 @@ extension HelpContent {
             .bullets([
                 "**CSV/TSV/TXT:** ⌘S overwrites in the detected format (same character set, separator, line endings). Unchanged rows are written byte for byte.",
                 "**XLSX/ODS/XML/JSON** are never overwritten: ⌘S asks for a new name.",
-                "**Export (⇧⌘E):** choose the format, for CSV also separator, character set, line ending, BOM. “CSV for Excel” opens cleanly in Excel by double-click: UTF-8 with BOM and the list separator of your region — a semicolon where numbers use a decimal comma (e.g. Germany, France), otherwise a comma. Optionally “Only filtered rows”.",
+                "**Export (⇧⌘E):** choose the format and, for CSV, the separator. Under **Advanced Options** (the app remembers whether they are open): character set, line ending, BOM, **quotes** (where needed, all fields, all except numbers, never), **quotes inside values** (doubled `\"\"` or backslash `\\\"`) and the **decimal separator** (as in the table, point, comma). “CSV for Excel” opens cleanly in Excel by double-click: UTF-8 with BOM and the list separator of your region — a semicolon where numbers use a decimal comma (e.g. Germany, France), otherwise a comma. Optionally “Only filtered rows” and “Only visible columns”.",
+                "**More export formats:** JSON (a list of objects; numbers as numbers, empty cells as null), JSON Lines, Markdown table, HTML table, SQL (`CREATE TABLE` + `INSERT`, the table named after the file) and text with fixed width. These are export formats — “Save As” keeps the table formats.",
                 "**Open in LibreOffice (⌥⌘L) / Open in Excel (⌥⌘X).** For changed tables a copy (XLSX/ODS) is placed in the app's cache folder; the app deletes copies older than one hour at launch and quit.",
             ]),
             .h("Formulas in CSV files"),

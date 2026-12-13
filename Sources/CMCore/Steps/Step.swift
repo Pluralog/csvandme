@@ -23,6 +23,7 @@ public enum Step: Equatable, Sendable {
     /// new column right of the single column).
     public struct Transform: Codable, Equatable, Sendable {
         public enum OnError: String, Codable, Sendable { case keep, blank, message }
+        /// Empty = all columns of the table (repairs like `fixMojibake()` over everything).
         public var columns: [String]
         public var expression: String
         public var onError: OnError
@@ -270,6 +271,7 @@ extension Step {
             if let n = t.newColumn {
                 return String(localized: "New column “\(n)” from \(Self.list(t.columns)): \(Self.short(t.expression))")
             }
+            if t.columns.isEmpty { return String(localized: "Transform all columns: \(Self.short(t.expression))") }
             return String(localized: "Transform \(Self.list(t.columns)): \(Self.short(t.expression))")
         case .addColumn(let a):
             if let e = a.expression { return String(localized: "Add column “\(a.title)”: \(Self.short(e))") }

@@ -272,6 +272,16 @@ public enum GRELLibrary {
             if case .array(let x) = a[0] { return .array(x.reversed()) }
             return .string(String(str(ev, a[0]).reversed()))
         },
+        f("fixMojibake", .text, "fixMojibake(s)",
+          "Repairs text whose UTF-8 was read as Windows-1252 (“cafÃ©” → “café”); other text stays unchanged.",
+          "\"cafÃ©\".fixMojibake()", "café", ext: true, args: 1...1) { ev, a in
+            .string(TextRepair.fixMojibake(str(ev, a[0])))
+        },
+        f("cleanInvisible", .text, "cleanInvisible(s)",
+          "Removes invisible characters (zero-width space, soft hyphen, BOM, direction marks); non-breaking and other special spaces become normal spaces.",
+          "\"New\\u00A0York\\u200B\".cleanInvisible()", "New York", ext: true, args: 1...1) { ev, a in
+            .string(TextRepair.cleanInvisible(str(ev, a[0])))
+        },
         f("padLeft", .text, "padLeft(s, length, char?)", "Pads on the left up to the length (default: \"0\") — e.g. postal codes.",
           "\"2134\".padLeft(5)", "02134", ext: true, args: 2...3) { ev, a in
             let s = str(ev, a[0]), p = a.count > 2 ? str(ev, a[2]) : "0"

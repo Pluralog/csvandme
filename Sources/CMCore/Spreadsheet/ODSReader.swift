@@ -27,7 +27,7 @@ public final class ODSWorkbook: Workbook {
             loadedWith = numbers.decimal
         }
         guard let loaded, index < loaded.count else { return [] }
-        return loaded[index]
+        return loaded[index].trimmedGrid()
     }
 
     final class NamesHandler: SAXHandler {
@@ -41,6 +41,7 @@ public final class ODSWorkbook: Workbook {
 
     final class ContentHandler: SAXHandler {
         var sheets: [[[String]]] = []
+        private var merged: [MergedRange] = []
         private let numbers: NumberParser
         private var rows: [[String]] = []
         private var pendingEmptyRows = 0
@@ -63,6 +64,7 @@ public final class ODSWorkbook: Workbook {
             switch e {
             case "table" where namespaceURI?.contains("table") ?? true:
                 rows = []
+                merged = []
                 pendingEmptyRows = 0
             case "table-row":
                 row = []
@@ -74,6 +76,12 @@ public final class ODSWorkbook: Workbook {
                 paragraphs = 0
                 cellRepeat = Self.attr(a, "number-columns-repeated").flatMap(Int.init) ?? 1
                 typedValue = nil
+                let cs = Self.attr(a, "number-columns-spanned").flatMap(Int.init) ?? 1
+                let rs = Self.attr(a, "number-rows-spanned").flatMap(Int.init) ?? 1
+                if e == "table-cell" && (cs > 1 || rs > 1) {
+                    let r = rows.count + pendingEmptyRows, c = row.count + pendingEmptyCells
+                    merged.append(MergedRange(r0: r, c0: c, r1: r + rs - 1, c1: c + cs - 1))
+                }
                 switch Self.attr(a, "value-type") ?? "" {
                 case "float":
                     if let v = Self.attr(a, "value").flatMap(Double.init) { typedValue = numbers.format(v) }
@@ -129,6 +137,7 @@ public final class ODSWorkbook: Workbook {
                     rows.append(contentsOf: repeatElement(row, count: min(rowRepeat, maxRepeat)))
                 }
             case "table" where namespaceURI?.contains("table") ?? true:
+                rows.fillMerged(merged)
                 sheets.append(rows)
             default: break
             }

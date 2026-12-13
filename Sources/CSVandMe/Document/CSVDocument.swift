@@ -29,6 +29,10 @@ final class CSVDocument: NSDocument {
     var tableSchema: TableSchema?
     /// Last query of the SQL console.
     var lastSQL: String?
+    /// Watches the file for changes by other programs (`FileWatcher.swift`).
+    var fileWatcher: FileWatcher?
+    /// View → “Follow End of File”: after reloading, scroll to the last row (growing logs).
+    var followsFile = false
 
     var state: DocumentState!
     weak var grid: GridViewController?
@@ -54,8 +58,10 @@ final class CSVDocument: NSDocument {
     /// Called by DocumentController right after opening (the initializer cannot be overridden in
     /// Swift).
     func didOpen(from url: URL) {
-        if !inputKind.isOverwritable {
-            importedName = url.deletingPathExtension().lastPathComponent
+        if !inputKind.isOverwritable || openedCompressed {
+            var name = url.deletingPathExtension()
+            if openedCompressed && !name.pathExtension.isEmpty { name = name.deletingPathExtension() }
+            importedName = name.lastPathComponent
             originalURL = url
             fileURL = nil
             fileType = Self.csvType
@@ -72,7 +78,22 @@ final class CSVDocument: NSDocument {
 
     // MARK: Lesen
 
+    /// Opened from a .gz/.zip: read like an import (never written back into the archive).
+    private(set) var openedCompressed = false
+
     override func read(from url: URL, ofType typeName: String) throws {
+        if CompressedFile.isCompressed(url) {
+            let inner = try CompressedFile.extract(url)
+            // the document maps a clone (text) or has read everything (workbooks): delete right away
+            defer { try? FileManager.default.removeItem(at: inner) }
+            openedCompressed = true
+            try readContents(inner)
+            return
+        }
+        try readContents(url)
+    }
+
+    private func readContents(_ url: URL) throws {
         let kind = InputKind.detect(url)
         inputKind = kind
         // The sandbox only grants access to the chosen file, not to the sidecar next to it.
@@ -106,7 +127,7 @@ final class CSVDocument: NSDocument {
         saveDialect = nil
         saveFormat = format
         let p = ts.provider(for: d, quickLimit: 5000)
-        model = TableModel(source: SourceTable(provider: p, fromRow: d.fromRow, hasHeader: d.hasHeader), dialect: d)
+        model = TableModel(source: SourceTable(provider: p, fromRow: d.fromRow, hasHeader: d.hasHeader, headerRows: d.headerRows), dialect: d)
     }
 
     // MARK: New documents
@@ -157,7 +178,7 @@ final class CSVDocument: NSDocument {
 
     private func makeWorkbookModel(_ wb: WorkbookSource, sheet: Int, dialect d: Dialect) throws -> TableModel {
         let rows = try wb.rows(sheet: sheet, numbers: NumberParser(dialect: d))
-        let src = SourceTable(provider: ArrayRowProvider(rows: rows), fromRow: d.fromRow, hasHeader: d.hasHeader)
+        let src = SourceTable(provider: ArrayRowProvider(rows: rows), fromRow: d.fromRow, hasHeader: d.hasHeader, headerRows: d.headerRows)
         return TableModel(source: src, dialect: d)
     }
 
@@ -210,6 +231,8 @@ final class CSVDocument: NSDocument {
     }
 
     override func close() {
+        fileWatcher?.stop()
+        fileWatcher = nil
         historyObservers.forEach(NotificationCenter.default.removeObserver)
         historyObservers = []
         restoredScope?.stopAccessingSecurityScopedResource()
@@ -227,6 +250,7 @@ final class CSVDocument: NSDocument {
         let wc = DocumentWindowController(document: self)
         addWindowController(wc)
         observeUndoGroups()
+        startWatching()
         startFullIndexIfNeeded()
         updateStructure()
     }
@@ -239,6 +263,11 @@ final class CSVDocument: NSDocument {
 
     private func updateStructure() {
         state.structure = structureReport
+    }
+
+    /// The report describes the file; after repairing the rows the banner would mislead.
+    func updateStructureAfterRepair() {
+        state.structure = nil
     }
 
     override func revert(toContentsOf url: URL, ofType typeName: String) throws {
@@ -318,7 +347,7 @@ final class CSVDocument: NSDocument {
             switch source {
             case .text(let ts):
                 let p = ts.provider(for: d, quickLimit: 5000)
-                model = TableModel(source: SourceTable(provider: p, fromRow: d.fromRow, hasHeader: d.hasHeader), dialect: d)
+                model = TableModel(source: SourceTable(provider: p, fromRow: d.fromRow, hasHeader: d.hasHeader, headerRows: d.headerRows), dialect: d)
                 // saving follows the new interpretation (separator/encoding)
                 saveDialect = nil
             case .workbook(let wb):
@@ -572,11 +601,23 @@ final class CSVDocument: NSDocument {
     override func writableTypes(for saveOperation: NSDocument.SaveOperationType) -> [String] {
         var types = [Self.csvType, "public.tab-separated-values-text",
                      "org.openxmlformats.spreadsheetml.sheet", "org.oasis-open.opendocument.spreadsheet"]
+        if saveOperation == .saveToOperation {
+            for f in OutputFormat.allCases where !types.contains(f.typeIdentifier) { types.append(f.typeIdentifier) }
+        }
         if let t = fileType, !types.contains(t), inputKind == .text { types.append(t) }
         return types
     }
 
     override var shouldRunSavePanelWithAccessoryView: Bool { false }
+
+    /// Operation of the save panel being prepared (“Export” offers more formats than “Save As”).
+    private var panelOperation: NSDocument.SaveOperationType = .saveAsOperation
+
+    override func runModalSavePanel(for saveOperation: NSDocument.SaveOperationType, delegate: Any?,
+                                    didSave didSaveSelector: Selector?, contextInfo: UnsafeMutableRawPointer?) {
+        panelOperation = saveOperation
+        super.runModalSavePanel(for: saveOperation, delegate: delegate, didSave: didSaveSelector, contextInfo: contextInfo)
+    }
 
     override func prepareSavePanel(_ savePanel: NSSavePanel) -> Bool {
         let initial: OutputFormat
@@ -586,7 +627,8 @@ final class CSVDocument: NSDocument {
             initial = saveFormat
         }
         let acc = SaveAccessory(panel: savePanel, format: initial, sourceDialect: saveDialect ?? dialect,
-                                isFiltered: model.isFiltered)
+                                isFiltered: model.isFiltered, hasHiddenColumns: !model.hiddenColumns.isEmpty,
+                                exporting: panelOperation == .saveToOperation)
         saveAccessory = acc
         savePanel.isExtensionHidden = false
         savePanel.canSelectHiddenExtension = true
@@ -641,9 +683,17 @@ final class CSVDocument: NSDocument {
                         originalContentsURL absoluteOriginalContentsURL: URL?) throws {
         // The main thread is still blocked here → reading the model is safe.
         let (fmt, d, onlyFiltered) = target(for: saveOperation, typeName: typeName)
-        let snap = model.snapshot(onlyVisible: onlyFiltered)
+        let exporting = saveOperation == .saveToOperation || saveOperation == .saveAsOperation
+        let acc = exporting ? saveAccessory : nil
+        var snap = model.snapshot(onlyVisible: onlyFiltered)
+        if acc?.onlyVisibleColumns == true {
+            snap = TableSnapshot(source: snap.source, dialect: snap.dialect, columns: model.columns,
+                                 headers: snap.headers == nil ? nil : (0..<model.columnCount).map(model.header),
+                                 edits: snap.edits, rows: snap.rows)
+        }
+        let options = acc?.options ?? CSVOptions()
         unblockUserInteraction()
-        try TableWriter.write(snap, format: fmt, dialect: d, to: url)
+        try TableWriter.write(snap, format: fmt, dialect: d, to: url, options: options)
     }
 
     override func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,
@@ -664,6 +714,7 @@ final class CSVDocument: NSDocument {
                 self.writeSidecar(next: url)
             }
             if saveOperation == .saveAsOperation {
+                self.startWatching()
                 // After “Save As” (panel or title bar popover) the new file is the source for ⌘S,
                 // in the format it was written in.
                 self.saveFormat = acc?.format ?? used.0
@@ -718,6 +769,10 @@ final class CSVDocument: NSDocument {
         case #selector(openInExcel(_:)): return ExternalApp.excel.url != nil
         case #selector(openInLibreOffice(_:)): return ExternalApp.libreOffice.url != nil
         case #selector(saveRecipe(_:)): return history.hasRepeatableSteps
+        case #selector(csvReloadFromDisk(_:)): return fileURL != nil
+        case #selector(csvFollowFile(_:)):
+            (item as? NSMenuItem)?.state = followsFile ? .on : .off
+            return fileURL != nil
         case #selector(csvApplyRecipe(_:)): return !isIndexing
         case #selector(toggleHeaderRow(_:)):
             (item as? NSMenuItem)?.state = dialect.hasHeader ? .on : .off

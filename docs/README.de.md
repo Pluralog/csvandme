@@ -11,10 +11,14 @@ auch sehr großer CSV-Dateien (getestet: 10 Mio. Zeilen / 830 MB,
 vollständig indiziert in rund 1–2 Sekunden).
 
 Öffnen:    CSV, TSV, TXT (beliebig getrennt oder feste Breite),
-           XLSX, ODS, XML (generisch und Excel-2003-XML), JSON
+           XLSX, ODS, XML (generisch und Excel-2003-XML), JSON — auch
+           komprimiert (.csv.gz, .zip); geänderte Dateien neu laden
 Neu:       leere Tabelle (⌘N) oder aus der Zwischenablage (⌥⌘N) —
            Zellen aus Excel/Numbers, HTML-Tabellen aus dem Browser, CSV-Text
-Sichern:   CSV, CSV für Excel, TSV, XLSX, ODS
+Sichern:   CSV, CSV für Excel, TSV, XLSX, ODS; Export auch als JSON,
+           JSON Lines, Markdown, HTML, SQL, feste Breite; „Kopieren als …“
+Reparieren: überzählige Felder zusammenführen, Zeichensalat (Ã¤ → ä),
+           unsichtbare Zeichen entfernen
 Prüfen:    Strukturprüfung beim Einlesen (abweichende Feldanzahl, offene
            Anführungszeichen, gemischte Zeilenenden), Spaltenprofil, Duplikate
 Navigation: Gehe zu Zeile/Spalte (⌘J), Spalten fixieren, VoiceOver
@@ -169,7 +173,7 @@ angewendet, mit Live-Vorschau und Zähler für Änderungen und Fehler.
 „Vorlagen“ enthält fertige Umwandlungen (Datum, Zahlen, Leerzeichen,
 Domain aus URL …). Bei Fehlern: Original behalten, leeren oder
 Fehlermeldung eintragen. Ergebnis auf Wunsch in eine neue Spalte.
-Alle 75 Funktionen mit Beispielen: Hilfe → GREL-Hilfe (⌥⌘?) oder das
+Alle 77 Funktionen mit Beispielen: Hilfe → GREL-Hilfe (⌥⌘?) oder das
 Fragezeichen im Fenster. 500.000 Zeilen dauern etwa eine Sekunde.
 
 Duplikate suchen (⇧⌘D, Menü Daten): Spalten anhaken, in denen Zeilen

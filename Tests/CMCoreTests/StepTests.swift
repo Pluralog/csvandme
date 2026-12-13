@@ -79,6 +79,13 @@ final class StepTests: XCTestCase {
         XCTAssertEqual(table(m).dropFirst().map { $0[0] }, ["BEN", "bEN"])
     }
 
+    func testTransformAllColumns() throws {
+        let m = model("a,b\nKÃ¶ln,x\u{00A0}y\n")
+        try StepRunner.apply([.transform(.init(columns: [], expression: "value.fixMojibake().cleanInvisible()"))], to: m)
+        XCTAssertEqual(table(m)[1], ["Köln", "x y"])
+        XCTAssertEqual(Step.transform(.init(columns: [], expression: "value")).requiredColumns, [])
+    }
+
     func testMissingColumnThrows() {
         let m = model(people)
         XCTAssertThrowsError(try StepRunner.apply(.rename(.init(column: "Nope", to: "X")), to: m)) { e in

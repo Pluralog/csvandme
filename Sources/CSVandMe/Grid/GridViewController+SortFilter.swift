@@ -210,6 +210,10 @@ extension GridViewController {
         m.addItem(menuItem(String(localized: "Cut"), #selector(cut(_:)), nil))
         m.addItem(menuItem(String(localized: "Copy"), #selector(copy(_:)), nil))
         m.addItem(menuItem(String(localized: "Copy with Column Titles"), #selector(csvCopyWithHeaders(_:)), nil))
+        let copyAs = NSMenuItem(title: String(localized: "Copy As"), action: nil, keyEquivalent: "")
+        copyAs.submenu = Self.copyAsMenu()
+        for i in copyAs.submenu!.items { i.target = self }
+        m.addItem(copyAs)
         m.addItem(menuItem(String(localized: "Paste"), #selector(paste(_:)), nil))
         m.addItem(menuItem(String(localized: "Clear Contents"), #selector(delete(_:)), nil))
         m.addItem(.separator())

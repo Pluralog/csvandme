@@ -210,25 +210,37 @@ Phase 3 shipped (2026-12-12). Deviations from the plan:
 
 ## Phase 4 – Import/export for professionals
 
-- 4.1 Export options in `SaveAccessory`: quoting (minimal / all / non-numeric / never),
+- 4.1 ✅ Export options in `SaveAccessory`: quoting (minimal / all / non-numeric / never),
   escape style (`""` vs `\"`), line ending (LF/CRLF; `Dialect.lineEnding` exists but isn't
   selectable), decimal separator, date format, “visible rows/columns only” (`exportRows`
   exists for duplicates).
-- 4.2 More output formats: **JSON (array of objects), JSON Lines, Markdown table, SQL
+- 4.2 ✅ More output formats: **JSON (array of objects), JSON Lines, Markdown table, SQL
   `INSERT`/`CREATE TABLE`, HTML table**, fixed width. Parquet only on demand, as a separate
   spike (Thrift metadata + Snappy/ZSTD would have to be implemented in-house).
-- 4.3 Copy as… (Markdown, JSON, SQL `IN` list, TSV with header) in the context menu.
-- 4.4 Import: combine multi-row Excel headers, fill merged cells, trim empty edge
+- 4.3 ✅ Copy as… (Markdown, JSON, SQL `IN` list, TSV with header) in the context menu.
+- 4.4 ✅ Import: combine multi-row Excel headers, fill merged cells, trim empty edge
   rows/columns; compressed files (`.csv.gz`, `.zip` with one CSV; `ZipReader` exists, gzip
   via `Compression`).
 - 4.5 Streaming for large XLSX/JSON (shared strings + row offsets instead of `[[String]]`),
   only once users report XLSX files with > ~1 M rows.
-- 4.6 **Watch/reload:** notice when the file changes on disk (`NSFilePresenter`, works in the
+- 4.6 ✅ **Watch/reload:** notice when the file changes on disk (`NSFilePresenter`, works in the
   sandbox for the opened file), “Reload”; tail mode for growing log files (index only the
   appended part).
-- 4.7 Repair tools (use 0.3): fix mojibake (`Ã¤` → `ä`, double-decoded UTF-8), normalize
+- 4.7 ✅ Repair tools (use 0.3): fix mojibake (`Ã¤` → `ä`, double-decoded UTF-8), normalize
   line endings, merge shifted fields (too many fields), show/remove invisible characters
   (NBSP, zero-width, BOM in the middle of the file).
+
+Phase 4 shipped (2026-12-13) except 4.5 (streaming XLSX/JSON — still waiting for demand) and
+Parquet. Deviations from the plan:
+- Export-only formats appear in “Export” but not in “Save As” (the document stays a table file).
+- The date format is not an export option (dates are written as they are; GREL converts them).
+- Title rows are combined in the inspector (“Title rows: n”); empty edge rows/columns of
+  spreadsheets are always trimmed, merged cells always filled.
+- Following a growing file re-reads and re-indexes it completely (fast enough: 10 M rows in
+  1–2 s) instead of indexing only the appended part.
+- Mojibake/invisible-character repair are GREL functions, so they are recipe steps; mixed line
+  endings are unified by saving (the report says so); merging surplus fields is offered in the
+  structure report.
 
 ## Phase 5 – Automation and integration
 
@@ -265,7 +277,7 @@ Phase 3 shipped (2026-12-12). Deviations from the plan:
 | 2 | 0.1 Refactor + 0.2 column overlay | prerequisite | medium |
 | 3 ✅ | Phase 1 steps/recipes | unique selling point | large |
 | 4 ✅ | 2.1 Join + 2.2 append | very high | medium |
-| 5 | 4.1–4.3 Export options/formats/copy as | high, visible quickly | small |
+| 5 ✅ | 4.1–4.3 Export options/formats/copy as | high, visible quickly | small |
 | 6 ✅ | 3.1 SQL console | high for technical users | medium |
 | 7 | 5.2 Quick Look | reach | medium |
 | 8 ✅ | 2.3 Grouping, 3.2 schema validation | high for analysis/open data | medium |

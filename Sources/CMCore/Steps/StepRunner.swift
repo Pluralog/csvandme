@@ -203,12 +203,13 @@ public enum StepRunner {
     // MARK: Steps
 
     static func transform(_ t: Step.Transform, _ model: TableModel, _ cancel: CancelToken?) throws -> Outcome {
-        let cols = try t.columns.map { try column($0, model) }
+        let cols = t.columns.isEmpty ? model.columns : try t.columns.map { try column($0, model) }
+        let names = t.columns.isEmpty ? cols.map(model.title(forSource:)) : t.columns
         for c in t.uses ?? [] { _ = try column(c, model) }
         let rowList = try rows(t.rows, model, cancel)
         let program = try parse(t.expression, model)
         if let title = t.newColumn, let c = cols.first {
-            let values = try evaluate(program, rows: rowList, valueColumn: c, columnName: t.columns[0], onError: t.onError,
+            let values = try evaluate(program, rows: rowList, valueColumn: c, columnName: names[0], onError: t.onError,
                                       blankKeeps: true, model, cancel)
             let nc = insertColumns(after: c, titles: [title], model)[0]
             var changes: [(row: Int, col: Int, value: String?)] = []
@@ -218,7 +219,7 @@ public enum StepRunner {
         }
         var changes: [(row: Int, col: Int, value: String?)] = []
         for (j, c) in cols.enumerated() {
-            let values = try evaluate(program, rows: rowList, valueColumn: c, columnName: t.columns[j], onError: t.onError,
+            let values = try evaluate(program, rows: rowList, valueColumn: c, columnName: names[j], onError: t.onError,
                                       blankKeeps: false, model, cancel)
             for (i, r) in rowList.enumerated() {
                 if let v = values[i], v != model.sourceValue(Int(r), c) { changes.append((Int(r), c, v)) }

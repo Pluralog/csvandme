@@ -47,7 +47,9 @@ public final class XLSXWorkbook: Workbook {
         let h = SheetHandler(shared: sharedStrings ?? [], dateStyles: dateStyles ?? [],
                              date1904: date1904, numbers: numbers)
         try h.run(zip.extract(sheetPaths[index]))
-        return h.rows.trimmedGrid()
+        var rows = h.rows
+        rows.fillMerged(h.merged)
+        return rows.trimmedGrid()
     }
 
     // MARK: Handler
@@ -157,6 +159,7 @@ public final class XLSXWorkbook: Workbook {
         private var value = ""
         private var inValue = false
         private var inInlineT = false
+        private(set) var merged: [MergedRange] = []
 
         init(shared: [String], dateStyles: Set<Int>, date1904: Bool, numbers: NumberParser) {
             self.shared = shared
@@ -182,6 +185,8 @@ public final class XLSXWorkbook: Workbook {
                 inValue = true
             case "t":
                 if type == "inlineStr" { inInlineT = true }
+            case "mergeCell":
+                if let ref = Self.attr(a, "ref"), let m = MergedRange(reference: ref) { merged.append(m) }
             default: break
             }
         }
