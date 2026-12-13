@@ -19,6 +19,8 @@ extension GridCellView {
         let y = (firstLine - h) / 2
         var x: CGFloat = 5
         var hot: [(NSRect, WDCellAction)] = []
+        var tips: [(NSRect, String)] = []
+        if let t = wdCellTip, !t.isEmpty { tips.append((NSRect(x: 0, y: 0, width: bounds.width, height: firstLine), t)) }
 
         // Statuspunkt
         let d: CGFloat = 7
@@ -89,7 +91,7 @@ extension GridCellView {
             let smallWeak: [NSAttributedString.Key: Any] = [.font: small, .foregroundColor: NSColor.secondaryLabelColor]
             let smallLink: [NSAttributedString.Key: Any] = [.font: small, .foregroundColor: NSColor.linkColor]
             var lineTop = firstLine
-            func button(_ title: String, _ action: WDCellAction, tip: Bool = false) {
+            func button(_ title: String, _ action: WDCellAction, tip: String) {
                 let a: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: max(8, Theme.gridFontSize - 2.5), weight: .bold),
                                                         .foregroundColor: Theme.accent]
                 let size = (title as NSString).size(withAttributes: a)
@@ -98,6 +100,7 @@ extension GridCellView {
                 NSBezierPath(roundedRect: r, xRadius: 3, yRadius: 3).fill()
                 (title as NSString).draw(at: NSPoint(x: r.midX - size.width / 2, y: r.midY - size.height / 2), withAttributes: a)
                 hot.append((r.insetBy(dx: -1, dy: -1), action))
+                tips.append((NSRect(x: x, y: lineTop, width: r.maxX + 3 - x, height: lh), tip))
                 x = r.maxX + 3
             }
             func text(_ s: String, _ a: [NSAttributedString.Key: Any]) -> NSRect {
@@ -110,19 +113,21 @@ extension GridCellView {
             for (i, cand) in c.candidates.prefix(Self.maxInlineCandidates).enumerated() {
                 if lineTop + lh > bounds.height + 0.5 { break }
                 x = 17
-                button("✓", .match(i, all: false))
-                button("✓✓", .match(i, all: true))
+                button("✓", .match(i, all: false), tip: String(localized: "Confirm this candidate for this cell"))
+                button("✓✓", .match(i, all: true), tip: String(localized: "Confirm this candidate for all identical cells in the column"))
                 x += 2
+                // the description is only in the tooltip — inline it covered the neighbouring columns
+                let textStart = x
                 let r = text(cand.label ?? cand.id ?? "", smallLink)
                 if let id = cand.id { hot.append((r.insetBy(dx: -1, dy: -1), .open(id))) }
                 if let s = cand.score { _ = text("  (\(Int(s)))", smallWeak) }
-                if let d = cand.desc, x < maxX - 30 { _ = text("  " + d, [.font: small, .foregroundColor: NSColor.tertiaryLabelColor]) }
+                tips.append((NSRect(x: textStart, y: lineTop, width: max(0, bounds.width - textStart), height: lh), Self.candidateTip(cand)))
                 lineTop += lh
             }
             if lineTop + lh <= bounds.height + 0.5 {
                 x = 17
-                button("✓", .newItem(all: false))
-                button("✓✓", .newItem(all: true))
+                button("✓", .newItem(all: false), tip: String(localized: "New item for this cell"))
+                button("✓✓", .newItem(all: true), tip: String(localized: "New item for all identical cells in the column"))
                 x += 2
                 _ = text(String(localized: "New item"), smallWeak)
                 if c.candidates.count > Self.maxInlineCandidates {
@@ -136,6 +141,26 @@ extension GridCellView {
             }
         }
         hotRects = hot
+        tipRegions = tips
+    }
+
+    /// Tooltip of a candidate line: label and QID, description, score.
+    static func candidateTip(_ c: WDValue) -> String {
+        var lines = [[c.label, c.id.map { "(\($0))" }].compactMap { $0 }.joined(separator: " ")]
+        if let d = c.desc, !d.isEmpty { lines.append(d) }
+        if let s = c.score { lines.append(String(localized: "Score \(Int(s))")) }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Re-registers the tooltip areas. A tooltip set on the whole view (comparison or schema
+    /// mark) takes precedence; then no areas are registered.
+    func updateToolTipRegions() {
+        for t in tipTags { removeToolTip(t) }
+        tipTags = []
+        guard toolTip == nil else { return }
+        for r in tipRegions where r.rect.width > 0 && r.rect.height > 0 {
+            tipTags.append(addToolTip(r.rect, owner: self, userData: nil))
+        }
     }
 
     static let maxInlineCandidates = 5
@@ -205,4 +230,11 @@ enum WDCellAction: Equatable {
     case match(Int, all: Bool)
     case newItem(all: Bool)
     case search
+}
+
+extension GridCellView: NSViewToolTipOwner {
+    func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint,
+              userData data: UnsafeMutableRawPointer?) -> String {
+        tipRegions.first { $0.rect.contains(point) }?.tip ?? ""
+    }
 }

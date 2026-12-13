@@ -25,10 +25,31 @@ final class GridCellView: NSView {
     }
     /// Show candidates below each other (the row is taller for that).
     var showsInlineCandidates = false { didSet { if showsInlineCandidates != oldValue { needsDisplay = true } } }
+    /// Tooltip of the cell's first line (query, status, values); candidate lines have their own.
+    var wdCellTip: String? { didSet { if wdCellTip != oldValue { updateToolTipRegions() } } }
+    /// Tooltip areas from the last drawing (first line, each candidate line, the ✓ buttons).
+    var tipRegions: [(rect: NSRect, tip: String)] = [] {
+        didSet {
+            if tipRegions.map(\.rect) != oldValue.map(\.rect) || tipRegions.map(\.tip) != oldValue.map(\.tip) {
+                updateToolTipRegions()
+            }
+        }
+    }
+    var tipTags: [NSView.ToolTipTag] = []
+    /// A diff/schema tooltip (set by the grid) wins over the Wikidata regions.
+    override var toolTip: String? {
+        didSet { if toolTip != oldValue { updateToolTipRegions() } }
+    }
     #endif
 
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
+    /// Since macOS 14 views don't clip by default — long Wikidata lines would draw into the
+    /// neighbouring columns.
+    override var clipsToBounds: Bool {
+        get { true }
+        set {}
+    }
 
     // MARK: Accessibility (the cell draws its text itself, so VoiceOver needs it explicitly)
 
@@ -86,8 +107,9 @@ final class GridCellView: NSView {
         #if WIKIDATA
         if let wd {
             drawWikidata(wd)
-        } else if !hotRects.isEmpty {
-            hotRects = []
+        } else {
+            if !hotRects.isEmpty { hotRects = [] }
+            if !tipRegions.isEmpty { tipRegions = [] }
         }
         let plain = wd == nil
         #else

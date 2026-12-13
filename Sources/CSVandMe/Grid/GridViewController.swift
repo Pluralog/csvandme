@@ -378,6 +378,7 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
             #if WIKIDATA
             v.wd = nil
             v.showsInlineCandidates = false
+            v.wdCellTip = nil
             #endif
             v.isEdited = false
             v.fill = nil
@@ -393,7 +394,9 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         v.text = model.sourceValue(srcRow, sc)
         v.wd = parsedWikidataCell(v.text)
         v.showsInlineCandidates = (v.wd?.status == .candidates || v.wd?.status == .none) && !inlineLines.isEmpty && inlineLines[Int32(srcRow)] != nil
-        let cellTip = v.wd.map(wikidataTooltip)
+        // Wikidata cells get tooltip areas (first line, each candidate) instead of one view tooltip
+        v.wdCellTip = v.wd.map { wikidataTooltip($0, listsCandidates: !v.showsInlineCandidates) }
+        let cellTip: String? = nil
         #else
         // Without the Wikidata features: show Wikidata cells as labels instead of JSON
         let raw = model.sourceValue(srcRow, sc)

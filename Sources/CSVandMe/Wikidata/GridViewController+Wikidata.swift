@@ -607,8 +607,9 @@ extension GridViewController {
         table.headerView?.needsDisplay = true
     }
 
-    /// Tooltip of a Wikidata cell: values with description and qualifiers.
-    func wikidataTooltip(_ c: WDCell) -> String {
+    /// Tooltip of a Wikidata cell's first line: values with description and qualifiers; the
+    /// candidates only when they are not shown below each other (those lines have own tooltips).
+    func wikidataTooltip(_ c: WDCell, listsCandidates: Bool = true) -> String {
         var lines: [String] = []
         if let q = c.query { lines.append(String(localized: "Query: \(q)")) }
         lines.append(String(localized: "Status: \(c.status.title)") + (c.property.map { " · \($0)" } ?? ""))
@@ -622,8 +623,8 @@ extension GridViewController {
             }
         }
         if c.values.count > 20 || c.more { lines.append("…") }
-        if c.status == .candidates, !c.candidates.isEmpty {
-            lines.append("Kandidaten:")
+        if listsCandidates, c.status == .candidates, !c.candidates.isEmpty {
+            lines.append(String(localized: "Candidates:"))
             for k in c.candidates {
                 var l = "  ? \(k.label ?? "") (\(k.id ?? ""))"
                 if let s = k.score { l += " · \(Int(s))" }

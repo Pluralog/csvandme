@@ -2610,6 +2610,28 @@
         }
       }
     },
+    "Actions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        }
+      }
+    },
     "Actual Size": {
       "localizations": {
         "de": {
@@ -5186,6 +5208,28 @@
         }
       }
     },
+    "Candidates:": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kandidaten:"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Candidatos:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Candidats :"
+          }
+        }
+      }
+    },
     "Candidates…": {
       "localizations": {
         "de": {
@@ -6726,28 +6770,6 @@
         }
       }
     },
-    "Column: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spalte: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Columna: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Colonne : %@"
-          }
-        }
-      }
-    },
     "Columns": {
       "localizations": {
         "de": {
@@ -7448,6 +7470,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirmer automatiquement"
+          }
+        }
+      }
+    },
+    "Confirm this candidate for all identical cells in the column": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Kandidaten für alle gleichen Zellen der Spalte bestätigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmar este candidato para todas las celdas idénticas de la columna"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmer ce candidat pour toutes les cellules identiques de la colonne"
+          }
+        }
+      }
+    },
+    "Confirm this candidate for this cell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Kandidaten für diese Zelle bestätigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmar este candidato para esta celda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmer ce candidat pour cette cellule"
           }
         }
       }
@@ -9434,6 +9500,28 @@
         }
       }
     },
+    "Drag across the bars to choose a range; double-click for all.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über die Balken ziehen, um einen Bereich zu wählen; Doppelklick für alle."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra sobre las barras para elegir un rango; doble clic para todo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser sur les barres pour choisir une plage ; double-cliquez pour tout."
+          }
+        }
+      }
+    },
     "Duplicate": {
       "localizations": {
         "de": {
@@ -11150,6 +11238,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filtrer les lignes"
+          }
+        }
+      }
+    },
+    "Filtered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefiltert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtré"
           }
         }
       }
@@ -14261,28 +14371,6 @@
         }
       }
     },
-    "Judgment": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Urteil"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Valoración"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jugement"
-          }
-        }
-      }
-    },
     "Keep Only Visible Rows": {
       "localizations": {
         "de": {
@@ -16569,6 +16657,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nouvel élément"
+          }
+        }
+      }
+    },
+    "New item for all identical cells in the column": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Item für alle gleichen Zellen der Spalte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elemento nuevo para todas las celdas idénticas de la columna"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvel élément pour toutes les cellules identiques de la colonne"
+          }
+        }
+      }
+    },
+    "New item for this cell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Item für diese Zelle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elemento nuevo para esta celda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvel élément pour cette cellule"
           }
         }
       }
@@ -19949,6 +20081,9 @@
         }
       }
     },
+    "QuickStatements": {
+      "shouldTranslate": false
+    },
     "QuickStatements Schema…": {
       "localizations": {
         "de": {
@@ -23009,28 +23144,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vérification du schéma"
-          }
-        }
-      }
-    },
-    "Schema…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schema …"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esquema…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schéma…"
           }
         }
       }
