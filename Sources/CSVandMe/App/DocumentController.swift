@@ -103,16 +103,35 @@ final class DocumentController: NSDocumentController {
         }
     }
 
+    // MARK: Services menu (5.3)
+
+    /// Table text from a pasteboard (services hand over their own pasteboard).
+    static func table(from pb: NSPasteboard) -> String? {
+        PastedTable.text(tsv: pb.string(forType: tsvType), html: pb.string(forType: .html), plain: pb.string(forType: .string))
+    }
+
+    /// Services → “Open as Table in csv|and|me”: the selected text of any app as a new table.
+    @objc func openSelectionAsTable(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        guard let text = Self.table(from: pboard) else {
+            error.pointee = String(localized: "The selection contains no text.") as NSString
+            return
+        }
+        NSApp.activate()
+        do {
+            let doc = try openNew(true) { $0.setUp(pastedText: text) }
+            doc.updateChangeCount(.changeDone)
+        } catch {
+            presentError(error)
+        }
+    }
+
     // MARK: New from Clipboard
 
     private static let tsvType = NSPasteboard.PasteboardType("public.utf8-tab-separated-values-text")
 
     /// Table text from the general pasteboard (see `PastedTable.text`).
     static func clipboardTable() -> String? {
-        let pb = NSPasteboard.general
-        return PastedTable.text(tsv: pb.string(forType: tsvType),
-                                html: pb.string(forType: .html),
-                                plain: pb.string(forType: .string))
+        table(from: NSPasteboard.general)
     }
 
     private static var clipboardHasText: Bool {

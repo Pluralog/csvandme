@@ -38,7 +38,9 @@ PLUS_SIGN  :=
 
 # $(1) = BASE or PLUS
 define bundle
-	$(BUILD_ENV) $($(1)_ENV) swift build -c release --scratch-path $($(1)_BUILD)
+	scripts/appintents.sh prepare "$(CURDIR)/$($(1)_BUILD)/appintents/app.swiftconstvalues"
+	$(BUILD_ENV) $($(1)_ENV) CSVANDME_CONST_VALUES="$(CURDIR)/$($(1)_BUILD)/appintents/app.swiftconstvalues" \
+	    swift build -c release --scratch-path $($(1)_BUILD)
 	rm -rf "build/$($(1)_NAME).app"
 	mkdir -p "build/$($(1)_NAME).app/Contents/MacOS" "build/$($(1)_NAME).app/Contents/Resources"
 	cp "$($(1)_BUILD)/release/$(PRODUCT)" "build/$($(1)_NAME).app/Contents/MacOS/$($(1)_NAME)"
@@ -46,12 +48,16 @@ define bundle
 	$(PLIST) -c "Set :CFBundleExecutable $($(1)_NAME)" \
 	         -c "Set :CFBundleName $($(1)_NAME)" \
 	         -c "Set :CFBundleDisplayName $($(1)_SHOWN)" \
-	         -c "Set :CFBundleIdentifier $($(1)_ID)" "build/$($(1)_NAME).app/Contents/Info.plist"
+	         -c "Set :CFBundleIdentifier $($(1)_ID)" \
+	         -c "Set :NSServices:0:NSPortName $($(1)_NAME)" "build/$($(1)_NAME).app/Contents/Info.plist"
 	-cp Resources/AppIcon.icns "build/$($(1)_NAME).app/Contents/Resources/" 2>/dev/null
 	cp -R Resources/en.lproj Resources/de.lproj "build/$($(1)_NAME).app/Contents/Resources/"
 	$(BUILD_ENV) xcrun xcstringstool compile Resources/Localizable.xcstrings \
 	    --output-directory "build/$($(1)_NAME).app/Contents/Resources"
-	codesign --force --deep --sign - $($(1)_SIGN) "build/$($(1)_NAME).app"
+	$(BUILD_ENV) scripts/appintents.sh extract "$(CURDIR)/$($(1)_BUILD)/appintents/app.swiftconstvalues" \
+	    "$($(1)_BUILD)/release/$(PRODUCT)" "build/$($(1)_NAME).app" $(if $(filter PLUS,$(1)),1,0)
+	scripts/quicklook.sh "$($(1)_BUILD)" "build/$($(1)_NAME).app" "$($(1)_ID)"
+	codesign --force --sign - $($(1)_SIGN) "build/$($(1)_NAME).app"
 endef
 
 # Replaces the installed copy — quits a running instance first, otherwise

@@ -32,12 +32,12 @@ final class HelpNavigation: ObservableObject {
 }
 
 enum HelpSection: Hashable {
-    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, tables, sql, schema, pseudonyms, wikidata, ai, recipes, save, shortcuts
+    case overview, open, view, filter, find, edit, columns, profile, duplicates, compare, tables, sql, schema, pseudonyms, wikidata, ai, recipes, automation, save, shortcuts
     case grelBasics, grel(GRELCategory), grelTemplates
 
     static let app: [HelpSection] = [.overview, .open, .view, .filter, .find, .edit, .columns, .profile,
                                      .duplicates, .compare, .tables, .sql, .schema, .pseudonyms]
-        + (AppVariant.hasWikidata ? [.wikidata] : []) + [.ai, .recipes, .save, .shortcuts]
+        + (AppVariant.hasWikidata ? [.wikidata] : []) + [.ai, .recipes, .automation, .save, .shortcuts]
     /// GREL categories in the help — the Wikidata functions only in CSVandME+ (they work offline
     /// without it too, but are just clutter there).
     static let grelCategories = GRELCategory.allCases.filter { AppVariant.hasWikidata || $0 != .wikidata }
@@ -62,6 +62,7 @@ enum HelpSection: Hashable {
         case .wikidata: String(localized: "Wikidata & QuickStatements")
         case .ai: String(localized: "AI Instruction")
         case .recipes: String(localized: "History & Recipes")
+        case .automation: String(localized: "Automation")
         case .save: String(localized: "Save & Export")
         case .shortcuts: String(localized: "Keyboard Shortcuts")
         case .grelBasics: String(localized: "GREL Basics")
@@ -89,6 +90,7 @@ enum HelpSection: Hashable {
         case .wikidata: "globe"
         case .ai: "apple.intelligence"
         case .recipes: "list.bullet.rectangle"
+        case .automation: "gearshape.2"
         case .save: "square.and.arrow.down"
         case .shortcuts: "keyboard"
         case .grelBasics: "function"

@@ -21,6 +21,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if Theme.reload() { NotificationCenter.default.post(name: Theme.didChange, object: nil) }
         }
         NSApp.mainMenu = MainMenu.build()
+        // Services menu: “Open as Table in csv|and|me”
+        NSApp.servicesProvider = NSDocumentController.shared
+        NSUpdateDynamicServices()
         DispatchQueue.global(qos: .utility).async { ExternalApp.removeOldExports() }
     }
 

@@ -39,6 +39,28 @@
 	<string>public.app-category.productivity</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Pluralog · Apache License 2.0</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Open as Table in csv|and|me</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>openSelectionAsTable</string>
+			<key>NSPortName</key>
+			<string>CSVandMe</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.utf8-plain-text</string>
+				<string>public.html</string>
+				<string>public.utf8-tab-separated-values-text</string>
+			</array>
+		</dict>
+	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

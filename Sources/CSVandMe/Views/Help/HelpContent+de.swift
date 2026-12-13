@@ -288,6 +288,20 @@ extension HelpContent {
             ]),
             .p("Erst kommt eine Vorschau, dann „Übernehmen“ (ein Widerrufen-Schritt). Das lokale Modell ist klein — Vorschau prüfen, besonders bei Zahlen."),
         ],
+        .automation: [
+            .h("Kurzbefehle"),
+            .p("Die App **Kurzbefehle** kennt vier Aktionen von csv|and|me — sie arbeiten ohne Fenster und geben ihr Ergebnis an die nächste Aktion weiter (z. B. „Datei sichern“ oder „E-Mail senden“):"),
+            .bullets([
+                "**Tabelle umwandeln:** eine Tabellendatei (CSV, TSV, XLSX, ODS, XML, JSON, auch .gz/.zip) in CSV, CSV für Excel, TSV, XLSX, ODS, JSON, JSON Lines, Markdown, HTML oder SQL.",
+                "**Rezept anwenden:** ein Rezept (oder einen OpenRefine-Verlauf) auf eine Tabelle — die automatische Variante von „Rezept auf Ordner anwenden“, z. B. für Dateien, die in einem Ordner ankommen (Ordner-Automation in Kurzbefehle).",
+                "**Tabellenprofil erstellen:** eine Zeile je Spalte mit Typ, gefüllten/leeren Zellen, verschiedenen Werten, Minimum/Maximum und Auffälligkeiten.",
+                "**Tabelle aus Text erstellen:** Text aus einer anderen Aktion (mit Tabulatoren, CSV, eine HTML-Tabelle) als Tabellendatei; auf Wunsch öffnet csv|and|me sie gleich.",
+            ]),
+            .h("Übersicht (Quick Look)"),
+            .p("Im Finder zeigt die Leertaste CSV- und TSV-Dateien als Tabelle — die ersten 1.000 Zeilen mit dem Trennzeichen, Zeichensatz und der Kopfzeile, die csv|and|me erkennt. Die Erweiterung gehört zur App; sie steht bereit, sobald die App im Programme-Ordner liegt und einmal geöffnet wurde (Systemeinstellungen → Allgemein → Anmeldeobjekte & Erweiterungen → Quick Look)."),
+            .h("Dienste"),
+            .p("In einer beliebigen App eine Tabelle markieren (Zellen einer Webseite, Zeilen in einem Texteditor oder einer Mail), dann im App-Menü **Dienste → Als Tabelle in csv|and|me öffnen**: Die Auswahl wird zur neuen Tabelle, wie bei „Neu aus Zwischenablage“."),
+        ],
         .save: [
             .bullets([
                 "**CSV/TSV/TXT:** ⌘S überschreibt im erkannten Format (gleicher Zeichensatz, Trenner, Zeilenenden). Unveränderte Zeilen werden byte-genau übernommen.",

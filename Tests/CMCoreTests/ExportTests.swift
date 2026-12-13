@@ -90,4 +90,18 @@ final class ExportTests: XCTestCase {
         XCTAssertEqual(TableEncoder.string(.tsv, headers: ["a", "b"], rows: [["1", "x\ty"]], numbers: en), "a\tb\n1\t\"x\ty\"\n")
         XCTAssertEqual(TableEncoder.string(.json, headers: ["a"], rows: [], numbers: en), "[]\n")
     }
+
+    func testQuickLookPreview() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".csv")
+        defer { try? FileManager.default.removeItem(at: url) }
+        var text = "Name;Betrag\n"
+        for i in 0..<1500 { text += "<b>\(i)</b>;\(i),5\n" }
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        let html = try TablePreview.html(for: url, maxRows: 1000)
+        XCTAssertTrue(html.contains("<th>Name</th>"))
+        XCTAssertTrue(html.contains("<td>&lt;b&gt;0&lt;/b&gt;</td>"))
+        XCTAssertTrue(html.contains("<td class=r>999,5</td>"))
+        XCTAssertFalse(html.contains("1000,5"))
+        XCTAssertTrue(html.contains("First 1,000 rows") || html.contains("First 1.000 rows"))
+    }
 }

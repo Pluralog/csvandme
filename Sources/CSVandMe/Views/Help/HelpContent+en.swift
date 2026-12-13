@@ -289,6 +289,20 @@ extension HelpContent {
             ]),
             .p("First you get a preview, then “Apply” (one undo step). The on-device model is small — check the preview, especially with numbers."),
         ],
+        .automation: [
+            .h("Shortcuts"),
+            .p("The **Shortcuts** app lists four csv|and|me actions — they work without opening a window and hand their result to the next action (e.g. “Save File” or “Send Email”):"),
+            .bullets([
+                "**Convert Table:** a table file (CSV, TSV, XLSX, ODS, XML, JSON, also .gz/.zip) into CSV, CSV for Excel, TSV, XLSX, ODS, JSON, JSON Lines, Markdown, HTML or SQL.",
+                "**Apply Recipe:** a recipe (or an OpenRefine operation history) on a table — the automatic version of “Apply Recipe to Folder”, e.g. for files that arrive in a folder (folder automation in Shortcuts).",
+                "**Create Table Profile:** one row per column with type, filled/empty cells, distinct values, minimum/maximum and issues.",
+                "**Make Table from Text:** text from another action (tab-separated, CSV, an HTML table) as a table file; optionally opens it in csv|and|me.",
+            ]),
+            .h("Quick Look"),
+            .p("In the Finder, the space bar shows CSV and TSV files as a table — the first 1,000 rows with the separator, character set and header row csv|and|me detects. The extension is part of the app; it is available once the app is in the Applications folder and was opened once (System Settings → General → Login Items & Extensions → Quick Look)."),
+            .h("Services"),
+            .p("Select a table in any app (cells in a web page, lines in a text editor or mail), then choose the app menu → **Services → Open as Table in csv|and|me**: the selection becomes a new table, as with “New from Clipboard”."),
+        ],
         .save: [
             .bullets([
                 "**CSV/TSV/TXT:** ⌘S overwrites in the detected format (same character set, separator, line endings). Unchanged rows are written byte for byte.",

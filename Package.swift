@@ -6,6 +6,14 @@ import PackageDescription
 // - CSVandME+ (`CSVANDME_PLUS=1`): with Wikidata reconciliation and QuickStatements.
 // `make app` / `make app-plus` set the variable and separate build directories.
 let plus = Context.environment["CSVANDME_PLUS"] == "1"
+// `make app` extracts the App Intents metadata (Shortcuts actions) like Xcode does: the compiler
+// writes the “const values” of the intent types, `appintentsmetadataprocessor` turns them into
+// Metadata.appintents in the bundle. Set by the Makefile only.
+let constValues = Context.environment["CSVANDME_CONST_VALUES"]
+let intentFlags: [SwiftSetting] = constValues.map { path in
+    [.unsafeFlags(["-emit-const-values-path", path,
+                   "-Xfrontend", "-const-gather-protocols-file", "-Xfrontend", path + ".protocols.json"])]
+} ?? []
 
 let package = Package(
     name: "CSVandMe",
@@ -26,7 +34,14 @@ let package = Package(
             dependencies: ["CMCore"] + (plus ? ["CMWikidata"] : []),
             path: "Sources/CSVandMe",
             exclude: plus ? [] : ["Wikidata"],
-            swiftSettings: plus ? [.define("WIKIDATA")] : []
+            swiftSettings: (plus ? [.define("WIKIDATA")] : []) + intentFlags
+        ),
+        // Quick Look extension (Finder space bar) for CSV/TSV — packaged as an .appex by the Makefile.
+        .executableTarget(
+            name: "CSVandMeQuickLook",
+            dependencies: ["CMCore"],
+            path: "Sources/QuickLook",
+            linkerSettings: [.linkedFramework("QuickLookUI")]
         ),
         .testTarget(
             name: "CMCoreTests",

@@ -244,12 +244,21 @@ Parquet. Deviations from the plan:
 
 ## Phase 5 – Automation and integration
 
-- 5.1 **App Intents / Shortcuts:** “Convert file”, “Apply recipe”, “Create profile”, “Table
+- 5.1 ✅ **App Intents / Shortcuts:** “Convert file”, “Apply recipe”, “Create profile”, “Table
   from text”. This is the automation path of the base variant: Shortcuts pass files as
   `IntentFile` with access rights, so it is fully sandbox-compatible. Uses the same CMCore
   steps as the CLI.
-- 5.2 Quick Look extension for CSV/TSV (first 1,000 rows with the detected dialect).
-- 5.3 Services menu: “Open selected text as table”.
+- 5.2 ✅ Quick Look extension for CSV/TSV (first 1,000 rows with the detected dialect).
+- 5.3 ✅ Services menu: “Open selected text as table”.
+
+Phase 5 shipped (2026-12-13). Notes:
+- No Xcode project: the App Intents metadata is extracted by `scripts/appintents.sh`
+  (const values from the compiler + `appintentsmetadataprocessor`), the Quick Look extension is
+  packaged by `scripts/quicklook.sh`. Both need full Xcode installed for building.
+- Quick Look shows the first 1,000 rows as HTML (data-based preview). Not yet seen in the Finder
+  in development: a test copy outside /Applications was registered but Quick Look kept the
+  system CSV preview — to verify with the installed app.
+- Shortcuts phrases are English only (no AppShortcuts.xcstrings yet).
 
 ## Phase 6 – Comfort and polish (ongoing)
 
