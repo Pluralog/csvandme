@@ -1,0 +1,10 @@
+[
+  {"shot": "1-large.png", "title": "Des millions de lignes. En secondes.", "subtitle": "Ouvrez, triez et parcourez d’énormes fichiers CSV — nativement sur votre Mac."},
+  {"shot": "2-ai.png", "title": "L’IA sur votre Mac", "subtitle": "Décrivez la modification avec vos propres mots. Apple Intelligence fonctionne sur l’appareil — rien ne quitte votre Mac."},
+  {"shot": "3-ids.png", "title": "Anonymiser les données pour l’IA", "subtitle": "Remplacez noms, e-mails et téléphones par des identifiants aléatoires — et restaurez-les plus tard grâce au fichier de clés."},
+  {"shot": "4-filter.png", "title": "Filtrer comme dans un tableur", "subtitle": "Filtre automatique avec décomptes et conditions, filtre rapide — rechercher et remplacer avec des expressions régulières."},
+  {"shot": "5-profile.png", "title": "Connaissez vos données", "subtitle": "Les profils de colonne signalent e-mails invalides, zéros initiaux perdus — et espaces superflues."},
+  {"shot": "6-grel.png", "title": "Transformer avec des expressions", "subtitle": "77 fonctions GREL issues d’OpenRefine — avec aperçu en direct."},
+  {"shot": "7-duplicates.png", "title": "Trouver les doublons", "subtitle": "Exacts, approchants ou phonétiques — sur une ou plusieurs colonnes."},
+  {"shot": "8-sql.png", "title": "Du SQL sur vos tableaux", "subtitle": "Interrogez directement les tableaux ouverts — rien n’est copié, rien n’est envoyé."}
+]

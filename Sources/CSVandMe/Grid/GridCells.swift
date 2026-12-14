@@ -518,8 +518,53 @@ final class FrozenHeaderView: NSView {
 final class GridScrollView: NSScrollView {
     weak var frozenHeader: FrozenHeaderView?
 
+    /// Width of the document area hidden under the row ruler. On macOS 26 the clip view extends
+    /// under the ruler (left content inset), earlier versions place it beside the ruler (0).
+    var obscuredLeft: CGFloat {
+        guard rulersVisible, let r = verticalRulerView else { return 0 }
+        return max(0, r.frame.maxX - contentView.frame.minX)
+    }
+
+    /// Smallest x the clip view may scroll to (−inset under the ruler on macOS 26).
+    var leftmostX: CGFloat {
+        let b = contentView.bounds
+        return contentView.constrainBoundsRect(NSRect(x: -1e7, y: b.minY, width: b.width, height: b.height)).minX
+    }
+
+    func scrollToLeftEdge() {
+        var o = contentView.bounds.origin
+        guard abs(o.x - leftmostX) > 0.5 else { return }
+        o.x = leftmostX
+        contentView.scroll(to: o)
+        reflectScrolledClipView(contentView)
+    }
+
+    /// Horizontally scrolls a document rect into the part not covered by the ruler
+    /// (`NSTableView.scrollColumnToVisible` treats the area under the ruler as visible).
+    func scrollHorizontallyToVisible(_ r: NSRect) {
+        let b = contentView.bounds
+        let left = b.minX + obscuredLeft
+        var x = b.minX
+        if r.minX < left || r.width > b.maxX - left {
+            x = r.minX - obscuredLeft
+        } else if r.maxX > b.maxX {
+            x = r.maxX - b.width
+        } else {
+            return
+        }
+        let c = contentView.constrainBoundsRect(NSRect(x: x, y: b.minY, width: b.width, height: b.height))
+        guard abs(c.minX - b.minX) > 0.5 else { return }
+        contentView.scroll(to: c.origin)
+        reflectScrolledClipView(contentView)
+    }
+
     override func tile() {
+        // When the ruler's thickness (and with it the left inset) changes — row count grew while
+        // indexing, frozen columns, font size — a view scrolled to the left edge stays there
+        // instead of leaving the first column partly under the ruler.
+        let wasAtLeftEdge = contentView.bounds.minX <= leftmostX + 0.5
         super.tile()
+        if wasAtLeftEdge { scrollToLeftEdge() }
         guard let frozenHeader, let ruler = verticalRulerView, rulersVisible,
               let headerClip = (documentView as? NSTableView)?.headerView?.superview else { return }
         frozenHeader.frame = NSRect(x: ruler.frame.minX, y: headerClip.frame.minY,

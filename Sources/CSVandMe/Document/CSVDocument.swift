@@ -297,6 +297,8 @@ final class CSVDocument: NSDocument {
         historyObservers = []
         restoredScope?.stopAccessingSecurityScopedResource()
         restoredScope = nil
+        // Views may outlive the document (an open popover holds the grid): cut them off.
+        grids.forEach { $0.table.controller = nil }
         super.close()
     }
 

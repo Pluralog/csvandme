@@ -27,6 +27,18 @@ final class ExtendModel: ObservableObject {
     @Published var rank: WDClaims.RankMode = .best
     @Published var qualifiers: QualifierChoice = .none
     @Published var qualifierList = "P580, P582, P585"
+    static let limitKey = "wikidataExtendLimit"
+    /// Values per new cell (the first ones in Wikidata's statement order); remembered.
+    @Published var limit: Int = {
+        let n = UserDefaults.standard.integer(forKey: ExtendModel.limitKey)
+        return n == 0 ? WDClaims.defaultLimit : WDClaims.clampedLimit(n)
+    }() {
+        didSet {
+            let c = WDClaims.clampedLimit(limit)
+            if c != limit { limit = c; return }
+            UserDefaults.standard.set(limit, forKey: Self.limitKey)
+        }
+    }
     @Published private(set) var itemCount: Int?
     @Published private(set) var running = false
     @Published private(set) var progress: Double = 0
@@ -83,13 +95,14 @@ final class ExtendModel: ObservableObject {
         progress = 0
         let ids = Array(Set(idsOfRow.values.flatMap { $0 }))
         let props = properties.map(\.id)
-        let rank = self.rank, qm = qualifierMode, langs = WikidataPrefs.languages
+        let rank = self.rank, qm = qualifierMode, langs = WikidataPrefs.languages, limit = self.limit
         let idsOfRow = self.idsOfRow, rows = self.rows
         let names = Dictionary(properties.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         let ui = WeakRef(self)
         task = Task { [weak self] in
             do {
-                let res = try await WDExtender.fetch(ids: ids, properties: props, rank: rank, qualifiers: qm, languages: langs) { f in
+                let res = try await WDExtender.fetch(ids: ids, properties: props, rank: rank, qualifiers: qm, languages: langs,
+                                                       limit: limit) { f in
                     Task { @MainActor in ui.value?.progress = f }
                 }
                 guard let self else { return }
@@ -104,6 +117,11 @@ final class ExtendModel: ObservableObject {
                             more = more || x.more
                         }
                         if vs.isEmpty { return "" }
+                        // several items in one cell: the limit applies to the cell, not per item
+                        if vs.count > limit {
+                            vs = Array(vs.prefix(limit))
+                            more = true
+                        }
                         return WDCell(property: p, status: .matched, values: vs, more: more).encoded()
                     }
                 }
@@ -154,6 +172,17 @@ struct ExtendView: View {
                     Picker("Rank", selection: $model.rank) {
                         ForEach(WDClaims.RankMode.allCases) { Text($0.title).tag($0) }
                     }
+                    LabeledContent("Values per cell") {
+                        HStack(spacing: 6) {
+                            TextField("", value: $model.limit, format: .number)
+                                .labelsHidden()
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 60)
+                            Stepper("", value: $model.limit, in: 1...WDClaims.maxLimit).labelsHidden()
+                            Text(model.limit == 1 ? String(localized: "only the first value") : String(localized: "at most, in Wikidata's order"))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                     HStack {
                         Picker("Qualifiers", selection: $model.qualifiers) {
                             ForEach(ExtendModel.QualifierChoice.allCases) { Text($0.title).tag($0) }
@@ -167,7 +196,7 @@ struct ExtendView: View {
             .formStyle(.grouped)
             .frame(maxHeight: 340)
 
-            Label("Only the QIDs of confirmed cells are queried — at www.wikidata.org. At most \(WDClaims.maxValues) values per cell.",
+            Label("Only the QIDs of confirmed cells are queried — at www.wikidata.org.",
                   systemImage: "info.circle")
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

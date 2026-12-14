@@ -16,6 +16,15 @@ public struct Keywords: Sendable {
         let t = text.lowercased()
         return all.contains { t.contains($0) }
     }
+
+    /// Some word occurs in `text` as a whole word (for short words like “and”, “en”).
+    public func occursAsWord(in text: String) -> Bool { countAsWords(in: text) > 0 }
+
+    /// How many words of `text` are one of these words (whole words; “with … with …” counts 2).
+    public func countAsWords(in text: String) -> Int {
+        let set = Set(all)
+        return text.lowercased().split { !($0.isLetter || $0.isNumber) }.filter { set.contains(String($0)) }.count
+    }
 }
 
 /// Words in AI instructions.
@@ -27,6 +36,27 @@ public enum InstructionWords {
                                          "de": ["leeren", "löschen", "entfernen"],
                                          "fr": ["vider", "supprimer", "effacer", "enlever"],
                                          "es": ["vaciar", "borrar", "eliminar", "quitar"]])
+    /// Words that add something to an instruction (“anonymize *using* …”, “uppercase *and* …”) —
+    /// whole words only.
+    public static let qualifiers = Keywords(["en": ["using", "with", "as", "into", "by", "and", "but", "except", "only", "then", "keep", "keeping"],
+                                             "de": ["mit", "als", "durch", "und", "aber", "außer", "nur", "dann", "behalte", "beibehalten"],
+                                             "fr": ["avec", "comme", "par", "et", "mais", "sauf", "seulement", "puis", "garder", "gardant"],
+                                             "es": ["con", "como", "por", "y", "pero", "excepto", "solo", "sólo", "luego", "mantener", "manteniendo"]])
+    /// Words that make the following (or, in English, preceding) title a column reference.
+    public static let column = Keywords(["en": ["column", "columns", "col"], "de": ["spalte", "spalten"],
+                                         "fr": ["colonne", "colonnes"], "es": ["columna", "columnas"]])
+    /// Words joining column titles in a list after a column word (“columns loc and lastmod”).
+    public static let listSeparators = Keywords(["en": ["and", "or"], "de": ["und", "oder", "sowie"],
+                                                 "fr": ["et", "ou"], "es": ["y", "e", "o", "u"]])
+    /// Made-up names instead of “Person 1”.
+    public static let fakeName = Keywords(["en": ["random name", "fake name", "fictional name", "fictitious name",
+                                                  "made-up name", "realistic name", "invented name"],
+                                           "de": ["zufällige namen", "zufälligen namen", "zufallsnamen", "fiktive namen",
+                                                  "fiktiven namen", "erfundene namen", "erfundenen namen", "falsche namen"],
+                                           "fr": ["noms aléatoires", "nom aléatoire", "faux noms", "noms fictifs",
+                                                  "nom fictif", "noms inventés"],
+                                           "es": ["nombres aleatorios", "nombre aleatorio", "nombres falsos",
+                                                  "nombres ficticios", "nombre ficticio", "nombres inventados"]])
     public static let pseudonym = Keywords(["en": ["pseudonym"], "de": ["pseudonym"], "fr": ["pseudonym"],
                                             "es": ["seudónim", "pseudónim"]])
     /// The model reads “random” as “unique” — only these make values unique.

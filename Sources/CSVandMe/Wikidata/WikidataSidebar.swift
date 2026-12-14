@@ -97,7 +97,7 @@ final class WikidataPanelModel: ObservableObject {
     func reveal(_ c: Int) {
         guard let grid, let vc = grid.model.viewColumn(forSource: c) else { return }
         grid.setSelection { $0.selectColumns(vc...vc, rowCount: grid.model.rowCount) }
-        grid.table.scrollColumnToVisible(vc)
+        grid.scrollColumnToVisible(vc)
         grid.view.window?.makeFirstResponder(grid.table)
     }
 
@@ -133,27 +133,16 @@ struct WikidataSidebarView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
 
-            List {
-                if model.columns.isEmpty {
-                    Section("Facets") {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    if model.columns.isEmpty {
                         Text("No Wikidata column yet. Reconcile a column, then facets by judgment and score appear here.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                }
-                ForEach(model.shown, id: \.self) { c in
-                    Section(isExpanded: expandedBinding(c)) {
-                        FacetRows(model: model, column: c)
-                    } header: {
-                        FacetHeader(model: model, column: c)
-                    }
-                }
-                Section("Options") {
-                    Toggle("Show candidates in the table", isOn: $model.inlineCandidates)
-                        .toggleStyle(.checkbox)
-                    if let r = model.inlineDisabledReason {
-                        Text(r).font(.callout).foregroundStyle(.secondary)
+                    ForEach(model.shown, id: \.self) { c in
+                        FacetCard(model: model, column: c, expanded: expandedBinding(c))
                     }
                     let addable = model.columns.filter { !model.shown.contains($0.id) }
                     if !addable.isEmpty {
@@ -163,11 +152,21 @@ struct WikidataSidebarView: View {
                         .menuStyle(.borderlessButton)
                         .fixedSize()
                     }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Options").font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+                        Toggle("Show candidates in the table", isOn: $model.inlineCandidates)
+                            .toggleStyle(.checkbox)
+                        if let r = model.inlineDisabledReason {
+                            Text(r).font(.callout).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(.top, 6)
                 }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
             }
-            .listStyle(.sidebar)
-            .environment(\.sidebarRowSize, .small)
-            .scrollContentBackground(.hidden)
         }
         .tint(Theme.accentSwiftUI)
         .frame(minWidth: 240)
@@ -205,6 +204,32 @@ struct WikidataSidebarView: View {
     }
 }
 
+/// One facet per Wikidata column on its own darker card: header, judgment checkboxes, score.
+/// An active facet gets a border in the highlight color.
+struct FacetCard: View {
+    @ObservedObject var model: WikidataPanelModel
+    let column: Int
+    @Binding var expanded: Bool
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let active = model.facets[column]?.isActive == true
+        VStack(alignment: .leading, spacing: 8) {
+            FacetHeader(model: model, column: column, expanded: $expanded)
+            if expanded {
+                VStack(alignment: .leading, spacing: 4) {
+                    FacetRows(model: model, column: column)
+                }
+            }
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 8)
+            .fill(Color.black.opacity(scheme == .dark ? 0.24 : 0.055)))
+        .overlay(RoundedRectangle(cornerRadius: 8)
+            .strokeBorder(active ? Theme.accentSwiftUI : Color.primary.opacity(0.08), lineWidth: active ? 1.5 : 1))
+    }
+}
+
 /// Section header of a facet: column title (click = go to the column), active mark, menu with the
 /// column's commands, and below it the same status bar as in the table's column header — so
 /// several Wikidata columns can be told apart and matched to the table. The section of the column
@@ -212,12 +237,21 @@ struct WikidataSidebarView: View {
 struct FacetHeader: View {
     @ObservedObject var model: WikidataPanelModel
     let column: Int
+    @Binding var expanded: Bool
 
     var body: some View {
         let active = model.facets[column]?.isActive == true
         let current = model.cursorColumn == column
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
+                Button { withAnimation(.easeOut(duration: 0.15)) { expanded.toggle() } } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                        .frame(width: 12)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
                 RoundedRectangle(cornerRadius: 1.5)
                     .fill(current ? Theme.accentSwiftUI : Color.clear)
                     .frame(width: 3, height: 14)
@@ -258,11 +292,7 @@ struct FacetHeader: View {
             }
             StatusProportionBar(counts: model.counts[column] ?? WDFacetCounts())
                 .frame(height: 3)
-                .padding(.leading, 9)
-                .padding(.trailing, 6)
         }
-        .textCase(nil)
-        .padding(.top, 6)
     }
 }
 

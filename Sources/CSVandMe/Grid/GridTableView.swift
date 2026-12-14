@@ -10,7 +10,9 @@ final class GridTableView: NSTableView {
     /// Split view: the focused pane drives the status bar and the dialogs.
     override func becomeFirstResponder() -> Bool {
         let ok = super.becomeFirstResponder()
-        if ok { controller?.becameActive() }
+        // While quitting, a closing popover (AutoFilter) hands the focus back to the table after
+        // the document is gone — the controller's unowned `document` would crash.
+        if ok, !AppDelegate.isTerminating { controller?.becameActive() }
         return ok
     }
 

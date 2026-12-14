@@ -27,7 +27,7 @@ extension GridViewController {
         guard vc + 1 < model.columnCount else { NSSound.beep(); return }
         frozenColumns = vc + 1
         applyFrozenColumns()
-        table.scroll(NSPoint(x: 0, y: table.visibleRect.minY))
+        scrollView.scrollToLeftEdge()
     }
 
     @objc func csvUnfreezeColumns(_ sender: Any?) {

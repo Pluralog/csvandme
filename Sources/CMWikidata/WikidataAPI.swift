@@ -265,11 +265,16 @@ public enum WDClaims {
         case only(Set<String>)
     }
 
-    public static let maxValues = 50
+    /// Values per cell when “Add Values” has no other setting.
+    public static let defaultLimit = 50
+    /// Upper bound of the adjustable limit (keeps cells and the table manageable).
+    public static let maxLimit = 1000
+
+    public static func clampedLimit(_ n: Int) -> Int { min(maxLimit, max(1, n)) }
 
     /// Values (without labels — `fillLabels` sets them) and whether they were truncated.
     public static func values(_ entity: WikidataAPI.Entity, property: String, rank: RankMode,
-                              qualifiers: QualifierMode, limit: Int = maxValues) -> (values: [WDValue], more: Bool) {
+                              qualifiers: QualifierMode, limit: Int = defaultLimit) -> (values: [WDValue], more: Bool) {
         guard let claims = (entity["claims"] as? [String: Any])?[property] as? [[String: Any]] else { return ([], false) }
         var chosen = claims
         if rank == .best {
@@ -369,6 +374,7 @@ public enum WDExtender {
 
     public static func fetch(ids: [String], properties: [String], rank: WDClaims.RankMode,
                              qualifiers: WDClaims.QualifierMode, languages: [String],
+                             limit: Int = WDClaims.defaultLimit,
                              progress: @escaping @Sendable (Double) -> Void) async throws -> Result {
         let unique = Array(Set(ids)).sorted()
         var out: [String: [String: (values: [WDValue], more: Bool)]] = [:]
@@ -380,7 +386,8 @@ public enum WDExtender {
             for (id, e) in ents {
                 var per: [String: (values: [WDValue], more: Bool)] = [:]
                 for p in properties {
-                    let r = WDClaims.values(e, property: p, rank: rank, qualifiers: qualifiers)
+                    let r = WDClaims.values(e, property: p, rank: rank, qualifiers: qualifiers,
+                                            limit: WDClaims.clampedLimit(limit))
                     if !r.values.isEmpty { per[p] = r }
                 }
                 out[id] = per

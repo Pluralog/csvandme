@@ -54,7 +54,8 @@ struct GridSelection: Equatable {
 
     /// Whole rows or columns selected?
     func coversFullColumns(rowCount: Int) -> Bool {
-        !ranges.isEmpty && ranges.allSatisfy { $0.rows == 0...max(0, rowCount - 1) }
+        // ≥: a keyboard selection down to the end (⇧⌘↓) also covers the empty new row
+        !ranges.isEmpty && ranges.allSatisfy { $0.rows.lowerBound == 0 && $0.rows.upperBound >= max(0, rowCount - 1) }
     }
 
     mutating func clear() {

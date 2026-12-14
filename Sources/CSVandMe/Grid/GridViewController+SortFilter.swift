@@ -122,7 +122,7 @@ extension GridViewController {
     func showColumnMenu(viewColumn vc: Int) {
         endEditing(commit: true)
         guard vc < table.numberOfColumns else { return }
-        if !isFrozen(vc) { table.scrollColumnToVisible(vc) }
+        scrollColumnToVisible(vc)
         let sc = model.sourceColumn(vc)
         let vm = ColumnFilterModel(title: model.header(vc), filter: model.filters[sc] ?? ColumnFilter(),
                                    sortAscending: model.sortKeys.first { $0.column == sc }?.ascending)

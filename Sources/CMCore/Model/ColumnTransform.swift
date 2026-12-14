@@ -5,6 +5,9 @@ import Foundation
 public enum AnonymizeStyle: String, Sendable, CaseIterable {
     /// “Person 1”, “Person 2” … in order of first appearance.
     case pseudonym
+    /// Made-up full names (“Jennifer Clark”) from `FakeNames` — equal values get the same name,
+    /// different values different names.
+    case fakeName
     /// nutzer1@example.com …
     case email
     /// The first letter of each word stays: “Max Muster” → “M** M*****”.
@@ -19,6 +22,7 @@ public enum AnonymizeStyle: String, Sendable, CaseIterable {
     public var title: String {
         switch self {
         case .pseudonym: String(localized: "Pseudonym (Person 1, 2 …)")
+        case .fakeName: String(localized: "Random names")
         case .email: String(localized: "Placeholder email")
         case .mask: String(localized: "Mask (M*** M***)")
         case .digits: String(localized: "Replace digits randomly")
@@ -46,6 +50,7 @@ extension AnonymizeStyle {
     /// Explicitly requested kind in an instruction (“mask”, “hash” … in any language of
     /// `InstructionWords`).
     public static func requested(in instruction: String) -> AnonymizeStyle? {
+        if InstructionWords.fakeName.occurs(in: instruction) { return .fakeName }
         if InstructionWords.mask.occurs(in: instruction) { return .mask }
         if InstructionWords.hash.occurs(in: instruction) { return .hash }
         if InstructionWords.remove.occurs(in: instruction) { return .remove }
@@ -54,23 +59,99 @@ extension AnonymizeStyle {
     }
 }
 
-/// Column titles that occur as a word of their own in an instruction (“aus der URL in Spalte loc”)
-/// — indices into `titles`, longest checked first so “url_alt” doesn't also trigger “url”.
+/// Columns an instruction names explicitly — indices into `titles` (user decision: plain words
+/// like “name” or “avis” are no reference, they made the AI write into a new column):
+/// - after a column word, also as a list: “in Spalte loc”, “from the columns loc and lastmod”,
+///   “de la colonne « Avis »”,
+/// - before it: “the loc column”,
+/// - in quotes anywhere: “Name”, „Name“, « Avis », 'loc'.
+/// Titles are matched case-insensitively (single letters exactly), longest first so “url_alt”
+/// doesn't also count as “url”.
 public func mentionedColumns(in instruction: String, titles: [String]) -> [Int] {
-    var text = instruction
-    var found: [Int] = []
-    for i in titles.indices.sorted(by: { titles[$0].count > titles[$1].count }) {
-        let t = titles[i].trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty else { continue }
-        // Single letters (column “A” without header row) only in exact spelling.
-        let opts: NSRegularExpression.Options = t.count < 2 ? [] : [.caseInsensitive]
-        let pattern = "(?<![\\p{L}\\p{N}_])" + NSRegularExpression.escapedPattern(for: t) + "(?![\\p{L}\\p{N}_])"
-        guard let re = try? NSRegularExpression(pattern: pattern, options: opts) else { continue }
-        let range = NSRange(text.startIndex..., in: text)
-        if re.firstMatch(in: text, range: range) != nil {
-            found.append(i)
-            text = re.stringByReplacingMatches(in: text, range: range, withTemplate: " ")
+    let text = instruction as NSString
+    let len = text.length
+    let order = titles.indices.filter { !titles[$0].trimmingCharacters(in: .whitespaces).isEmpty }
+        .sorted { titles[$0].count > titles[$1].count }
+    let quotes = CharacterSet(charactersIn: "\"'“”„‟«»‹›‘’‚")
+    let wordChars = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_"))
+    func isWordChar(_ i: Int) -> Bool {
+        guard i >= 0, i < len, let u = UnicodeScalar(text.character(at: i)) else { return false }
+        return wordChars.contains(u)
+    }
+    func isQuote(_ i: Int) -> Bool {
+        guard i >= 0, i < len, let u = UnicodeScalar(text.character(at: i)) else { return false }
+        return quotes.contains(u)
+    }
+    func skipSpaces(_ i: Int) -> Int {
+        var i = i
+        while i < len, let u = UnicodeScalar(text.character(at: i)), CharacterSet.whitespaces.contains(u) { i += 1 }
+        return i
+    }
+    /// Title starting exactly at `i` (whole word): its index and end.
+    func title(at i: Int) -> (Int, Int)? {
+        for t in order {
+            let title = titles[t].trimmingCharacters(in: .whitespaces)
+            let opts: NSString.CompareOptions = title.count < 2 ? [.anchored] : [.anchored, .caseInsensitive]
+            let r = text.range(of: title, options: opts, range: NSRange(location: i, length: len - i))
+            if r.location == i, !isWordChar(i - 1), !isWordChar(r.location + r.length) {
+                return (t, r.location + r.length)
+            }
         }
+        return nil
+    }
+    var found = Set<Int>()
+    let columnWords = Set(InstructionWords.column.all)
+    let separators = Set(InstructionWords.listSeparators.all)
+    // words with their ranges
+    var words: [(String, NSRange)] = []
+    var i = 0
+    while i < len {
+        if isWordChar(i) {
+            let start = i
+            while isWordChar(i) { i += 1 }
+            let r = NSRange(location: start, length: i - start)
+            words.append((text.substring(with: r).lowercased(), r))
+        } else { i += 1 }
+    }
+    for (w, r) in words where columnWords.contains(w) {
+        // after the column word: a title, then possibly “, title”, “and title” …
+        var p = skipSpaces(r.location + r.length)
+        while p < len {
+            if isQuote(p) { p = skipSpaces(p + 1) }
+            guard let (t, end) = title(at: p) else { break }
+            found.insert(t)
+            p = end
+            if isQuote(p) { p += 1 }
+            p = skipSpaces(p)
+            if p < len, text.character(at: p) == 44 { p = skipSpaces(p + 1); continue } // ","
+            let rest = words.first { $0.1.location == p }
+            if let rest, separators.contains(rest.0) { p = skipSpaces(rest.1.location + rest.1.length); continue }
+            break
+        }
+        // before it: “the loc column”
+        var q = r.location - 1
+        while q >= 0, let u = UnicodeScalar(text.character(at: q)), CharacterSet.whitespaces.contains(u) { q -= 1 }
+        if isQuote(q) { q -= 1 }
+        for t in order {
+            let title = titles[t].trimmingCharacters(in: .whitespaces) as NSString
+            let start = q - title.length + 1
+            guard start >= 0 else { continue }
+            let opts: NSString.CompareOptions = title.length < 2 ? [] : [.caseInsensitive]
+            if text.substring(with: NSRange(location: start, length: title.length)).compare(title as String, options: opts) == .orderedSame,
+               !isWordChar(start - 1) {
+                found.insert(t)
+                break
+            }
+        }
+    }
+    // in quotes anywhere
+    var k = 0
+    while k < len {
+        if isQuote(k), let (t, end) = title(at: skipSpaces(k + 1)) {
+            let close = skipSpaces(end)
+            if isQuote(close) { found.insert(t); k = close + 1; continue }
+        }
+        k += 1
     }
     return found.sorted()
 }
@@ -207,6 +288,8 @@ public struct ColumnTransformer {
     private let seed: UInt64
     private var index = 0
     private var pseudonyms: [String: String] = [:]
+    private var usedNames = Set<String>()
+    private lazy var fakeNames = FakeNames.list()
     private var shuffled: [String] = []
     private var regex: NSRegularExpression?
     private var evaluator: GRELEvaluator?
@@ -281,6 +364,25 @@ public struct ColumnTransformer {
                 : "\(name.isEmpty ? String(localized: "Person") : name) \(n)"
             pseudonyms[value] = p
             return p
+        case .fakeName:
+            if let p = pseudonyms[value] { return p }
+            // Random but stable start per value (seeded), then the next unused combination.
+            let list = fakeNames
+            var k = Int(Self.hash(value, seed: seed) % UInt64(list.count))
+            var name = list.name(k)
+            var tries = 0
+            while usedNames.contains(name) && tries < list.count && usedNames.count < list.count {
+                k = (k + 1) % list.count
+                name = list.name(k)
+                tries += 1
+            }
+            // all combinations taken: number them (“Mary Smith 2”)
+            var n = 2
+            let base = name
+            while usedNames.contains(name) { name = "\(base) \(n)"; n += 1 }
+            usedNames.insert(name)
+            pseudonyms[value] = name
+            return name
         case .mask:
             var out = ""
             var atWordStart = true

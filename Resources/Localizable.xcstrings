@@ -10732,28 +10732,6 @@
         }
       }
     },
-    "Facets": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Facetten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Facetas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Facettes"
-          }
-        }
-      }
-    },
     "Fast CSV viewer and editor.\nCSV, TSV, XLSX, ODS, XML and JSON.": {
       "localizations": {
         "de": {
@@ -17190,6 +17168,28 @@
         }
       }
     },
+    "No fixed rule fits this instruction — Apple Intelligence applies it to each value individually.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine feste Regel passt zu dieser Anweisung — Apple Intelligence wendet sie auf jeden Wert einzeln an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna regla fija encaja con esta instrucción: Apple Intelligence la aplica a cada valor por separado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune règle fixe ne correspond à cette instruction — Apple Intelligence l’applique à chaque valeur individuellement."
+          }
+        }
+      }
+    },
     "No header row": {
       "extractionState": "new",
       "localizations": {
@@ -18293,24 +18293,24 @@
         }
       }
     },
-    "Only the QIDs of confirmed cells are queried — at www.wikidata.org. At most %lld values per cell.": {
+    "Only the QIDs of confirmed cells are queried — at www.wikidata.org.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abgefragt werden nur die QIDs der bestätigten Zellen — bei www.wikidata.org. Höchstens %lld Werte je Zelle."
+            "value": "Abgefragt werden nur die QIDs der bestätigten Zellen — bei www.wikidata.org."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo se consultan los QID de las celdas confirmadas, en www.wikidata.org. Como máximo %lld valores por celda."
+            "value": "Solo se consultan los QID de las celdas confirmadas, en www.wikidata.org."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seuls les QID des cellules confirmées sont interrogés — sur www.wikidata.org. Au plus %lld valeurs par cellule."
+            "value": "Seuls les QID des cellules confirmées sont interrogés — sur www.wikidata.org."
           }
         }
       }
@@ -20234,6 +20234,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guillemets :"
+          }
+        }
+      }
+    },
+    "Random names": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufällige Namen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombres aleatorios"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noms aléatoires"
           }
         }
       }
@@ -23915,28 +23937,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Met chaque cellule à « %@ »."
-          }
-        }
-      }
-    },
-    "Settings": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstellungen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajustes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réglages"
           }
         }
       }
@@ -28458,6 +28458,28 @@
         }
       }
     },
+    "Values per cell": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werte je Zelle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valores por celda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeurs par cellule"
+          }
+        }
+      }
+    },
     "Values the item should have — from a column or fixed, e.g. country (P17) = Q183.": {
       "localizations": {
         "de": {
@@ -29581,6 +29603,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "et"
+          }
+        }
+      }
+    },
+    "at most, in Wikidata's order": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "höchstens, in der Reihenfolge von Wikidata"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "como máximo, en el orden de Wikidata"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "au plus, dans l’ordre de Wikidata"
           }
         }
       }
@@ -31429,6 +31473,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "seulement dans l’autre fichier"
+          }
+        }
+      }
+    },
+    "only the first value": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nur der erste Wert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "solo el primer valor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seulement la première valeur"
           }
         }
       }

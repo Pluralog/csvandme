@@ -1,8 +1,50 @@
+import AppKit
 import CMCore
 import SwiftUI
 
-/// Settings (⌘,) — persisted via @AppStorage.
+/// Settings window (⌘,): the standard macOS layout — one toolbar button per pane (icon + label),
+/// the window title follows the pane, the height adapts. A SwiftUI `TabView` put a segmented bar
+/// right under the title bar instead.
+enum SettingsWindow {
+    private static var window: NSWindow?
+
+    static func show() {
+        if window == nil {
+            let tabs = NSTabViewController()
+            tabs.tabStyle = .toolbar
+            tabs.canPropagateSelectedChildViewControllerTitle = true
+            var panes: [(SettingsView.Pane, String, String)] = [
+                (.general, String(localized: "General"), "gearshape"),
+                (.appearance, String(localized: "Appearance"), "paintbrush"),
+            ]
+            #if WIKIDATA
+            panes.append((.wikidata, "Wikidata", "globe"))
+            #endif
+            for (pane, title, symbol) in panes {
+                let host = NSHostingController(rootView: SettingsView(pane: pane))
+                host.sizingOptions = [.preferredContentSize]
+                host.title = title
+                let item = NSTabViewItem(viewController: host)
+                item.label = title
+                item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+                tabs.addTabViewItem(item)
+            }
+            let w = NSWindow(contentViewController: tabs)
+            w.styleMask = [.titled, .closable]
+            w.toolbarStyle = .preference
+            w.isReleasedWhenClosed = false
+            w.center()
+            window = w
+        }
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+/// One settings pane — persisted via @AppStorage.
 struct SettingsView: View {
+    enum Pane { case general, appearance, wikidata }
+    let pane: Pane
+
     @AppStorage(Theme.Key.fontSize) private var fontSize = 12.0
     @AppStorage("launchAction") private var launchAction = AppDelegate.LaunchAction.welcome.rawValue
     @AppStorage(Theme.Key.accent) private var accent = ""
@@ -23,12 +65,17 @@ struct SettingsView: View {
     @State private var language = AppLanguage.choice
 
     var body: some View {
-        TabView {
-            general.tabItem { Label("General", systemImage: "gearshape") }
-            appearance.tabItem { Label("Appearance", systemImage: "paintbrush") }
-            #if WIKIDATA
-            wikidata.tabItem { Label("Wikidata", systemImage: "globe") }
-            #endif
+        Group {
+            switch pane {
+            case .general: general
+            case .appearance: appearance
+            case .wikidata:
+                #if WIKIDATA
+                wikidata
+                #else
+                EmptyView()
+                #endif
+            }
         }
         .frame(width: 480)
         .fixedSize()

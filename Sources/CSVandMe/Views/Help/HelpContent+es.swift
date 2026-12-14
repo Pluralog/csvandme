@@ -311,11 +311,12 @@ extension HelpContent {
         .ai: [
             .p("Datos → **“Instrucción de IA…”** (⌥⌘K): una instrucción con tus propias palabras para las celdas seleccionadas. Funciona con Apple Intelligence **en tu Mac** (macOS 26, Apple Intelligence activado); ningún dato sale del dispositivo. Las indicaciones para el modelo existen en inglés y alemán; en español, la app usa las inglesas. Puedes escribir tu instrucción en español; los valores generados (listas, nombres de seudónimos) están en inglés salvo que la instrucción pida otro idioma (“… en español”)."),
             .bullets([
-                "**Anonimizar:** nombres → “Person 1, 2 …” (o “Cliente 1, 2 …” si la instrucción lo dice), correos → user1@example.com, teléfono/IBAN → dígitos sustituidos. Los valores iguales obtienen el mismo resultado; el estilo se cambia en la vista previa.",
+                "**Anonimizar:** nombres → “Person 1, 2 …” (o “Cliente 1, 2 …” si la instrucción lo dice), correos → user1@example.com, teléfono/IBAN → dígitos sustituidos. «Anonimizar con nombres aleatorios» da en su lugar nombres inventados («Lucía Navarro»). Los valores iguales obtienen el mismo resultado; el estilo se cambia en la vista previa.",
                 "**Rellenar:** “Rellena con nombres de animales aleatorios”: la IA genera una lista y la app la reparte.",
                 "**Transformar con reglas:** la IA escribe una expresión GREL, la comprueba con el primer valor y la muestra; “Editar en el editor GREL” para afinarla.",
                 "**Traducir, corregir, clasificar:** cada valor distinto por separado (hasta 10.000, aprox. 1 s por cada 12 valores; se muestra el tiempo restante).",
-                "**Usar otras columnas:** nómbralas: “Crea un título de página a partir de la URL de la columna loc”. Si la columna nombrada está seleccionada, el resultado va a una columna nueva.",
+                "**Todo lo demás:** si ninguna regla fija cubre la instrucción —por ejemplo, «Anonimiza los nombres con nombres de pila aleatorios y nombres de animales como apellidos»—, Apple Intelligence la aplica a cada valor distinto por separado.",
+                "**Usar otras columnas:** nómbralas con la palabra «columna» o entre comillas: “Crea un título de página a partir de la URL de la columna loc” o “… a partir de «loc»”. Un título usado como palabra corriente (“sustituye cada nombre…”) no cuenta. Si la columna nombrada está seleccionada, el resultado va a una columna nueva.",
             ]),
             .p("Primero recibes una vista previa y luego “Aplicar” (un paso de deshacer). El modelo del dispositivo es pequeño: revisa la vista previa, sobre todo con números."),
         ],

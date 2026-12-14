@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Privacy manifest (required for App Store submissions). Copied into Contents/Resources by the
+  Makefile for both variants. CSVandMe collects no data and does no tracking; the only
+  "required reason" APIs it uses are UserDefaults (settings) and file timestamps
+  (FileWatcher / NSDocument compare the modification date of the open file).
+  CSVandMe+ sends cell values to Wikidata only on an explicit user action; that is not
+  "collection" in Apple's sense (nothing reaches the developer), and CSVandMe+ is not
+  distributed through the App Store anyway.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<!-- read/write information only accessible to the app itself -->
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<!-- files the user granted access to (open panel, drag & drop) -->
+				<string>3B52.1</string>
+				<!-- files inside the app container (temp copies, autosave) -->
+				<string>C617.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

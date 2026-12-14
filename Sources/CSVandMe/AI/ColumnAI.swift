@@ -265,16 +265,44 @@ enum ColumnAI {
         let p = UILanguage.isGerman
             ? try await session.respond(to: prompt, generating: PlannedOperationDE.self, options: options).content.planned
             : try await session.respond(to: prompt, generating: PlannedOperationEN.self, options: options).content.planned
-        let picked = mentionsColumns ? [] : others.filter { o in
+        // The model may pick an input only for empty target cells (what the schema says — it ignored
+        // that and took “Customer ID” for “Anonymize with random names” on a filled Name column).
+        // Filled targets derive from another column only when the instruction names it.
+        let targetsEmpty = targets.allSatisfy { $0.samples.isEmpty }
+        let picked = mentionsColumns || !targetsEmpty ? [] : others.filter { o in
             p.inputColumns?.contains { $0.caseInsensitiveCompare(o.title) == .orderedSame } == true
         }.prefix(1)
         var plan = try await operation(for: p, instruction: instruction, targets: targets, inputs: inputs + picked,
                                        dialect: dialect)
+        // Fallback when the planner was unsure (user decision — any prompt should work): the narrow
+        // fixed operations can't carry extras like “using random first names and animal surnames”
+        // or “… and remove dashes”, so such instructions run per cell. (Asking the model whether
+        // the result fits was probed and judged wrongly both ways.)
+        if let op = plan.operation, hasUnservedExtras(op, instruction: instruction) {
+            plan.operation = nil
+            plan.perCellInstruction = instruction
+            plan.summary = String(localized: "No fixed rule fits this instruction — Apple Intelligence applies it to each value individually.")
+        }
         // A title field in the schema ran on endlessly with the small model (“Veranstaltungen |
         // Veranstaltungen …”) — hence taken from the instruction.
         plan.newColumnTitle = suggestedColumnTitle(from: instruction,
                                                    excluding: (targets + inputs + others).map(\.title))
         return plan
+    }
+
+    /// Operations that ignore everything but their kind can't serve an instruction with more in
+    /// it. One qualifier may introduce an explicitly requested anonymization style (“Anonymize
+    /// *with* random names”); any further one (“… with animal last names”) is an extra.
+    static func hasUnservedExtras(_ op: ColumnOperation, instruction: String) -> Bool {
+        let qualifiers = InstructionWords.qualifiers.countAsWords(in: instruction)
+        switch op {
+        case .anonymize:
+            return qualifiers > (AnonymizeStyle.requested(in: instruction) == nil ? 0 : 1)
+        case .changeCase, .trim:
+            return qualifiers > 0
+        default:
+            return false
+        }
     }
 
     private static func operation(for p: Planned, instruction: String, targets: [ColumnInfo],
@@ -308,20 +336,26 @@ enum ColumnAI {
             return plan(.constant(p.constant ?? ""))
         case .expression:
             // Check the small model's GREL on the first example; if it doesn't fit, process every
-            // cell individually (slower but more reliable) — still offer the expression for
-            // refining in the editor.
+            // cell individually (slower but more reliable). The failed expression is only offered
+            // for refining in the editor when it came close — a wrong guess like
+            // value.toLowerCase() for “rate the sentiment” read like an error message.
             let src = p.expression?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             var result = plan(nil, perCell: instruction)
-            if !src.isEmpty, inputs.count <= 1, let program = try? GREL.parse(src) {
-                result.expression = src
-                result.summary = String(localized: "The expression doesn't give the expected result for the first value — Apple Intelligence processes each value individually instead.")
-                if let first = samples.first, let expected = p.expectedFirstResult {
-                    let op = ColumnOperation.expression(program)
-                    if var t = try? ColumnTransformer(op, seed: 0, dialect: dialect),
-                       sameResult(t.next(first), expected, dialect) {
+            if !src.isEmpty, inputs.count <= 1, let program = try? GREL.parse(src),
+               let first = samples.first, let expected = p.expectedFirstResult {
+                let op = ColumnOperation.expression(program)
+                if var t = try? ColumnTransformer(op, seed: 0, dialect: dialect) {
+                    let got = t.next(first)
+                    if sameResult(got, expected, dialect) {
                         result.operation = op
                         result.perCellInstruction = nil
                         result.summary = summary(op, perCell: false)
+                        result.expression = src
+                    } else if isClose(got, expected),
+                              // an “expected result” that is (nearly) the input says nothing
+                              !isClose(expected, first) {
+                        result.expression = src
+                        result.summary = String(localized: "The expression doesn't give the expected result for the first value — Apple Intelligence processes each value individually instead.")
                     }
                 }
             }
@@ -358,6 +392,24 @@ enum ColumnAI {
             perCell ? String(localized: "Apple Intelligence applies the instruction to each value individually.")
                 : String(localized: "Nothing to do.")
         }
+    }
+
+    /// A failed expression result is near the expectation (edit distance at most a third of the
+    /// longer text, case-insensitive) — then it is worth refining in the GREL editor.
+    static func isClose(_ got: String, _ expected: String) -> Bool {
+        let a = Array(got.lowercased().prefix(200)), b = Array(expected.lowercased().prefix(200))
+        guard !a.isEmpty, !b.isEmpty else { return false }
+        var row = Array(0...b.count)
+        for i in 1...a.count {
+            var prev = row[0]
+            row[0] = i
+            for j in 1...b.count {
+                let cur = row[j]
+                row[j] = min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] == b[j - 1] ? 0 : 1))
+                prev = cur
+            }
+        }
+        return row[b.count] * 3 <= max(a.count, b.count)
     }
 
     /// Result equals expectation — numbers as numbers (the model likes to write “25,00” for 25 or

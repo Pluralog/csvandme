@@ -62,6 +62,13 @@ in Settings → General → Language (after a restart). Number and date formats 
 region in System Settings and the file's detected format, never the UI language. The in-app
 help (⌘?) documents every feature with examples.
 
+## Download
+
+- **CSVandMe** — Mac App Store (link follows after review).
+- **CSVandMe+** — the DMG on the [Releases](../../releases) page (signed and notarized by Apple).
+
+Privacy policy: [docs/PRIVACY.md](docs/PRIVACY.md).
+
 ## Two variants
 
 | | **CSVandMe** | **CSVandMe+** |
@@ -69,7 +76,8 @@ help (⌘?) documents every feature with examples.
 | Purpose | App Store version | power users |
 | Network access | none — no network code in the binary | Wikidata only, always user-triggered |
 | Wikidata reconciliation, data extension, QuickStatements export | – | ✓ |
-| App Sandbox | prepared (`make app SANDBOX=1`) | no |
+| App Sandbox | yes (`make app SANDBOX=1`, always for `make appstore`) | no |
+| Distribution | Mac App Store | GitHub Releases (notarized DMG) |
 | Bundle ID | `de.pluralog.csvandme` | `de.pluralog.csvandme.plus` |
 
 Both are built from the same code. `Package.swift` reads `CSVANDME_PLUS=1` to link the
@@ -105,8 +113,9 @@ CSVANDME_LIVE=1 make test   # additionally against the real Wikidata services
 make strings          # update the String Catalog from the source
 ```
 
-The app bundles are signed ad hoc for local use. App Store distribution needs your own
-signing identity and provisioning.
+The app bundles are signed ad hoc for local use. Release builds (universal, signed with the
+developer account) come from `make appstore` (App Store `.pkg`) and `make release-plus`
+(notarized CSVandMe+ DMG for GitHub Releases) — see [docs/RELEASE.md](docs/RELEASE.md).
 
 ### Headless conversion
 

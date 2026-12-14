@@ -311,11 +311,12 @@ extension HelpContent {
         .ai: [
             .p("Daten → **„KI-Anweisung …“** (⌥⌘K): eine Anweisung in eigenen Worten für die markierten Zellen. Läuft mit Apple Intelligence **lokal auf dem Mac** (macOS 26, Apple Intelligence eingeschaltet) — keine Daten verlassen das Gerät. Die Anweisungen an das Modell gibt es auf Deutsch und Englisch, sie folgen der Sprache der App (Französisch und Spanisch nutzen die englischen); schreib deine Anweisung am besten in der Sprache der App. Erzeugte Werte (Listen, Pseudonym-Bezeichnungen) sind in der Sprache der Anweisungen an das Modell, außer deine Anweisung verlangt eine andere."),
             .bullets([
-                "**Anonymisieren:** Namen → „Person 1, 2 …“, E-Mails → nutzer1@example.com, Telefon/IBAN → Ziffern ersetzt. Gleiche Werte bekommen dasselbe Ergebnis; die Art ist in der Vorschau umstellbar.",
+                "**Anonymisieren:** Namen → „Person 1, 2 …“, E-Mails → nutzer1@example.com, Telefon/IBAN → Ziffern ersetzt. „Mit zufälligen Namen anonymisieren“ ergibt stattdessen erfundene Namen („Lena Krüger“). Gleiche Werte bekommen dasselbe Ergebnis; die Art ist in der Vorschau umstellbar.",
                 "**Füllen:** „Mit zufälligen Tiernamen füllen“ — die KI erzeugt eine Liste, die App verteilt sie.",
                 "**Umformen nach Regeln:** die KI schreibt einen GREL-Ausdruck, prüft ihn am ersten Wert und zeigt ihn — „Im GREL-Editor bearbeiten“ zum Nachbessern.",
                 "**Übersetzen, korrigieren, kategorisieren:** jeder verschiedene Wert einzeln (bis 10.000, etwa 1 s je 12 Werte, Restzeit wird angezeigt).",
-                "**Andere Spalten einbeziehen:** beim Namen nennen — „Erstelle einen Seitentitel aus der URL in Spalte loc“. Ist die genannte Spalte selbst markiert, kommt das Ergebnis in eine neue Spalte.",
+                "**Alles andere:** Deckt keine feste Regel die Anweisung ab — etwa „Anonymisiere die Namen mit zufälligen Vornamen und Tiernamen als Nachnamen“ —, wendet Apple Intelligence sie auf jeden unterschiedlichen Wert einzeln an.",
+                "**Andere Spalten einbeziehen:** mit dem Wort „Spalte“ oder in Anführungszeichen nennen — „Erstelle einen Seitentitel aus der URL in Spalte loc“ oder „… aus „loc““. Ein Titel als gewöhnliches Wort („ersetze jeden Namen …“) zählt nicht. Ist die genannte Spalte selbst markiert, kommt das Ergebnis in eine neue Spalte.",
             ]),
             .p("Erst kommt eine Vorschau, dann „Übernehmen“ (ein Widerrufen-Schritt). Das lokale Modell ist klein — Vorschau prüfen, besonders bei Zahlen."),
         ],

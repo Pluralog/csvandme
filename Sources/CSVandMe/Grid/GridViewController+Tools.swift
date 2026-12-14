@@ -164,7 +164,7 @@ extension GridViewController {
             um?.endUndoGrouping()
             if let vc = model.viewColumn(forSource: c) {
                 self.setSelection { $0.selectColumns(vc...vc, rowCount: model.rowCount) }
-                self.table.scrollColumnToVisible(vc)
+                self.scrollColumnToVisible(vc)
             }
         }
     }
@@ -311,7 +311,7 @@ extension GridViewController {
         let views = newCols.compactMap(model.viewColumn(forSource:))
         if let lo = views.min(), let hi = views.max() {
             setSelection { $0.selectColumns(lo...hi, rowCount: model.rowCount) }
-            table.scrollColumnToVisible(hi)
+            scrollColumnToVisible(hi)
         }
     }
 

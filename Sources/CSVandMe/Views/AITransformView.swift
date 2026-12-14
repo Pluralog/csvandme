@@ -99,7 +99,7 @@ final class AITransformModel: ObservableObject {
     }
 
     var scopeText: String {
-        let cells = "\(cellCount.formatted()) \(cellCount == 1 ? "Zelle" : "Zellen")"
+        let cells = cellCount == 1 ? String(localized: "1 cell") : String(localized: "\(cellCount.formatted()) cells")
         if targets.count == 1 { return String(localized: "Column “\(targets[0].title)” · \(cells)") }
         return String(localized: "\(targets.count) columns · \(cells)")
     }

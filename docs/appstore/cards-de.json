@@ -1,0 +1,10 @@
+[
+  {"shot": "1-large.png", "title": "Millionen Zeilen. Sekunden.", "subtitle": "Riesige CSV-Dateien öffnen, sortieren und durchsuchen — nativ auf deinem Mac."},
+  {"shot": "2-ai.png", "title": "KI auf deinem Mac", "subtitle": "Beschreibe die Änderung in eigenen Worten. Apple Intelligence läuft auf dem Gerät — nichts verlässt deinen Mac."},
+  {"shot": "3-ids.png", "title": "Daten für KI anonymisieren", "subtitle": "Namen, E-Mails und Telefonnummern durch Zufalls-IDs ersetzen — und später per Schlüsseldatei wiederherstellen."},
+  {"shot": "4-filter.png", "title": "Filtern wie gewohnt", "subtitle": "AutoFilter mit Anzahlen und Bedingungen, Schnellfilter — Suchen & Ersetzen mit regulären Ausdrücken."},
+  {"shot": "5-profile.png", "title": "Kenne deine Daten", "subtitle": "Spaltenprofile zeigen ungültige E-Mails, fehlende führende Nullen — und überzählige Leerzeichen."},
+  {"shot": "6-grel.png", "title": "Umwandeln mit Ausdrücken", "subtitle": "77 GREL-Funktionen wie in OpenRefine — mit Live-Vorschau."},
+  {"shot": "7-duplicates.png", "title": "Dubletten finden", "subtitle": "Exakt, unscharf oder nach Klang — über eine oder mehrere Spalten."},
+  {"shot": "8-sql.png", "title": "SQL auf deinen Tabellen", "subtitle": "Geöffnete Tabellen direkt abfragen — nichts wird kopiert, nichts hochgeladen."}
+]

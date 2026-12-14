@@ -70,7 +70,7 @@ extension GridViewController {
         let c = document.insertColumns(at: left ? vc : vc + 1, titles: [title])[0]
         guard let nv = model.viewColumn(forSource: c) else { return }
         setSelection { $0.selectColumns(nv...nv, rowCount: model.rowCount) }
-        table.scrollColumnToVisible(nv)
+        scrollColumnToVisible(nv)
         // Titel gleich vergeben lassen
         if model.hasHeaderRow { renameColumn(viewColumn: nv) }
     }

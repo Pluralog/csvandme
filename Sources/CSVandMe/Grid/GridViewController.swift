@@ -192,6 +192,12 @@ final class GridViewController: NSViewController, NSTableViewDataSource, NSTable
         if selection.isEmpty && model.columnCount > 0 {
             setSelection { $0.select(CellPos(row: 0, col: 0)) }
         }
+        // The ruler's inset is only final after the first layout; until then the first column
+        // could stay partly under the row numbers.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let c = self.selection.cursor, c.col == 0 else { return }
+            self.scrollView.scrollToLeftEdge()
+        }
     }
 
     @objc func scrolled() {

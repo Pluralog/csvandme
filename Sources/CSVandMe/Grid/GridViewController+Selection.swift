@@ -60,7 +60,13 @@ extension GridViewController {
     func scrollToVisible(_ p: CellPos) {
         guard p.row < table.numberOfRows, p.col < table.numberOfColumns else { return }
         table.scrollRowToVisible(p.row)
-        if !isFrozen(p.col) { table.scrollColumnToVisible(p.col) }
+        if !isFrozen(p.col) { scrollColumnToVisible(p.col) }
+    }
+
+    /// Like `NSTableView.scrollColumnToVisible`, but keeps the column out from under the row ruler.
+    func scrollColumnToVisible(_ col: Int) {
+        guard col >= 0, col < table.numberOfColumns, !isFrozen(col) else { return }
+        scrollView.scrollHorizontallyToVisible(table.rect(ofColumn: col))
     }
 
     func updateSelectionDisplay() {

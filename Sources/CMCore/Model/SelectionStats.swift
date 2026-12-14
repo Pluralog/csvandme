@@ -30,6 +30,9 @@ public struct SelectionStats: Equatable, Sendable {
         var s = SelectionStats()
         var nums: [Double] = []
         var seen = Set<String>()
+        // Neumaier summation: naive adding of millions of values with two decimals drifted by
+        // cents (5M totals: Σ …480.0131 instead of …480.01).
+        var compensation = 0.0
         for (text, num) in values {
             s.cells += 1
             if s.cells & 0xFFFF == 0, cancel?.isCancelled == true { return nil }
@@ -43,9 +46,12 @@ public struct SelectionStats: Equatable, Sendable {
             }
             if let num {
                 nums.append(num)
-                s.sum += num
+                let t = s.sum + num
+                compensation += abs(s.sum) >= abs(num) ? (s.sum - t) + num : (num - t) + s.sum
+                s.sum = t
             }
         }
+        s.sum += compensation
         s.numbers = nums.count
         s.distinct = seen.count
         s.median = median(&nums)

@@ -312,11 +312,12 @@ extension HelpContent {
         .ai: [
             .p("Data → **“AI Instruction…”** (⌥⌘K): an instruction in your own words for the selected cells. Runs with Apple Intelligence **on your Mac** (macOS 26, Apple Intelligence turned on) — no data leaves the device. The prompts for the on-device model exist in English and German and follow the app language (French and Spanish use the English ones); write the instruction in the app language for the most reliable results. Generated values (lists, pseudonym names) are in the language of the prompts unless the instruction asks for another."),
             .bullets([
-                "**Anonymize:** names → “Person 1, 2 …” (or “Customer 1, 2 …” if the instruction says so), emails → user1@example.com, phone/IBAN → digits replaced. Equal values get the same result; the style can be changed in the preview.",
+                "**Anonymize:** names → “Person 1, 2 …” (or “Customer 1, 2 …” if the instruction says so), emails → user1@example.com, phone/IBAN → digits replaced. “Anonymize with random names” gives made-up full names (“Carol Adams”) instead. Equal values get the same result; the style can be changed in the preview.",
                 "**Fill:** “Fill with random animal names” — the AI generates a list, the app distributes it.",
                 "**Transform by rules:** the AI writes a GREL expression, checks it on the first value and shows it — “Edit in GREL Editor” to refine it.",
                 "**Translate, correct, categorize:** every different value individually (up to 10,000, about 1 s per 12 values, the remaining time is shown).",
-                "**Use other columns:** name them — “Create a page title from the URL in column loc”. If the named column is itself selected, the result goes into a new column.",
+                "**Anything else:** if no fixed rule covers the instruction — e.g. “Anonymize the names using random first names and animal surnames” — Apple Intelligence applies it to each different value individually.",
+                "**Use other columns:** name them with the word “column” or in quotes — “Create a page title from the URL in column loc”, “… from the loc column”, “… from “loc””. A title used as an ordinary word (“replace each name …”) doesn’t count. If the named column is itself selected, the result goes into a new column.",
             ]),
             .p("First you get a preview, then “Apply” (one undo step). The on-device model is small — check the preview, especially with numbers."),
         ],

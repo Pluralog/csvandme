@@ -2,7 +2,6 @@ import AppKit
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var settingsWindow: NSWindow?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: Theme.defaults)
@@ -27,7 +26,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.global(qos: .utility).async { LegacyExports.remove() }
     }
 
+    /// Set once the app quits: windows (and open popovers) close after the documents are gone.
+    private(set) static var isTerminating = false
+
     func applicationWillTerminate(_ notification: Notification) {
+        AppDelegate.isTerminating = true
         AppLanguage.relaunchIfRequested()
     }
 
@@ -61,15 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
     @objc func showSettings(_ sender: Any?) {
-        if settingsWindow == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
-            w.title = String(localized: "Settings")
-            w.styleMask = [.titled, .closable]
-            w.isReleasedWhenClosed = false
-            w.center()
-            settingsWindow = w
-        }
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        SettingsWindow.show()
     }
 
     @objc func showAbout(_ sender: Any?) {

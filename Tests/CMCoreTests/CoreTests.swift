@@ -326,6 +326,14 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(s.mean!, 13.0 / 3, accuracy: 1e-9)
         XCTAssertEqual(s.median, 2)
     }
+
+    /// Millions of two-decimal values must not drift by cents (naive summation did).
+    func testStatsSumIsCompensated() {
+        let n = 2_000_000
+        let vals = (0..<n).lazy.map { _ in ("613.96", Optional(613.96)) }
+        let s = SelectionStats.compute(vals)!
+        XCTAssertEqual(s.sum, 1_227_920_000, accuracy: 1e-5)
+    }
 }
 
 final class FormatTests: XCTestCase {
@@ -435,10 +443,29 @@ final class ColumnTransformTests: XCTestCase {
         XCTAssertEqual(try run(.anonymize(.email, label: "Kundin"), ["a@x.de"]), ["kundin1@example.com"])
     }
 
+    func testFakeNamesKeepIdentity() throws {
+        let values = (0..<2000).map { "Person \($0 % 1700)" } + [""]
+        let out = try run(.anonymize(.fakeName, label: ""), values)
+        XCTAssertEqual(out.last, "")
+        XCTAssertEqual(out[0], out[1700]) // equal values, equal names
+        XCTAssertEqual(Set(out.prefix(1700)).count, 1700) // different values, different names (beyond 1,600 numbered)
+        XCTAssertTrue(out[0].contains(" "))
+        XCTAssertEqual(try run(.anonymize(.fakeName, label: ""), values), out) // same seed → same result
+    }
+
     func testSuggestedStyle() {
         XCTAssertEqual(AnonymizeStyle.suggested(for: ["a@b.de", "c@d.com", ""]), .email)
         XCTAssertEqual(AnonymizeStyle.suggested(for: ["+49 40 123456", "DE89 3704 0044 0532 0130 00"]), .digits)
         XCTAssertEqual(AnonymizeStyle.suggested(for: ["Anna Schmidt", "Bernd Müller"]), .pseudonym)
+        XCTAssertEqual(AnonymizeStyle.requested(in: "Anonymize with random names"), .fakeName)
+        XCTAssertEqual(AnonymizeStyle.requested(in: "Durch zufällige Namen ersetzen"), .fakeName)
+        XCTAssertEqual(AnonymizeStyle.requested(in: "Remplacer par des noms fictifs"), .fakeName)
+        XCTAssertEqual(AnonymizeStyle.requested(in: "Sustituir por nombres aleatorios"), .fakeName)
+        XCTAssertTrue(InstructionWords.qualifiers.occursAsWord(in: "Anonymize the names using random first names"))
+        XCTAssertFalse(InstructionWords.qualifiers.occursAsWord(in: "Anonymize the names and the random brands".replacingOccurrences(of: " and", with: ""))) // whole words only: “random”, “brands” don't count
+        XCTAssertFalse(InstructionWords.qualifiers.occursAsWord(in: "In uppercase"))
+        XCTAssertFalse(InstructionWords.qualifiers.occursAsWord(in: "Mettre en majuscules"))
+        XCTAssertEqual(InstructionWords.qualifiers.countAsWords(in: "Anonymize with random names with animal last names"), 2)
         XCTAssertEqual(AnonymizeStyle.requested(in: "Namen maskieren"), .mask)
         XCTAssertNil(AnonymizeStyle.requested(in: "Anonymisieren"))
         XCTAssertEqual(AnonymizeStyle.requested(in: "Mask the names"), .mask)
@@ -447,11 +474,21 @@ final class ColumnTransformTests: XCTestCase {
     }
 
     func testMentionedColumns() {
-        let titles = ["loc", "lastmod", "Titel", "A", "url_alt", "url"]
-        XCTAssertEqual(mentionedColumns(in: "Erstelle einen Seitentitel aus der URL in Spalte loc", titles: titles), [0, 5])
-        XCTAssertEqual(mentionedColumns(in: "aus „url_alt“ und LASTMOD", titles: titles), [1, 4])
+        let titles = ["loc", "lastmod", "Titel", "A", "url_alt", "url", "Name", "Unit price", "Avis"]
+        // explicit: after a column word (also as a list), before “column”, or in quotes
+        XCTAssertEqual(mentionedColumns(in: "Erstelle einen Seitentitel aus der URL in Spalte loc", titles: titles), [0])
+        XCTAssertEqual(mentionedColumns(in: "aus „url_alt“ und LASTMOD", titles: titles), [4])
         XCTAssertEqual(mentionedColumns(in: "a oder Spalte A", titles: titles), [3])
         XCTAssertEqual(mentionedColumns(in: "Seitentitel", titles: titles), [])
+        XCTAssertEqual(mentionedColumns(in: "from the columns loc, lastmod and url_alt", titles: titles), [0, 1, 4])
+        XCTAssertEqual(mentionedColumns(in: "Take the domain from the url column", titles: titles), [5])
+        XCTAssertEqual(mentionedColumns(in: "multiply by column Unit price", titles: titles), [7])
+        XCTAssertEqual(mentionedColumns(in: "Classez le ton de la colonne « Avis »", titles: titles), [8])
+        XCTAssertEqual(mentionedColumns(in: "Use \"Name\" as the key", titles: titles), [6])
+        // plain words are no reference (user decision)
+        XCTAssertEqual(mentionedColumns(in: "Replace each name with a random first name", titles: titles), [])
+        XCTAssertEqual(mentionedColumns(in: "Classez le ton de chaque avis", titles: titles), [])
+        XCTAssertEqual(mentionedColumns(in: "Spalte X und loc", titles: titles), []) // list stops at an unknown title
     }
 
     func testSuggestedColumnTitle() {
