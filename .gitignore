@@ -18,3 +18,4 @@ signing/
 *.p12
 .build-x86/
 .build-plus-x86/
+scripts/__pycache__/

@@ -9,7 +9,6 @@ translations and pull requests are welcome.
   decisions (performance tricks, AppKit workarounds, user requirements). Please keep those
   constraints in mind; several look odd but fix real bugs.
 - Bigger changes: open an issue first so we can agree on the approach.
-- [docs/ROADMAP.md](docs/ROADMAP.md) lists the planned features and their priorities.
 
 ## Conventions
 

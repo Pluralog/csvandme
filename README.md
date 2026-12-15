@@ -65,7 +65,7 @@ help (⌘?) documents every feature with examples.
 ## Download
 
 - **CSVandMe** — Mac App Store (link follows after review).
-- **CSVandMe+** — the DMG on the [Releases](../../releases) page (signed and notarized by Apple).
+- **CSVandMe+** — the DMG on the [Releases](https://github.com/Pluralog/csvandme/releases) page (signed and notarized by Apple).
 
 Privacy policy: [docs/PRIVACY.md](docs/PRIVACY.md).
 
@@ -215,7 +215,7 @@ cached on disk. Apple Intelligence runs on device.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Planned features: [docs/ROADMAP.md](docs/ROADMAP.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

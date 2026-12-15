@@ -85,6 +85,9 @@ define bundle
 	    --output-directory "build/$($(1)_NAME).app/Contents/Resources"
 	$(BUILD_ENV) scripts/appintents.sh extract "$(CURDIR)/$($(1)_BUILD)/appintents/app.swiftconstvalues" \
 	    "$($(1)_BUILD)/release/$(PRODUCT)" "build/$($(1)_NAME).app" $(if $(filter PLUS,$(1)),1,0)
+	# no extended attributes in the bundle: a com.apple.quarantine flag on a copied resource (icon
+	# files saved from a browser) makes App Store Connect reject the upload (ITMS 91109)
+	xattr -cr "build/$($(1)_NAME).app"
 	codesign --force --sign - $($(1)_SIGN) "build/$($(1)_NAME).app"
 endef
 
@@ -161,6 +164,7 @@ appstore:
 	@test -f "$(APPSTORE_PROFILE)" || { echo "missing $(APPSTORE_PROFILE) — see docs/RELEASE.md"; exit 1; }
 	$(call bundle,BASE)
 	cp "$(APPSTORE_PROFILE)" "build/$(BASE_NAME).app/Contents/embedded.provisionprofile"
+	xattr -c "build/$(BASE_NAME).app/Contents/embedded.provisionprofile"
 	cp Resources/CSVandMe.entitlements build/appstore.entitlements
 	$(PLIST) -c "Add :com.apple.application-identifier string $(TEAM_ID).$(BASE_ID)" \
 	         -c "Add :com.apple.developer.team-identifier string $(TEAM_ID)" build/appstore.entitlements

@@ -57,7 +57,7 @@ Team ID `84CZYQ5UZ6` (Makefile `TEAM_ID`).
    - Optional local test of the signed app: it only launches from `/Applications` after
      installing the pkg (`sudo installer -pkg build/CSVandMe-….pkg -target /`); an App Store
      signed app refuses to run elsewhere — test with `make app SANDBOX=1` instead.
-   - Transporter → add the `.pkg` → Deliver. After processing (5–30 min) the build appears in
+   - Transporter → add the `.pkg` → Deliver (or `altool`, see “App Store Connect API” below). After processing (5–30 min) the build appears in
      App Store Connect → TestFlight and can be chosen on the version page.
    - Version page: screenshots, texts, build, “Add for Review” → “Submit for Review”.
 4. **GitHub (CSVandMe+)**
@@ -67,11 +67,29 @@ Team ID `84CZYQ5UZ6` (Makefile `TEAM_ID`).
    - `gh release create v<version> build/CSVandMePlus-<version>.dmg --title "CSVandMe <version>" --notes "…"`
      (or GitHub → Releases → Draft a new release, attach the DMG).
 
+## App Store Connect API (`scripts/asc.py`)
+
+With an API key (App Store Connect → Users and Access → Integrations, role App Manager) saved as
+`signing/AuthKey_<KEY_ID>.p8` and its IDs in `signing/asc.json` (`{"key_id": …, "issuer_id": …}`), `scripts/asc.py` sets up the store listing without the web UI:
+`check`, `metadata` (texts from `docs/APPSTORE.md` in all four languages, categories, URLs),
+`age-rating '<json>'`, `screenshots` (the cards from `build/appstore/cards-<lang>`), `attach [build]`
+(selects a processed build for the version). It never submits for review — that stays a click on
+the version page. Upload without Transporter:
+
+```sh
+API_PRIVATE_KEYS_DIR=signing xcrun altool --upload-package build/CSVandMe-<version>-<build>.pkg \
+  --type macos --apple-id <app id> --bundle-id de.pluralog.csvandme --bundle-version <build> \
+  --bundle-short-version-string <version> --apiKey <KEY_ID> --apiIssuer <issuer id>
+```
+
 ## Troubleshooting
 
 - `codesign … ambiguous`: two identities of one kind in the keychain (e.g. an expired one) —
   delete the old one or pass the full name, e.g. `make appstore APPSTORE_APP_IDENTITY="Apple Distribution: … (84CZYQ5UZ6)"`.
 - Notarization “Invalid”: `xcrun notarytool log <submission-id> --keychain-profile CSVandMe-notary`.
+- ITMS-91109 “invalid extended attribute com.apple.quarantine”: a file in the bundle came from a
+  download (icon, profile). The Makefile runs `xattr -cr` on the bundle and the copied profile;
+  check with `pkgutil --expand-full <pkg> x && xattr -lr x | grep quarantine`.
 - Upload rejected for a duplicate build number: commit or pass `BUILD_NUMBER=<higher>`.
 - Gatekeeper check of the downloaded DMG: `spctl -a -t open --context context:primary-signature -v <dmg>`
   and, after copying the app, `spctl -a -vv /Applications/CSVandMePlus.app` (“source=Notarized Developer ID”).

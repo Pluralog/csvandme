@@ -42,8 +42,9 @@ cached. QuickStatements are only written into a file — uploading them is up to
 
 ## Contact
 
-<!-- TODO before publishing: name and postal address of the person responsible (GDPR Art. 13) and a contact email -->
-Questions: open an issue on GitHub or write to the address above.
+Responsible: Jona Hölderle · csvandme@pluralog.de
+
+Questions: write to the address above or open an issue at https://github.com/Pluralog/csvandme/issues.
 
 ---
 
@@ -93,5 +94,6 @@ sie hochlädst, entscheidest du.
 
 ## Kontakt
 
-<!-- TODO vor Veröffentlichung: Name und Anschrift der verantwortlichen Person (Art. 13 DSGVO) und eine Kontakt-E-Mail -->
-Fragen: als Issue auf GitHub oder an die oben genannte Adresse.
+Verantwortlich: Jona Hölderle · csvandme@pluralog.de
+
+Fragen: an die oben genannte Adresse oder als Issue auf https://github.com/Pluralog/csvandme/issues.

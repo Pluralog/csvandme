@@ -17,8 +17,8 @@ Trademarked names of other products (Excel, Numbers, OpenRefine) are left out of
 | Secondary category | Developer Tools |
 | Age rating | all questions “None” / “No” → 4+ |
 | App Privacy | “Data Not Collected” |
-| Privacy policy URL | `https://github.com/<user>/csvandme/blob/main/docs/PRIVACY.md` |
-| Support URL | `https://github.com/<user>/csvandme/issues` |
+| Privacy policy URL | `https://github.com/Pluralog/csvandme/blob/main/docs/PRIVACY.md` |
+| Support URL | `https://github.com/Pluralog/csvandme/issues` |
 | Copyright | © 2026 Pluralog |
 | Export compliance | answered by `ITSAppUsesNonExemptEncryption = false` in Info.plist |
 | Content rights | no third-party content |
