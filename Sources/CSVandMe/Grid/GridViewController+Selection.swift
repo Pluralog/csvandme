@@ -35,10 +35,26 @@ extension GridViewController {
         setSelection { $0.extend(to: p) }
     }
 
-    func selectRows(_ rows: ClosedRange<Int>, adding: Bool, anchorRow: Int) {
+    func selectRows(_ rows: ClosedRange<Int>, adding: Bool, replacingLast: Bool = false, anchorRow: Int) {
         endEditing(commit: true)
-        setSelection { $0.selectRows(rows, columnCount: model.columnCount, adding: adding, anchorRow: anchorRow) }
+        setSelection {
+            $0.selectRows(rows, columnCount: model.columnCount, adding: adding, replacingLast: replacingLast, anchorRow: anchorRow)
+        }
         ruler.needsDisplay = true
+    }
+
+    /// ⌘-click on a row number: toggles the row — removes it if it is selected completely and other
+    /// cells stay selected, otherwise adds it. Returns true if the row was removed.
+    func toggleRow(_ r: Int) -> Bool {
+        endEditing(commit: true)
+        if selection.isWholeRowSelected(r, columnCount: model.columnCount) {
+            var removed = false
+            setSelection { removed = $0.deselectRow(r) }
+            ruler.needsDisplay = true
+            return removed   // the only selected row stays selected
+        }
+        selectRows(r...r, adding: true, anchorRow: r)
+        return false
     }
 
     @objc func selectAllCells(_ sender: Any?) {

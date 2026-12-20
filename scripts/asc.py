@@ -6,8 +6,9 @@
     python3 scripts/asc.py screenshots           # build/appstore/<lang>/*.png → screenshot sets
     python3 scripts/asc.py attach [build]        # attach a processed build to the editable version
 
-Key: signing/AuthKey_<KEY_ID>.p8 plus signing/asc.json {"key_id": …, "issuer_id": …} (both
-git-ignored); the environment variables ASC_KEY_ID / ASC_ISSUER_ID take precedence. Nothing here submits for review — that stays a click in App Store Connect.
+Key: the team API key shared by all apps, outside the repository:
+~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8 plus ~/.appstoreconnect/asc.json {"key_id": …, "issuer_id": …}.
+ASC_KEY_DIR / ASC_KEY_ID / ASC_ISSUER_ID override this. Nothing here submits for review — that stays a click in App Store Connect.
 """
 import base64, hashlib, json, os, re, sys, time, urllib.error, urllib.request
 from pathlib import Path
@@ -17,7 +18,9 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 
 ROOT = Path(__file__).resolve().parent.parent
-_CONF = json.loads((ROOT / "signing/asc.json").read_text()) if (ROOT / "signing/asc.json").exists() else {}
+KEY_DIR = Path(os.environ.get("ASC_KEY_DIR", Path.home() / ".appstoreconnect"))
+_CONF_FILE = KEY_DIR / "asc.json"
+_CONF = json.loads(_CONF_FILE.read_text()) if _CONF_FILE.exists() else {}
 KEY_ID = os.environ.get("ASC_KEY_ID", _CONF.get("key_id", ""))
 ISSUER = os.environ.get("ASC_ISSUER_ID", _CONF.get("issuer_id", ""))
 BUNDLE_ID = "de.pluralog.csvandme"
@@ -35,8 +38,17 @@ def b64(b: bytes) -> str:
     return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 
 
+def key_file() -> Path:
+    for p in (KEY_DIR / "private_keys" / f"AuthKey_{KEY_ID}.p8", KEY_DIR / f"AuthKey_{KEY_ID}.p8"):
+        if p.exists():
+            return p
+    raise SystemExit(f"No key AuthKey_{KEY_ID}.p8 in {KEY_DIR}")
+
+
 def token() -> str:
-    key = serialization.load_pem_private_key((ROOT / f"signing/AuthKey_{KEY_ID}.p8").read_bytes(), None)
+    if not (KEY_ID and ISSUER):
+        raise SystemExit(f"key_id / issuer_id missing ({_CONF_FILE})")
+    key = serialization.load_pem_private_key(key_file().read_bytes(), None)
     head = b64(json.dumps({"alg": "ES256", "kid": KEY_ID, "typ": "JWT"}).encode())
     now = int(time.time())
     body = b64(json.dumps({"iss": ISSUER, "iat": now, "exp": now + 1100, "aud": "appstoreconnect-v1"}).encode())

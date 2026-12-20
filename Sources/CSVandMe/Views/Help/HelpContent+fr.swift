@@ -90,7 +90,7 @@ extension HelpContent {
                 "Le texte est trié sans tenir compte de la casse, les lettres accentuées juste après leur lettre de base (e < é < f, A < Ä < B), ß comme « ss ».",
                 "**Double-cliquez sur le séparateur entre deux en-têtes :** la colonne prend la largeur de son texte le plus long.",
                 "**Police :** ⌘+ / ⌘− / ⌘0. **Ajuster la largeur des colonnes** dans le menu Présentation.",
-                "**Sélectionner des lignes :** clic sur le numéro de ligne, ⇧-clic pour une plage, ⌘-clic pour des lignes isolées. **Colonnes :** clic sur l’en-tête. **Tout :** ⌘A.",
+                "**Sélectionner des lignes :** clic sur le numéro de ligne, ⇧-clic pour une plage, ⌘-clic pour des lignes isolées (un nouveau ⌘-clic sur une ligne sélectionnée la désélectionne). **Colonnes :** clic sur l’en-tête. **Tout :** ⌘A.",
             ]),
             .h("Grands tableaux"),
             .bullets([

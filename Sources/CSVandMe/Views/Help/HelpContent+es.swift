@@ -90,7 +90,7 @@ extension HelpContent {
                 "El texto se ordena sin distinguir mayúsculas; las letras con tilde, justo después de su letra base (a < á < b, A < Ä < B), ß como “ss”.",
                 "**Doble clic en el divisor entre dos encabezados:** la columna toma el ancho de su texto más largo.",
                 "**Letra:** ⌘+ / ⌘− / ⌘0. **Ajustar ancho de columnas** en el menú Visualización.",
-                "**Seleccionar filas:** clic en el número de fila, ⇧-clic para un rango, ⌘-clic para filas sueltas. **Columnas:** clic en el encabezado. **Todo:** ⌘A.",
+                "**Seleccionar filas:** clic en el número de fila, ⇧-clic para un rango, ⌘-clic para filas sueltas (otro ⌘-clic sobre una fila seleccionada la deselecciona). **Columnas:** clic en el encabezado. **Todo:** ⌘A.",
             ]),
             .h("Tablas grandes"),
             .bullets([

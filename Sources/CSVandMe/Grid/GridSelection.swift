@@ -78,13 +78,44 @@ struct GridSelection: Equatable {
         cursor = p
     }
 
-    mutating func selectRows(_ rows: ClosedRange<Int>, columnCount: Int, adding: Bool = false, anchorRow: Int? = nil) {
+    /// `replacingLast`: replace only the newest rectangle (⌘-drag over row numbers keeps the others).
+    mutating func selectRows(_ rows: ClosedRange<Int>, columnCount: Int, adding: Bool = false,
+                             replacingLast: Bool = false, anchorRow: Int? = nil) {
         guard columnCount > 0 else { return }
-        if !adding { ranges = [] }
+        if replacingLast, !ranges.isEmpty { ranges.removeLast() } else if !adding { ranges = [] }
         ranges.append(CellRect(rows: rows, cols: 0...(columnCount - 1)))
         let a = anchorRow ?? rows.lowerBound
         anchor = CellPos(row: a, col: 0)
         cursor = CellPos(row: a, col: 0)
+    }
+
+    /// Is row `r` selected across all `columnCount` columns?
+    func isWholeRowSelected(_ r: Int, columnCount: Int) -> Bool {
+        guard columnCount > 0 else { return false }
+        var cols = IndexSet()
+        for rr in ranges where rr.rows.contains(r) { cols.insert(integersIn: rr.cols) }
+        return cols.contains(integersIn: 0..<columnCount)
+    }
+
+    /// ⌘-click on a selected row number: removes row `r` from every rectangle (splitting those that
+    /// span it). Returns false and changes nothing if no other cell would remain selected.
+    @discardableResult
+    mutating func deselectRow(_ r: Int) -> Bool {
+        var rest: [CellRect] = []
+        for rr in ranges {
+            guard rr.rows.contains(r) else { rest.append(rr); continue }
+            if rr.rows.lowerBound < r { rest.append(CellRect(rows: rr.rows.lowerBound...(r - 1), cols: rr.cols)) }
+            if rr.rows.upperBound > r { rest.append(CellRect(rows: (r + 1)...rr.rows.upperBound, cols: rr.cols)) }
+        }
+        guard let last = rest.last else { return false }
+        ranges = rest
+        if cursor?.row == r || anchor?.row == r {
+            let col = min(max(cursor?.col ?? last.cols.lowerBound, last.cols.lowerBound), last.cols.upperBound)
+            let p = CellPos(row: last.rows.lowerBound, col: col)
+            anchor = p
+            cursor = p
+        }
+        return true
     }
 
     mutating func selectColumns(_ cols: ClosedRange<Int>, rowCount: Int, adding: Bool = false) {

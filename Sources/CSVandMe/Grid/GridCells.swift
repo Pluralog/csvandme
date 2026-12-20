@@ -269,6 +269,7 @@ final class RowRulerView: NSRulerView {
     weak var table: NSTableView?
     weak var controller: GridViewController?
     private var dragAnchor: Int?
+    private var dragAdds = false   // ⌘-drag: extend the newest rectangle only
     /// Dragging that started in a frozen cell (cell selection instead of row selection).
     private var draggingCells = false
     /// Widths of the frozen columns (view columns 0..<count).
@@ -423,9 +424,13 @@ final class RowRulerView: NSRulerView {
             return
         }
         draggingCells = false
+        dragAdds = cmd && !shift
         if shift, let a = controller.selection.anchor?.row {
             controller.selectRows(min(a, r)...max(a, r), adding: false, anchorRow: a)
             dragAnchor = a
+        } else if cmd {
+            // a deselected row must not be re-selected by a tiny drag
+            dragAnchor = controller.toggleRow(r) ? nil : r
         } else {
             controller.selectRows(r...r, adding: cmd, anchorRow: r)
             dragAnchor = r
@@ -448,7 +453,7 @@ final class RowRulerView: NSRulerView {
             return
         }
         guard let a = dragAnchor else { return }
-        controller?.selectRows(min(a, r)...max(a, r), adding: false, anchorRow: a)
+        controller?.selectRows(min(a, r)...max(a, r), adding: false, replacingLast: dragAdds, anchorRow: a)
     }
 
     override func mouseUp(with event: NSEvent) {

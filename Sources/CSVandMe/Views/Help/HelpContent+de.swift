@@ -90,7 +90,7 @@ extension HelpContent {
                 "Text wird ohne Rücksicht auf Groß/Klein sortiert, Umlaute und Akzente direkt nach dem Grundbuchstaben (A < Ä < B, e < é < f), ß wie „ss“.",
                 "**Doppelklick auf den Trenner zwischen zwei Köpfen:** Spalte so breit wie ihr längster Text.",
                 "**Schrift:** ⌘+ / ⌘− / ⌘0. **Spaltenbreiten anpassen** im Menü Darstellung.",
-                "**Zeilen markieren:** Klick auf die Zeilennummer, ⇧-Klick für einen Bereich, ⌘-Klick für einzelne. **Spalten:** Klick auf den Kopf. **Alles:** ⌘A.",
+                "**Zeilen markieren:** Klick auf die Zeilennummer, ⇧-Klick für einen Bereich, ⌘-Klick für einzelne (ein erneuter ⌘-Klick auf eine markierte Zeile hebt ihre Markierung auf). **Spalten:** Klick auf den Kopf. **Alles:** ⌘A.",
             ]),
             .h("Große Tabellen"),
             .bullets([

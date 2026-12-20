@@ -91,7 +91,7 @@ extension HelpContent {
                 "Text is sorted case-insensitively, accented letters directly after their base letter (e < é < f, A < Ä < B), ß like “ss”.",
                 "**Double-click the divider between two headers:** the column becomes as wide as its longest text.",
                 "**Font:** ⌘+ / ⌘− / ⌘0. **Fit Column Widths** in the View menu.",
-                "**Select rows:** click the row number, ⇧-click for a range, ⌘-click for individual rows. **Columns:** click the header. **Everything:** ⌘A.",
+                "**Select rows:** click the row number, ⇧-click for a range, ⌘-click for individual rows (⌘-click a selected row again to deselect it). **Columns:** click the header. **Everything:** ⌘A.",
             ]),
             .h("Large tables"),
             .bullets([

@@ -69,8 +69,9 @@ Team ID `84CZYQ5UZ6` (Makefile `TEAM_ID`).
 
 ## App Store Connect API (`scripts/asc.py`)
 
-With an API key (App Store Connect → Users and Access → Integrations, role App Manager) saved as
-`signing/AuthKey_<KEY_ID>.p8` and its IDs in `signing/asc.json` (`{"key_id": …, "issuer_id": …}`), `scripts/asc.py` sets up the store listing without the web UI:
+With the team API key shared by all apps (App Store Connect → Users and Access → Integrations, role App Manager),
+stored outside the repository as `~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8` with its IDs in
+`~/.appstoreconnect/asc.json` (`{"key_id": …, "issuer_id": …}`; `ASC_KEY_DIR`/`ASC_KEY_ID`/`ASC_ISSUER_ID` override), `scripts/asc.py` sets up the store listing without the web UI:
 `check`, `metadata` (texts from `docs/APPSTORE.md` in all four languages, categories, URLs),
 `age-rating '<json>'`, `screenshots` (the cards from `build/appstore/cards-<lang>`), `attach [build]`
 (selects a processed build for the version). It never submits for review — that stays a click on
